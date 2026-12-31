@@ -1,5 +1,44 @@
 # Collector einrichten
 
+## Schnellstart von GitHub
+
+Du brauchst auf dem weiteren Rechner Python 3.11 oder neuer und `curl`. Verwende auf allen Rechnern dasselbe Codex-Konto. Docker läuft nur auf dem Server. Wenn du bereits mit `--local` installiert hast, ist der erste Rechner schon gekoppelt.
+
+1. Öffne das geprüfte Dashboard auf dem Server unter **Geräte → Rechner verbinden**. Die angezeigte Adresse muss vom anderen Gerät erreichbar sein. Eine Adresse mit `127.` gilt nur auf dem Server selbst.
+2. Wähle **Mac / Linux** oder **Windows** und kopiere den Befehl für den Zielrechner. Der Befehl enthält die Adresse und den öffentlichen SHA-256-Fingerabdruck. Übertrage ihn über einen vertrauenswürdigen Weg. Verwende keine fremden Kopplungsbefehle.
+3. Führe ihn auf dem weiteren Rechner im Terminal oder in PowerShell aus. Der Installer bezieht den Collector von GitHub und prüft das CA-Zertifikat anhand des mitgegebenen Fingerabdrucks. Die anschließende HTTPS-Prüfung muss erfolgreich sein.
+4. Erzeuge erst jetzt auf dem Server einen Einmalcode und tippe ihn im Terminal ein. Der Code bleibt bei der Eingabe unsichtbar und gilt zehn Minuten. Die erste Synchronisierung beginnt direkt danach. Kontrolliere den letzten Kontakt unter „Geräte“.
+
+Standardmäßig dient der lokale Rechnername als Gerätename. Für einen selbst gewählten Namen ergänze etwa `--name "Arbeitsplatz"`. Der Befehl enthält `--auto` für den wiederkehrenden Abgleich. Lass diese Option weg, wenn nur der erste Import erfolgen soll. Persönliche Geräteschlüssel, CA-Datei und Puffer liegen unter `~/.codex-monitor`. Titel und die zusätzliche Live-Abfrage bleiben standardmäßig aus.
+
+| Plattform | Automatik im Benutzerkonto |
+| --- | --- |
+| macOS | LaunchAgent `local.codex-monitor.collector` alle 90 Sekunden |
+| Linux | systemd-Benutzertimer `codex-monitor-collector.timer` mit 90 Sekunden Abstand |
+| Windows | Aufgabenplanung `Codex Monitor Collector` alle zwei Minuten mit `pythonw.exe` |
+
+Bei fehlenden Rechten oder ohne systemd kann der erste Import erfolgreich sein, während der Autostart noch fehlt. Der manuelle Befehl lautet `python3 -I ~/.codex-monitor/main.py sync` oder unter Windows `py -3 -I "$HOME\.codex-monitor\main.py" sync`. Für den laufenden Abgleich im offenen Terminal verwende `watch` anstelle von `sync`.
+
+### Collector aktualisieren
+
+Auf einem über die Geräteseite per GitHub-Befehl verbundenen Rechner bleiben die Kopplung und die Warteschlange erhalten. Für den ersten, mit `--local` gekoppelten Rechner genügt das Server-Update.
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/loserat/codex-monitor/main/install.py | python3 -I - --collector --update
+```
+
+```powershell
+curl.exe -fsSL https://raw.githubusercontent.com/loserat/codex-monitor/main/install.py | py -3 -I - --collector --update
+```
+
+Bei einer früheren manuellen oder ZIP-Installation bleibt der bisherige Updateweg erhalten. Ersetze bei angehaltener Synchronisierung die bisherige `main.py` durch die geprüfte `collector/main.py` aus diesem Projekt, behalte die Gerätekonfiguration und starte den Abgleich wieder.
+
+### Automatik beenden
+
+Unter Linux verwende `systemctl --user disable --now codex-monitor-collector.timer`. Unter Windows deaktiviere die Aufgabe „Codex Monitor Collector“ in der Aufgabenplanung. Unter macOS stehen die Befehle im Abschnitt weiter unten. Zum Sperren des Zugangs widerrufe das Gerät zusätzlich im Dashboard.
+
+## Alternative mit dem macOS-Paket
+
 Die Anleitung verwendet einen Mac mini als Beispiel für den Server und ein MacBook als Datenquelle. Für die manuelle Kopplung stehen weiter unten die Terminalbefehle. Richte auf dem MacBook Pro einmalig den Collector ein. Der Mac mini muss dafür erreichbar sein. Verwende auf beiden Macs dasselbe Codex-Konto und nur einen Collector pro Rechner.
 
 ## Einrichtung per Doppelklick

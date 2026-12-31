@@ -1,2 +1,2 @@
 FROM postgres:18-alpine
-COPY backup.sh /job.sh
+COPY --chmod=0444 backup.sh /job.sh

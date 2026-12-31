@@ -15,8 +15,9 @@ from network_policy import Network, load, write
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--update', action='store_true', help='Vorhandene Weiterleitung aktualisieren')
+parser.add_argument('--config', type=Path, default=root)
 args = parser.parse_args()
-dotenv = root / '.env'
+dotenv = args.config / '.env'
 env = dict(line.split("=", 1) for line in dotenv.read_text().splitlines() if "=" in line)
 if env.get('PUBLISH_IP') != '127.0.0.1':
     sys.exit('Docker muss nur über 127.0.0.1 erreichbar sein.')

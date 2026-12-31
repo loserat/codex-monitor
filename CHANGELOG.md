@@ -90,3 +90,9 @@ Gemessene Stunden lassen sich per Klick oder Tastatur öffnen. „Ganzer Tag“ 
 - Aus jeder Vorlage lassen sich eigene Themes mit Namen und getrennten Farben für Hell und Dunkel erstellen. Der Stift öffnet gespeicherte Themes zum Ändern und Löschen.
 - 13 Farben pro Variante, Farbfeld, Farbtonregler, Hex-Eingabe und Kontrastanzeige. Die aktuelle Seite und die Miniatur zeigen Änderungen sofort. Einzelne Farben lassen sich zurücksetzen.
 - Entwürfe bleiben im offenen Editor. Erst beim Speichern übernehmen andere Tabs die Auswahl. Der Editor meldet Konflikte bei paralleler Bearbeitung.
+
+## Installation und Updates von GitHub
+
+- Der Schnellstart lädt den Quellstand von GitHub und baut die Oberfläche im Container. Mit `--local` koppelt sich der erste Rechner beim Start. Der Server lauscht standardmäßig nur auf dem lokalen Rechner.
+- Ein Versionswechsel prüft die Sicherung in einer temporären Datenbank. Die vorherige Konfiguration und die Gerätezugänge bleiben erhalten.
+- Unter „Geräte“ stehen kopierbare Installationsbefehle für macOS, Linux und Windows. Der Einmalcode wird im Terminal abgefragt.

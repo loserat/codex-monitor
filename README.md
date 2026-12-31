@@ -39,18 +39,37 @@ Du arbeitest heute nur bis mittags und willst am Wochenende pausieren? Markiere 
 
 **Ein Konto, mehrere Rechner.** Auf jedem Computer liest ein kleiner Python-Collector die lokalen Protokolle. Ein zentraler Server führt die Messungen zusammen. Der Gerätefilter grenzt Projekte und Verbrauch ein. Das Wochenlimit gilt weiterhin einmal pro Konto.
 
-## Einstieg
+## Ein Befehl für den Schnellstart
 
-Du brauchst Docker mit Compose, Python 3.11+, Node.js 22.12+ mit npm und OpenSSL 3. Das Dashboard ist deutschsprachig und verwendet die Zeitzone `Europe/Berlin`.
+Du brauchst **Python 3.11+** und für den Server **laufendes Docker mit Compose und BuildKit**. Git, Node.js und OpenSSL musst du für diesen Weg nicht separat installieren. Der Befehl führt den aktuellen [Installer](install.py) aus dem öffentlichen Branch `main` aus. Lies ihn vorab, wenn du den Code prüfen möchtest. Starte ihn in deinem eigenen Benutzerkonto ohne `sudo`.
+
+**macOS oder Linux**
 
 ```sh
-git clone https://github.com/loserat/codex-monitor.git
-cd codex-monitor
+curl -fsSL https://raw.githubusercontent.com/loserat/codex-monitor/main/install.py | python3 -I - --local
 ```
 
-1. **Server vorbereiten.** Folge der [Installation für Linux oder macOS](INSTALLATION.md). Das Setup erzeugt eigene Passwörter und TLS-Schlüssel. Auf einem Mac mit maskierten Docker-Quelladressen richtest du vor dem Start das lokale Relay ein.
-2. **Dashboard öffnen.** Prüfe zuerst Zertifikat und Erreichbarkeit. Melde dich mit dem generierten Passwort an. Für [Passkeys](INSTALLATION.md#passkey-für-den-gemeinsamen-zugang) brauchst du einen dauerhaft erreichbaren DNS-Namen.
-3. **Erste Daten einlesen.** Kopple unter „Geräte“ einen [Collector](COLLECTOR-SETUP.md) und starte die Synchronisierung. Bis zur ersten Messung können Werte fehlen.
+**Windows PowerShell** mit Python-Launcher und Docker Desktop im Linux-Container-Modus
+
+```powershell
+curl.exe -fsSL https://raw.githubusercontent.com/loserat/codex-monitor/main/install.py | py -3 -I - --local
+```
+
+Öffne nach dem Start [https://127.0.0.1:8098](https://127.0.0.1:8098). Das Setup nennt dir den Pfad zur privaten `.env` mit dem Feld `DASHBOARD_PASSWORD` und zum lokalen Zertifikat. [Hinweise zum ersten Zugriff](INSTALLATION.md#erster-zugriff)
+
+Mit `--local` wird dieser Rechner als Datenquelle gekoppelt. Der Collector liest die lokalen Codex-Protokolle, synchronisiert Verbrauch und Projektmetadaten und richtet den automatischen Abgleich für dein Benutzerkonto ein. Lass `--local` für einen reinen Server weg. Der Zugriff bleibt standardmäßig auf diesen Rechner beschränkt. Für mehrere Geräte bei der Erstinstallation die [LAN-Variante](INSTALLATION.md#mehrere-rechner) verwenden.
+
+### Update
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/loserat/codex-monitor/main/install.py | python3 -I - --update
+```
+
+Unter Windows ersetze im PowerShell-Befehl oben `--local` durch `--update`. Vor einem Versionswechsel sichert das Setup die bestehende Datenbank und prüft die Wiederherstellung. Ein über `--local` gekoppelter Collector wird mit aktualisiert. Für bisherige manuelle Installationen siehe [Umstieg](INSTALLATION.md#bestehende-installation).
+
+### Einen weiteren PC verbinden
+
+Wenn schon ein Monitor im Heimnetz läuft, öffne **Geräte → Rechner verbinden**. Wähle das Betriebssystem, kopiere den Befehl und führe ihn auf dem weiteren Rechner aus. Gib den Einmalcode erst ein, wenn das Terminal danach fragt. Auf diesem Gerät genügt Python. [Collector einrichten und aktualisieren](COLLECTOR-SETUP.md)
 
 ## Was die Zahlen bedeuten
 

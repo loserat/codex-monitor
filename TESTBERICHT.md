@@ -55,3 +55,10 @@ python3 -m venv .venv
 ## Stand der ersten Veröffentlichung
 
 Auf macOS mit ARM64 wurden 69 Python-Tests, beide Node-Prüfungen, der Frontend-Build und die isolierten API-Tests erfolgreich ausgeführt. Die letzte Chromium-Prüfung deckte zwölf Seiten in sechs Fenstergrößen ab. Die Theme-Tests prüften zusätzlich die sechs Vorlagen, den Editor und Konflikte zwischen zwei Tabs. Eine vollständige Linux- und Hardwareabnahme bleibt offen.
+
+## GitHub-Installation
+
+- 81 Python-Tests einschließlich Archivpfaden, Installationssperre, vorhandenen Volumes, fremden Projekten, ungültigen Fingerabdrücken und Schutz manueller Kopplungen.
+- Auf macOS wurde ein frisches Archiv mit restriktiven Rechten in einem getrennten Compose-Projekt installiert. Der Test prüfte HTTPS, eine lokale Kopplung, die Wiederherstellung des Update-Dumps, eine zweite Version und den erneuten Aufruf derselben Version. Konfiguration, CA und Gerätezugang blieben erhalten.
+- Ein weiterer isolierter Test prüfte die Kopplung über den Einmalcode, die Ablehnung eines abweichenden Fingerabdrucks und das Collector-Update. Die Browserprüfung deckte die Installationsbefehle, Geräteverwaltung und alle zwölf Seiten in sechs Fenstergrößen ab.
+- Die automatische Registrierung von Hintergrunddiensten war im Installationstest simuliert. Die nativen Installationswege unter Windows und Linux wurden nicht auf diesen Betriebssystemen ausgeführt.

@@ -1,6 +1,7 @@
 **
 !requirements.txt
 !*.py
+install.py
 !migrations/
 !migrations/*.sql
 !collector.zip

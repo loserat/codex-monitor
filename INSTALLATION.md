@@ -1,8 +1,67 @@
 # Installation und Betrieb
 
-Die Anleitung setzt ein privates Netz und einen eigenen Compose-Projektnamen ohne vorhandene Installation voraus. Für ein bestehendes System direkt zu [Aktualisieren und anhalten](#aktualisieren-und-anhalten) gehen. Für einen [Umzug](SERVERUMZUG.md) zuerst die Sicherung vorbereiten.
+## Schnellinstallation
 
-## Neuinstallation
+Die [Befehle in der README](README.md#ein-befehl-für-den-schnellstart) benötigen Python 3.11 oder neuer und `curl`. Der Server braucht zusätzlich einen lokalen Docker-Dienst mit Compose, BuildKit und Linux-Containern. Der Installer verwendet den aktuellen Stand von `main`. Führe ihn nur aus, wenn du diesem Repository vertraust. Er verändert den Systemschlüsselbund nicht.
+
+1. Starte Docker und prüfe mit `docker compose version` und `docker info`, dass dein **lokaler** Docker-Dienst erreichbar ist. Verwende den üblichen Benutzer deines Codex-Profils. Port 8098 muss frei sein. Bei der Erstinstallation ist alternativ etwa `--port 8448` möglich.
+2. Führe den Befehl aus der README aus. `--local` koppelt denselben Rechner und aktiviert den automatischen Abgleich. Ohne diesen Schalter wird nur der Server eingerichtet.
+3. Der Installer lädt das GitHub-Archiv, baut die Oberfläche in Docker, erstellt eigene Passwörter und eine lokale CA und prüft nach dem Hochfahren den HTTPS-Endpunkt. Der erste Start braucht Zeit für Container-Images und Pakete.
+4. Öffne die ausgegebene HTTPS-Adresse. Im Benutzerordner findest du unter `.codex-monitor/server/.env` das Feld `DASHBOARD_PASSWORD`. Öffne die Datei nur in einem privaten Editor. Teile sie nie. Vergleiche den ausgegebenen SHA-256-Fingerabdruck mit dem Zertifikat in `.codex-monitor/server/.local/ca.crt`. Details zum [ersten Zugriff](#erster-zugriff) stehen weiter unten.
+5. Prüfe unter „Geräte“ den letzten Kontakt. Ohne Messwerte bleiben Teile der Übersicht leer. Der Zeitraum der Anzeige und die Tagesplanung beziehen sich auf `Europe/Berlin`.
+
+### Mehrere Rechner
+
+Der Standard bindet nur an `127.0.0.1`. Soll der Server von anderen PCs erreichbar sein, gib bei der Erstinstallation auf macOS oder Linux die **eigene feste private IPv4-Adresse mit Netzpräfix** an. Ersetze den Beispielwert vor dem Ausführen.
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/loserat/codex-monitor/main/install.py | python3 -I - --lan 192.168.1.50/24 --local
+```
+
+Die LAN-Variante erlaubt dem angegebenen privaten Netz den Zugriff auf die Anmeldung. Verwende sie nur im vertrauten Netz. Auf macOS richtet sie zusätzlich das Benutzer-Relay ein. Dafür muss der interne Port 18098 frei sein. Unter Linux setzt sie unveränderte Quelladressen voraus. Für einen reinen Server lass `--local` weg. Für Passkeys ergänze bei der Erstinstallation etwa `--hostname monitor.local`, sofern dein Netz diesen Namen bereits auflöst. Unter Windows unterstützt der Schnellstart den lokalen Server und den Collector für einen vorhandenen LAN-Server.
+
+Auf weiteren Rechnern genügt der [Collector](COLLECTOR-SETUP.md). Für den reinen Blick auf das Dashboard genügt ein Browser. Eine lokale Installation wird durch erneute Ausführung nicht automatisch für das Netz geöffnet.
+
+### Updates und Betrieb
+
+Wiederhole den Befehl mit `--update` anstelle der Installationsoptionen. Der Installer vergleicht die GitHub-Commit-ID mit der letzten erfolgreichen Installation. Ein unveränderter, erreichbarer Server bleibt in Betrieb. Bei einem Wechsel baut er zunächst die Images und prüft einen Datenbankdump in einem isolierten PostgreSQL-Container. Schlägt die Prüfung fehl, bricht das Update vor der neuen Webversion ab. Nach dem Wechsel prüft er HTTPS. Es gibt keinen automatischen Datenbank-Rollback.
+
+| Pfad relativ zu `~/.codex-monitor/server/` | Zweck |
+| --- | --- |
+| `.env` und `.local/` | Private Konfiguration, CA und TLS-Schlüssel |
+| `.local/releases/<Commit-ID>/` | Installierter Quellstand und Build für die jeweilige Version |
+| `.local/.installed` | Letzte erfolgreich geprüfte Version |
+| `backups/` | Geprüfte Dumps vor Versionswechseln, getrennt von automatischen Sicherungen |
+
+Bewahre die Konfiguration und geprüfte Backups zusätzlich verschlüsselt auf einem anderen Datenträger auf. Alte lokale Releases und Update-Dumps werden nicht automatisch entfernt. Persönliche Browser-Themes sind kein Bestandteil der Datenbank. Das Serverzertifikat gilt 180 Tage. Ersetze für die Erneuerung `--update` durch `--renew`. Die vorhandene CA bleibt erhalten. Der Installer zeigt das Passwort nicht im Terminal an.
+
+Für Compose-Befehle unter macOS oder Linux kannst du die aktuelle Installation so ansprechen. Unter Windows liegt der gleiche Ordner unter `$HOME\.codex-monitor\server`.
+
+```sh
+cd "$HOME/.codex-monitor/server"
+docker compose -p codex-monitor --env-file .env -f ".local/releases/$(cat .local/.installed)/compose.yaml" ps
+```
+
+Für einen normalen Stopp oder Start verwende anstelle von `ps` den Befehl `stop` bzw. `start`. Bewahre die Datenvolumes auf. Bei einem Abbruch nach der ersten Konfiguration den Befehl ohne Port- und Netzwerkargumente wiederholen. Prüfe vor dem Entfernen einer verwaisten Sperre `.install-lock`, ob tatsächlich kein Setup mehr läuft.
+
+### Bestehende Installation
+
+Wenn du den Monitor bereits manuell mit dem Compose-Projektnamen `codex-monitor` eingerichtet hast, wechsle in den ursprünglichen Projektordner mit `.env`, `.local/` und `compose.yaml`. Prüfe, dass der richtige Docker-Kontext aktiv ist und die ursprünglichen Volumes vorhanden sind. Verwende dort für den Umstieg und weitere Updates folgenden Befehl.
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/loserat/codex-monitor/main/install.py | python3 -I - --update --existing .
+```
+
+Der Quellcode deiner Arbeitskopie bleibt unberührt. Die neue Version liegt unter `.local/releases/`. Die Konfiguration bleibt im Projektordner. Die Compose-Befehle oben funktionieren mit diesem Projektordner anstelle von `~/.codex-monitor/server`. Wechsle anschließend nicht ungeprüft zurück zum älteren `scripts/deploy.sh` deiner Arbeitskopie. Manuell installierte Collectoren behalten ihren eigenen Updateweg.
+
+---
+
+## Manuelle Installation aus dem Quellcode
+
+```sh
+git clone https://github.com/loserat/codex-monitor.git
+cd codex-monitor
+```
 
 Vorausgesetzt sind Docker Engine mit modernem Compose v2 oder v5, Node 22.12+ samt npm, Python 3.11+, OpenSSL 3 und eine feste private IPv4-Adresse. Für das erste Bauen werden öffentliche Paketquellen benötigt. Vorab `docker ps -a`, `docker network ls` und die belegten Ports prüfen, auf macOS etwa `lsof -nP -iTCP:8098`. Nur einen freien Port und ein vorgesehenes privates Subnetz verwenden. Der Compose-Projektname ist codex-monitor.
 

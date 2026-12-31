@@ -1,0 +1,17 @@
+**
+!index.html
+!package.json
+!package-lock.json
+!tsconfig.json
+!vite.config.ts
+!src/
+!src/**/*.css
+!src/**/*.ts
+!src/**/*.tsx
+!public/
+!public/dial-dark.png
+!public/dial-light.png
+!public/icon-192.png
+!public/icon-512.png
+!public/manifest.webmanifest
+!public/sw.js

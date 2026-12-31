@@ -24,9 +24,10 @@ def address(env):
     return f'https://{ip}:{port}'
 
 
-def build(root):
-    url = address((root / '.env').read_text())
-    pem = (root / '.local/ca.crt').read_text('ascii').strip()
+def build(root, config=None):
+    config = config or root
+    url = address((config / '.env').read_text(encoding='utf-8'))
+    pem = (config / '.local/ca.crt').read_text('ascii').strip()
     if not re.fullmatch(r'-----BEGIN CERTIFICATE-----\s+[A-Za-z0-9+/=\s]+-----END CERTIFICATE-----', pem):
         raise ValueError('Genau ein öffentliches CA-Zertifikat erwartet.')
     der = ssl.PEM_cert_to_DER_cert(pem)

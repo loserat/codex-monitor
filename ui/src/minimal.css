@@ -2349,3 +2349,15 @@ dialog[aria-label='Gerätefilter'] {
     display: none;
   }
 }
+.connect-device button.collector-copy {
+  margin: 10px 0 6px;
+  color: var(--blue);
+  background: var(--tint);
+  border-color: transparent;
+}
+.connect-device li details {
+  margin-top: 4px;
+}
+.connect-device li .choices button.choice {
+  padding: 6px 8px !important;
+}

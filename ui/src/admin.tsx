@@ -346,6 +346,66 @@ export function Costs({
     </>
   )
 }
+function CollectorCommand({ data }: { data: Data }) {
+  const [os, choose] = useState('unix')
+  const [state, status] = useState('')
+  const url = data.collector_origin
+  const pin = data.ca_sha256?.replaceAll(':', '')
+  if (!url || !/^https:\/\/[0-9.]+:[0-9]{1,5}$/.test(url) || !pin || !/^[a-fA-F0-9]{64}$/.test(pin))
+    return <p>Serveradresse oder Fingerabdruck fehlt. Bitte die Konfiguration prüfen.</p>
+  const windows = os === 'windows'
+  const command =
+    (windows ? 'curl.exe' : 'curl') +
+    ' -fsSL https://raw.githubusercontent.com/loserat/codex-monitor/main/install.py | ' +
+    (windows ? 'py -3' : 'python3') +
+    ' -I - --collector ' +
+    url +
+    ' --fingerprint ' +
+    pin +
+    ' --auto'
+  const local = url.startsWith('https://127.')
+  return (
+    <>
+      <b>Installationsbefehl</b>
+      <p>
+        {local
+          ? 'Nur auf diesem Rechner erreichbar. Für weitere Geräte ist eine LAN-Adresse nötig.'
+          : 'Auf dem neuen Rechner mit Python ab 3.11 ausführen. Docker ist dort nicht nötig.'}
+      </p>
+      <Choices
+        label="Zielsystem"
+        options={[
+          ['unix', 'Mac / Linux'],
+          ['windows', 'Windows'],
+        ]}
+        value={os}
+        onChange={(v) => {
+          choose(v)
+          status('')
+        }}
+      />
+      <button
+        className="collector-copy"
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(command)
+            status('ok')
+          } catch {
+            status('manual')
+          }
+        }}
+      >
+        {state === 'ok' ? <Check /> : <Copy />}
+        {state === 'ok' ? 'Befehl kopiert' : 'Befehl kopieren'}
+      </button>
+      <details open={state === 'manual' || undefined}>
+        <summary>Befehl anzeigen</summary>
+        <code>{command}</code>
+      </details>
+    </>
+  )
+}
+
 export function Devices({
   data,
   run,
@@ -415,26 +475,23 @@ export function Devices({
           ))}
         </div>
       )}
-      <Card name="Weiteren Mac verbinden" cls="connect-device">
+      <Card name="Rechner verbinden" cls="connect-device">
         <p>
-          Verwende auf beiden Macs dasselbe Codex-Konto. Das MacBook muss den Mac mini im lokalen Netzwerk
-          erreichen können.
+          Verwende dasselbe Codex-Konto auf allen Geräten. Der Befehl lädt den Collector von GitHub und
+          richtet den automatischen Abgleich für dein Benutzerkonto ein.
         </p>
         <ol>
           <li>
             <div>
-              <b>Paket auf dem MacBook laden</b>
-              <p>Entpacke das ZIP und öffne „MacBook einrichten.command“.</p>
-              <a href="/collector.zip" className="link" download>
-                <Download size={16} /> Einrichtung für macOS
-              </a>
+              <CollectorCommand data={data} />
             </div>
           </li>
           <li>
             <div>
               <b>Verbindung prüfen</b>
               <p>
-                Vergleiche die Adresse und den Fingerabdruck im Terminal mit diesen Angaben auf dem Mac mini.
+                Im Terminal oder in PowerShell ausführen. Der Collector prüft das Zertifikat anhand dieses
+                Fingerabdrucks.
               </p>
               <strong>{data.collector_origin || location.origin}</strong>
               <small>CA · SHA-256</small>
@@ -445,8 +502,8 @@ export function Devices({
             <div>
               <b>Einmalig koppeln</b>
               <p>
-                Erzeuge den Code und gib ihn am MacBook ein. Danach läuft der Abgleich alle 90 Sekunden,
-                solange der Mac angemeldet ist und den Server erreicht.
+                Erzeuge den Code und gib ihn im Terminal ein. Er gilt zehn Minuten für eine Kopplung. Den
+                letzten Kontakt siehst du oben.
               </p>
               {added ? (
                 <strong role="status">{added.name} verbunden</strong>
@@ -496,11 +553,17 @@ export function Devices({
           </li>
         </ol>
         <details>
-          <summary>Weitere Systeme und Datenschutz</summary>
+          <summary>Alternatives macOS-Paket und Datenschutz</summary>
           <p>
-            Die Anleitung im Paket enthält die manuelle Einrichtung. Der Collector überträgt Verbrauchswerte
-            und Projektmetadaten. Chattexte und Quellcode bleiben auf dem jeweiligen Gerät.
+            Auf dem Mac kannst du alternativ das ZIP entpacken und „MacBook einrichten.command“ öffnen. Der
+            Collector überträgt Verbrauchswerte und Projektmetadaten. Chattexte und Quellcode bleiben auf dem
+            jeweiligen Gerät.
           </p>
+          <a href="/collector.zip" className="link" download>
+            <Download size={16} />
+            Einrichtung für macOS
+          </a>
+          {' · '}
           <a className="link" href="/ca.crt" download>
             CA-Zertifikat laden
           </a>
