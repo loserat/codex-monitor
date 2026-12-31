@@ -1,0 +1,487 @@
+/* One persistent set of destinations, with a smaller touch layout. */
+:root {
+  --rail-width: clamp(196px, 15vw, 230px);
+}
+:is(.simple, .detailpage) .content {
+  position: relative;
+}
+.rail {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: var(--rail-width);
+  background: var(--surface);
+  border-right: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  z-index: 10;
+  padding: 0 14px 14px;
+}
+.rail button.wordmark {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  gap: 8px;
+  white-space: nowrap;
+  letter-spacing: -0.05em;
+  min-height: 70px;
+  font-size: 18px;
+  font-weight: 650;
+  align-self: center;
+}
+.rail nav {
+  flex: 1;
+  gap: clamp(12px, 2.6vh, 28px);
+  margin-top: 12px;
+}
+.rail nav > div {
+  display: grid;
+  gap: 3px;
+}
+.rail nav > div:last-child {
+  margin-top: auto;
+}
+.rail nav small,
+.all-activity > small {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+}
+.rail nav small {
+  padding: 0 12px 4px;
+}
+.rail nav button {
+  gap: 11px;
+  padding: 8px 11px;
+  min-height: 40px;
+  border-radius: 8px;
+}
+.rail nav button:hover:not([aria-current]) {
+  background: var(--field);
+  color: var(--ink);
+}
+.rail nav svg {
+  width: 17px;
+  height: 17px;
+}
+nav .badge {
+  margin-left: auto;
+}
+.nav-small,
+.dock,
+.mast:before {
+  display: none;
+}
+.mast {
+  height: 70px;
+  margin: 0;
+}
+.mast .subhead {
+  padding: 0;
+  gap: 18px;
+}
+.subhead h1 {
+  font-size: 23px;
+  font-weight: 620;
+  letter-spacing: -0.043em;
+}
+.mast .tools {
+  gap: 6px;
+}
+.mast .tools button.icon {
+  color: var(--muted);
+}
+.mast .tools button:hover {
+  background: var(--surface);
+  color: var(--ink);
+}
+@media (min-width: 961px) {
+  :root {
+    --pad: clamp(16px, 1.52vw, 25px);
+    --gap: 14px;
+  }
+  .simple,
+  .detailpage {
+    margin-left: var(--rail-width);
+    padding: 0 clamp(16px, 2vw, 40px) 25px;
+  }
+  .brief :is(.console-panel, .panel),
+  .stack section,
+  .agent-metrics {
+    border-radius: 14px;
+  }
+  .brief .console-panel {
+    padding-block: 16px 13px;
+  }
+  .week-head {
+    margin: 12px 0 10px;
+    padding-top: 10px;
+  }
+  .plan-footer {
+    margin-top: 8px;
+  }
+  .week-grid {
+    grid-template-columns: 94px repeat(var(--n), minmax(0, 1fr));
+  }
+  .brief .week-grid :is(.legend, button.slot) {
+    grid-template-rows: 22px 40px 16px;
+    gap: 3px;
+    padding: 8px 10px !important;
+  }
+  .brief .week-grid:has(.paused-hours) :is(.legend, button.slot) {
+    grid-template-rows: 36px 40px 16px;
+  }
+  .brief .week-grid div.legend {
+    padding-inline: 0 !important;
+  }
+  .today-block {
+    padding-right: clamp(16px, 1.8vw, 32px);
+  }
+  .readout strong {
+    font-size: clamp(38px, 3.3vw, 54px);
+  }
+  .readout span {
+    font-size: clamp(15px, 1.19vw, 20px);
+  }
+  .brief .panel {
+    padding-block: 13px 10px;
+  }
+  .results {
+    grid-template-columns: minmax(0, 1.29fr) minmax(0, 1fr);
+  }
+  .composition {
+    gap: 5%;
+    grid-template-columns: minmax(90px, 32%) minmax(0, 1fr);
+    padding: 12px 0;
+  }
+  .time-totals {
+    gap: 3px;
+  }
+  .time-totals button b {
+    font-size: clamp(14px, 1.16vw, 18px);
+  }
+  .brief .time-totals button {
+    padding: 6px 8px !important;
+  }
+  .time-totals.exact button b {
+    font-size: clamp(11px, 0.94vw, 15px);
+  }
+  .brief .readings .machined {
+    width: clamp(92px, 8.2vw, 134px);
+  }
+  .brief .readings button.limit-reading {
+    padding-left: clamp(14px, 1.4vw, 25px) !important;
+    column-gap: 12px;
+  }
+  .brief .readings button.recent-change {
+    padding-right: clamp(14px, 1.4vw, 25px) !important;
+  }
+}
+@media (min-width: 961px) and (max-width: 1320px) {
+  .brief .readings .machined {
+    width: 86px;
+  }
+  .readout {
+    gap: 6px;
+  }
+  .readout strong {
+    font-size: 36px;
+  }
+  .readout span,
+  .limit-metrics b {
+    font-size: 15px;
+  }
+  .limit-metrics,
+  .limit-metrics small,
+  .target-caption,
+  .kicker {
+    font-size: 12px;
+  }
+  .brief .readings button.limit-reading {
+    column-gap: 7px;
+    padding-left: 12px !important;
+  }
+  .week-grid {
+    grid-template-columns: 88px repeat(var(--n), minmax(0, 1fr));
+    gap: 5px;
+  }
+  .brief .week-grid button.slot {
+    padding-inline: 7px !important;
+  }
+  .day-label,
+  .day-label small {
+    font-size: 11px;
+  }
+  .day-label small {
+    display: inline;
+  }
+  .brief .time-totals button {
+    padding-inline: 4px !important;
+  }
+  .time-totals small {
+    font-size: 11px;
+  }
+  .breakdown-panel .chart-head select {
+    min-width: 0;
+    max-width: 150px;
+  }
+  .legend-list small {
+    font-size: 11px;
+  }
+}
+@media (min-width: 961px) and (max-width: 1199px) {
+  :root {
+    --rail-width: 86px;
+  }
+  .rail {
+    padding: 0 5px 8px;
+  }
+  .rail .wordmark span,
+  .rail nav small,
+  .rail .nav-full,
+  .rail .badge {
+    display: none;
+  }
+  .rail .nav-small {
+    display: inline;
+  }
+  .rail nav {
+    gap: 8px;
+    margin: 0;
+  }
+  .rail nav > div {
+    gap: 1px;
+  }
+  .rail nav > div + div {
+    border-top: 1px solid var(--line);
+    padding-top: 7px;
+  }
+  .rail nav button {
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    min-height: 44px;
+    font-size: 11px;
+    padding: 5px 0;
+  }
+}
+@media (max-width: 960px) {
+  html {
+    scroll-padding-bottom: calc(78px + env(safe-area-inset-bottom));
+  }
+  .simple,
+  .detailpage {
+    padding-bottom: calc(86px + env(safe-area-inset-bottom));
+  }
+  .rail {
+    position: absolute;
+    background: transparent;
+    inset: 0 auto auto 0;
+    width: auto;
+    padding: 0;
+    border: 0;
+  }
+  .rail button.wordmark {
+    min-height: 60px;
+    font-size: 16px;
+  }
+  .rail nav,
+  .dock .nav-full {
+    display: none;
+  }
+  .dock {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 2px;
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 12;
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+    padding: 5px max(5px, calc((100vw - 600px) / 2)) calc(5px + env(safe-area-inset-bottom));
+  }
+  .dock button {
+    flex-direction: column;
+    gap: 3px;
+    font-size: 11px;
+    padding: 6px 0;
+    min-height: 48px;
+    line-height: 1.2;
+    justify-content: center;
+  }
+  .dock .nav-small {
+    display: block;
+  }
+  .mast {
+    height: auto;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0;
+  }
+  .mast .tools {
+    height: 60px;
+    gap: 2px;
+  }
+  .mast .subhead {
+    width: 100%;
+    order: 1;
+    padding: 4px 0 14px;
+  }
+  .mast .home-heading {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    padding: 0;
+  }
+  .subhead h1 {
+    font-size: 21px;
+  }
+  .sheet nav:has([data-page]) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .sheet nav [data-page] {
+    gap: 7px;
+    padding: 10px 6px;
+    font-size: 13px;
+  }
+  .sheet nav [data-page] .badge {
+    display: none;
+  }
+}
+@media (max-width: 374px) {
+  .rail button.wordmark {
+    font-size: 14px;
+    gap: 5px;
+  }
+  .mast .tools {
+    gap: 0;
+  }
+  .sheet nav [data-page] {
+    font-size: 12px;
+  }
+}
+.all-activity {
+  display: grid;
+  grid-template-columns: auto repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  align-items: center;
+  padding: 9px var(--pad);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.brief .all-activity button {
+  display: flex;
+  gap: 13px;
+  justify-content: flex-start;
+  padding: 4px 12px !important;
+  text-align: left;
+  min-width: 0;
+}
+.all-activity button > span > span {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 550;
+}
+.all-activity button b {
+  font-size: 18px;
+  font-weight: 620;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+}
+.all-activity button small {
+  display: block;
+  font-size: 12px;
+}
+.all-activity svg {
+  width: 19px;
+  height: 19px;
+  color: var(--blue);
+}
+.all-activity svg:last-child {
+  width: 15px;
+  height: 15px;
+  margin-left: auto;
+  color: var(--muted);
+}
+.brief .all-activity button:hover {
+  background: var(--field);
+  color: var(--blue);
+}
+@media (max-width: 800px) {
+  .all-activity {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    padding: 10px;
+    align-items: start;
+  }
+  .all-activity > small {
+    grid-column: 1/-1;
+    text-align: center;
+  }
+  .brief .all-activity button,
+  .all-activity button > span > span {
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+    text-align: center;
+    font-size: 12px;
+    padding: 1px !important;
+  }
+  .all-activity button small {
+    font-size: 11px;
+  }
+  .all-activity svg {
+    display: none;
+  }
+}
+
+.brief .breaks .break-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: 12px;
+}
+.brief .break-days button:not(.primary) {
+  position: relative;
+  display: grid;
+  gap: 0;
+  min-width: 0;
+  min-height: 48px;
+  overflow: hidden;
+  padding: 4px 0 !important;
+  font-size: 11px;
+  color: var(--muted);
+  background: var(--field);
+  border: 0;
+}
+.break-days b {
+  font-size: 14px;
+  color: var(--ink);
+}
+.break-days i {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  background: var(--signal);
+}
+.brief .break-days button[aria-pressed='true']:not(.primary) {
+  background: var(--tint);
+  box-shadow: inset 0 0 0 1px var(--signal);
+  color: var(--blue);
+}
+.brief .break-days button:hover:not(:disabled) {
+  box-shadow: inset 0 0 0 1px var(--signal);
+}
+.breaks .day-step {
+  margin: 8px 0;
+}

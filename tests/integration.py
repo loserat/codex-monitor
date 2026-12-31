@@ -1,0 +1,171 @@
+"""Run only with tests/api.sh against an empty, disposable database."""
+import json
+import http.cookiejar
+import urllib.request
+import urllib.error
+import time
+import threading
+import uvicorn
+import server
+
+server.news_worker = lambda stop: None
+threading.Thread(target=uvicorn.run, args=(server.app,), kwargs=dict(access_log=False), daemon=True).start()
+client = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+
+
+def call(path, body=None, token=None, expected=200, csrf=True):
+    headers = {'Content-Type': 'application/json'}
+    if token:
+        headers['Authorization'] = 'Bearer '+token
+    if csrf:
+        headers['X-Monitor'] = '1'
+    if path != 'login' and cookie:
+        headers['Cookie'] = cookie
+    req = urllib.request.Request('http://127.0.0.1:8000/api/'+path,
+                                 None if body is None else json.dumps(body).encode(), headers)
+    try:
+        res = client.open(req)
+    except urllib.error.HTTPError as error:
+        res = error
+    assert res.status == expected, (path, res.status, expected)
+    if path=='login' and expected == 200:
+        assert 'Secure' in res.headers['Set-Cookie'] and 'HttpOnly' in res.headers['Set-Cookie']
+        return res.headers['Set-Cookie'].split(';')[0]
+    if expected==200:
+        return json.load(res)
+
+
+cookie = None
+for _ in range(60):
+    try:
+        call('data', expected=401)
+        break
+    except urllib.error.URLError:
+        time.sleep(.2)
+call('network',expected=401)
+call('login', {'password':'wrong'}, expected=401)
+call('login', {'password':server.PASSWORD}, expected=403, csrf=False)
+cookie = call('login', {'password':server.PASSWORD})
+assert 'paths' in call('openapi.json')
+assert not call('network')['managed']
+update=dict(mode='lan',port=8100,allow=[],revision='1'*24,password=server.PASSWORD)
+call('network',update,expected=403,csrf=False)
+call('network',dict(update,password='incorrect'),expected=403)
+call('network',dict(update,mode='internet'),expected=422)
+call('network',dict(update,port=80),expected=422)
+call('network',update,expected=503)
+print('OK · Zugriffsschutz und schreibgeschützte Netzwerkeinstellungen ohne Relay')
+devices = []
+for name in ['A','B']:
+    pair = dict(code=call('code',{})['code'],name=name)
+    devices.append(call('pair',pair))
+    call('pair',pair,expected=401)
+event = dict(id='same',chat='chat',parent=None,project='A',path_id='path',title=None,
+             kind='chat',model='test',effort=None,task='turn',ts=1704067200,
+             input=100,cached=80,write=0,output=20,reasoning=10,total=120)
+limit = dict(key='a',ts=1704067200,minutes=300,used=35,credits=None,plan=None,reset=None,extra=None)
+batch = dict(events=[event], limits=[limit], quality={})
+call('sync',batch,expected=401)
+for device in devices:
+    for _ in range(2):
+        call('sync',batch,device['token'])
+call('sync',dict(batch,events=[dict(event,chat_text='forbidden')]),devices[0]['token'],422)
+call('sync',dict(batch,events=[dict(event,total=121)]),devices[0]['token'],422)
+call('revoke',{'id':devices[0]['device_id']})
+call('sync',batch,devices[0]['token'],401)
+call('settings',dict(projects={'path':dict(name='Gemeinsam',group='G',hidden=False)},
+                     prices=[dict(model='test',input=1,cached=.5,output=2,currency='EUR',date='2024-01-01')]))
+data = call('data?start=2024-01-02&end=2024-01-02')
+assert len(data['events'])==len(data['limits'])==1
+row = data['events'][0]
+assert row['previous'] and row['eur']==.0001 and row['project']=='Gemeinsam'
+# Same local folder and project name, two machines, distinct requests.
+device_a,device_b=(device['device_id'] for device in devices)
+call('sync',dict(batch,events=[dict(event,id='mbp',chat='b'*24,ts=event['ts']+1)]),devices[1]['token'])
+call('settings', {'projects':{}})
+both=call('data')
+assert len(both['events'])==2 and len(both['limits'])==1
+assert {row['project'] for row in both['events']}=={'A · A','A · B'}
+assert len({r['path_id'] for r in both['events']})==2
+assert {r['device_id'] for r in both['events']}=={device_a,device_b}
+assert [d['stats']['projects'] for d in both['devices']]==[1,1]
+assert sum(r['total'] for r in both['events'])==240
+full=both['stats']['model_history']['all']
+assert full['count']==1 and full['summary']['total']==240 and full['summary']['projects']==2
+assert full['summary']['sessions']==2 and full['models'][0]['name']=='test'
+assert [d['stats']['model_history']['all']['summary']['total'] for d in both['devices']]==[120,120]
+outside=call('data?start=2025-01-01&end=2025-01-02')
+assert not outside['events'] and outside['stats']['model_history']['all']==full
+# Snapshots are cumulative, scoped to the paired device, and independent of Codex limits.
+sample=dict(session='a'*24, sub=True, calls=4, first=100,last=115)
+model=dict(sample, model='demo',provider='test',host='custom',task='',input=11,output=8,
+           cached=12,write=0,reasoning=5)
+tool=dict(sample,server='local',tool='read',disabled=False)
+profile=dict(name='Example',usage=[model],tools=[tool])
+payload=dict(observed=100,hermes=[profile])
+token=devices[1]['token']
+call('agents/sync',payload,expected=401)
+call('agents/sync',payload,devices[0]['token'],401)
+call('agents/sync',payload,token,403,csrf=False)
+call('agents/sync',dict(payload,hermes=[dict(profile,tools=[dict(tool,arguments='blocked')])]),token,422)
+call('agents/sync',dict(payload,codex=[]),token,422)
+call('agents/sync',dict(payload,observed=101),token)
+call('agents/sync',dict(payload,hermes=[]),token)
+mcp=dict(id='d'*24,session='b'*24,server='s',tool='get',status='failed',ts=133,disabled=True)
+for _ in range(2):
+    call('agents/sync',dict(observed=102,codex=[mcp,mcp]),token)
+updated=call('data?start=2025-01-01&end=2025-01-02')
+assert updated['stats']['model_history']['all']==full and updated['limits']==both['limits']
+assert len(updated['agents'])==1 and updated['agents'][0]['hermes']==[profile]
+calls=updated['agents'][0]['codex']
+assert len(calls)==1 and calls[0]['failed']==1 and calls[0]['calls']==1 and calls[0]['disabled']
+print('OK · Hermes, getrennte MCP-Summen, abgewiesene Inhalte, Wiederholung und verspätete Zähler')
+keys={r['device_id']:r['path_id'] for r in both['events']}
+alias=dict(name='Gemeinsam',group='G',hidden=False)
+call('settings',{'projects':{keys[device_b]:dict(alias,hidden=True)}})
+assert [r['device_id'] for r in call('data')['events']]==[device_a]
+assert not call('data')['agents'][0]['codex']
+assert call('data')['stats']['model_history']['all']['summary']['total']==120
+call('settings',{'projects':{key:alias for key in keys.values()}})
+merged=call('data')
+assert {r['project'] for r in merged['events']}=={'Gemeinsam'} and len(merged['events'])==2
+assert merged['stats']['model_history']['all']['summary']['projects']==1
+print('OK · Modellstatistik mit Quellenfilter, Zuordnungen und unabhängigem Gesamtzeitraum')
+print('OK · Geräte, getrennte gleichnamige Projekte, Ausblenden, Zusammenführen und keine Doppelzählung')
+schedule = {'weekdays':[5,6],'exceptions':{'2027-01-02':True,'2027-01-04':False}}
+call('settings', {'schedule':schedule})
+assert call('data')['settings']['schedule']==schedule
+call('settings',{'schedule':{'weekdays':[8],'exceptions':{}}},expected=422)
+schedule.update(reserve=10,strategy='early')
+call('settings',{'schedule':dict(schedule,reserve=31)},expected=422)
+call('settings',{'schedule':dict(schedule,strategy='invalid')},expected=422)
+schedule['breaks'] = {'daily':{'minutes':480}, 'w0':{'start':1320,'minutes':480}, '2027-01-02':{'minutes':0}}
+call('settings', {'schedule':schedule})
+assert call('data')['settings']['schedule']==schedule
+for rules in [
+    {'w7':{'minutes':60}}, {'2027-02-29':{'minutes':60}},
+    {'daily':{'minutes':-1}}, {'daily':{'minutes':1441}}, {'daily':{'minutes':True}},
+    {'daily':{'minutes':0, 'start':30}}, {'daily':{'minutes':1440, 'start':0}},
+    {'daily':{'minutes':10, 'start':1440}}, {'daily':{'minutes':1.5}},
+]:
+    call('settings',{'schedule':dict(schedule,breaks=rules)},expected=422)
+assert call('data')['settings']['schedule']==schedule
+# External reset information must never count as a personal reset or influence usage.
+current = int(time.time())
+before = call('data')
+cache = {'forecast':{'item':dict(until=current+200, ts=current, last=current-100, p24=5, p48=12)},
+         'timeline':{'item':dict(until=current+200, ts=current, grants=[],
+                                  resets=[dict(kind='reset',ts=current-100,url='https://codex-reset.com/timeline/')])}}
+with server.db() as conn:
+    server.put(conn, 'news', {'codex_reset':cache})
+after = call('data')
+assert after['limits']==before['limits'] and after['stats']['resets']==before['stats']['resets']
+assert after['settings']['schedule']==schedule and after['stats']['today']==before['stats']['today']
+assert after['codex_reset']['source']=='https://codex-reset.com/' and len(after['news'])==1
+assert len([a for a in after['alerts'] if a['type']=='global_reset'])==1
+call('settings', {'disabled':['global_reset']})
+assert not any(a['type']=='global_reset' for a in call('data')['alerts'])
+print('OK · Öffentliche Meldung, Quellenangabe, abschaltbarer Hinweis und unveränderte Kontodaten')
+call('logout',{})
+call('data',expected=401)
+print('OK · Zugriff, Kopplung, Wiederholung, zwei Geräte, Widerruf, Schema, Kosten, Zeitraum, Zuordnung')

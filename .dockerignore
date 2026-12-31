@@ -1,0 +1,9 @@
+**
+!requirements.txt
+!*.py
+!migrations/
+!migrations/*.sql
+!collector.zip
+!ui/
+!ui/dist/
+!ui/dist/**

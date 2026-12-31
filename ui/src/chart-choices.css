@@ -1,0 +1,73 @@
+.choice-caption {
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.choices:is(.metric-options, .heat-options, .quota-options, .budget-strategies, .break-scopes) {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  align-items: stretch;
+  width: 100%;
+}
+
+.choices:is(.metric-options, .heat-options, .quota-options, .budget-strategies, .break-scopes) button.choice {
+  min-height: 36px;
+  padding: 6px 5px !important;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.choices:is(.metric-options, .heat-options) {
+  margin-bottom: 12px;
+}
+
+.metric-chart {
+  container-type: inline-size;
+}
+
+.choices.metric-options {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@container (min-width: 550px) {
+  .choices.metric-options {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@container (min-width: 1100px) {
+  .choices.metric-options {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+}
+
+.quota-range .choices.quota-options {
+  width: fit-content;
+}
+
+.brief .calendar .choices.budget-strategies button.choice {
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 4px !important;
+  border: none;
+  font-size: 12px;
+}
+
+.brief .calendar .budget-strategies button.choice[aria-pressed='false']:not(:hover) {
+  background-color: transparent;
+}
+
+.budget-strategies button.choice svg {
+  width: 46px;
+  height: 22px;
+}
+
+@media (pointer: coarse) {
+  .choices:is(.metric-options, .heat-options, .quota-options, .budget-strategies, .break-scopes)
+    button.choice {
+    min-height: 44px;
+  }
+}

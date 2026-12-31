@@ -1,0 +1,98 @@
+# Collector einrichten
+
+Die Anleitung verwendet einen Mac mini als Beispiel für den Server und ein MacBook als Datenquelle. Für die manuelle Kopplung stehen weiter unten die Terminalbefehle. Richte auf dem MacBook Pro einmalig den Collector ein. Der Mac mini muss dafür erreichbar sein. Verwende auf beiden Macs dasselbe Codex-Konto und nur einen Collector pro Rechner.
+
+## Einrichtung per Doppelklick
+
+1. Öffne am **Mac mini** das vertraute Dashboard und wähle **Geräte**. Lade dort das Collector-Paket herunter und übertrage das unveränderte ZIP per AirDrop auf das MacBook. Alternativ lade es auf dem MacBook über dieselbe bereits geprüfte HTTPS-Verbindung herunter.
+2. **Am MacBook** das ZIP vollständig entpacken. Falls Safari es schon entpackt hat, öffne den Ordner. Doppelklicke auf **MacBook einrichten.command**. Alle Dateien müssen im selben Ordner bleiben. Ein Terminalfenster öffnet sich.
+3. Vergleiche die angezeigte **Serveradresse und den gesamten SHA-256-Fingerabdruck** des CA-Zertifikats mit den Angaben auf dem Mac mini unter **Geräte**. Bei einer Abweichung abbrechen. Bei Übereinstimmung gib `ja` ein und drücke die Eingabetaste. Bestätige den Namen **MacBook Pro** mit der Eingabetaste oder wähle einen eigenen eindeutigen Namen.
+4. Klicke im Dashboard auf **Einrichtungscode erzeugen**. Gib die acht Ziffern im Terminal ein und drücke die Eingabetaste. Während der Eingabe bleiben die Ziffern unsichtbar. Der Code gilt zehn Minuten für eine Kopplung. Ein neuer Code ersetzt den vorherigen.
+5. Warte auf die Bestätigung des ersten Imports und der automatischen Synchronisierung. Unter **Geräte** sollte nach Aktualisierung der Seite ein neuer Kontakt erscheinen. Wähle im Gerätefilter **Alle Geräte**. Unter **Projekte** siehst du die verfügbaren Projekte beider Geräte. Wähle für ältere Sitzungen den gesamten Zeitraum. Unter **Zuordnung** kannst du unterschiedliche Verzeichnisse desselben Projekts auf beiden Geräten ausdrücklich gleich benennen.
+
+Nur vertrauenswürdig übertragene Dateien öffnen. Das Paket ist kein von Apple signierter Installer. Wenn macOS das Öffnen sperrt, prüfe die Herkunft und die ZIP-Prüfsumme direkt am Mac mini. Deaktiviere keine Schutzfunktionen. Der Collector benötigt keine Administratorrechte und ändert weder den Schlüsselbund noch Codex-Einstellungen.
+
+**Voraussetzungen.** Python 3.9 oder neuer mit SSL und SQLite inklusive JSON-Funktionen. Wenn du eine freie Auswahl hast, verwende eine aktuell gepflegte Python-Version. Komprimierte Archive erfordern zusätzlich Python 3.14 mit `compression.zstd` oder das Programm `zstd`. Fehlt beides, bleiben diese Archive vorerst aus, neuere unkomprimierte Daten werden trotzdem erfasst. Der Collector installiert keine Pakete.
+
+**Was eingerichtet wird.** Dateien und Gerätezugang liegen im privaten Ordner `~/.codex-monitor`. Der Benutzeragent `~/Library/LaunchAgents/local.codex-monitor.collector.plist` startet bei der Anmeldung und prüft während der Sitzung alle 90 Sekunden auf neue Daten. Die Automatik verwendet lokale Metadaten ohne Chattitel und ohne Live-Abfrage. Im Ruhezustand wird nichts übertragen. Nach dem Aufwachen holt der Collector verfügbare Daten nach. Kopierte Sitzungen mit gleichen Ereignis-IDs werden nur einmal gezählt und dem zuerst meldenden Gerät zugeschrieben.
+
+**Falls etwas schiefgeht.** Prüfe zuerst die Anzeige unter **Geräte**. Bei einer unterbrochenen Einrichtung kannst du die Datei erneut öffnen. Ein bereits gespeicherter Gerätezugang wird wiederverwendet. Bei aktivem Dienst endet die Einrichtung ohne weitere Kopplung. Falls der Server den Code bereits angenommen hat, auf dem MacBook aber kein Zugang gespeichert werden konnte, widerrufe den verwaisten Zugang im Dashboard vor einem neuen Versuch. Kopiere nie den Gerätezugang des Mac mini. Bei einer per Migrationsassistent übernommenen Installation prüfe vor dem Start, ob die Rechner getrennte Gerätezugänge haben.
+
+## Paket und Zertifikat prüfen
+
+Der Befehl für den manuellen Paketbau im Projektordner des Mac mini liest die öffentliche Zieladresse aus `BIND_IP` und `PORT`. Er gibt beide Prüfsummen aus. Die normale Bereitstellung über `scripts/deploy.sh` baut das Paket ebenfalls neu und stellt es im Container bereit. Ein reiner Paketbau ersetzt nur die lokale ZIP-Datei.
+
+```sh
+python3 scripts/build_collector.py
+```
+
+Um eine **bereits vorhandene** Datei zu prüfen, verwende auf dem Mac mini im Projektordner die folgenden Befehle. Vergleiche die Prüfsumme der ZIP-Datei mit der Ausgabe von `shasum -a 256 ~/Downloads/collector.zip` auf dem MacBook vor dem Öffnen.
+
+```sh
+shasum -a 256 collector.zip
+openssl x509 -in .local/ca.crt -noout -fingerprint -sha256
+```
+
+Das Paket enthält ausschließlich `MacBook einrichten.command`, `setup_mac.py`, `main.py`, `server.txt`, das öffentliche Zertifikat `ca.crt` und diese Anleitung. Behalte `.env`, sämtliche privaten Schlüssel und die Gerätekonfiguration auf ihrem jeweiligen Gerät.
+
+## Manuelle Einrichtung als Alternative
+
+Überspringe diesen Abschnitt, wenn die automatische Einrichtung abgeschlossen ist. Die folgenden Befehle setzen das geprüfte ZIP im Download-Ordner und einen noch nicht gekoppelten Rechner voraus.
+
+```sh
+mkdir -p -m 700 ~/.codex-monitor
+cd ~/.codex-monitor
+unzip -n ~/Downloads/collector.zip main.py ca.crt server.txt
+cat server.txt
+openssl x509 -in ca.crt -noout -fingerprint -sha256
+```
+
+Vergleiche Adresse und Fingerabdruck am Mac mini. Bei Abweichungen abbrechen. Erzeuge in **Geräte** einen neuen Code und gib ihn erst auf Aufforderung ein.
+
+```sh
+python3 main.py pair --url "$(cat server.txt)" --ca ca.crt --name "MacBook Pro"
+python3 main.py sync
+```
+
+Die im Terminal gemeldeten Zahlen `events` und `limits` bezeichnen bestätigte Übertragungen. Bei parallelen Importen weiterer Geräte kann der Server Duplikate verwerfen.
+
+### Autostart manuell einrichten
+
+Zum Testen im Vordergrund genügt `python3 main.py watch`. Beende den Prozess mit Ctrl+C. Für den angemeldeten macOS-Benutzer kann ein LaunchAgent alle 90 Sekunden einen einzelnen Lauf ausführen. Verwende dafür einen dauerhaften Python-Pfad und einen Installationsort außerhalb des Download- und Dokumente-Ordners.
+
+```sh
+cd ~/.codex-monitor
+python3 main.py launchagent
+launchctl bootstrap "gui/$(id -u)" "$HOME/Library/LaunchAgents/local.codex-monitor.collector.plist"
+launchctl print "gui/$(id -u)/local.codex-monitor.collector"
+```
+
+Der erste Befehl für den Agenten schreibt die plist und gibt den Bootstrap-Befehl zur Kontrolle aus. Führe diesen nur einmal aus. Fehler stehen unter `~/.codex-monitor/collector.log`.
+
+## Automatik anhalten oder aktualisieren
+
+Zur Deaktivierung und Aufbewahrung der alten Konfiguration außerhalb des Autostart-Ordners dienen folgende Befehle.
+
+```sh
+launchctl bootout "gui/$(id -u)/local.codex-monitor.collector"
+mv ~/Library/LaunchAgents/local.codex-monitor.collector.plist ~/.codex-monitor/agent-disabled.plist
+```
+
+Nach einem Update der Python-Version oder nach einem Wechsel der Optionen den Agenten deaktivieren, die aktualisierte `main.py` am bisherigen Ort installieren und den Agenten neu erzeugen. Bewahre `device.json` und `queue.sqlite` privat auf. Unter Linux kannst du `watch` unter deinem Benutzerkonto oder `sync` per Benutzertimer ausführen. Diese Anleitung wurde auf macOS entwickelt.
+
+## Optionen und Fehlerbehebung
+
+- **Lokale Daten** werden aus `CODEX_HOME` oder standardmäßig `~/.codex` gelesen. Der Collector schreibt dort nichts. Für einen abweichenden eigenen Zustand steht vor dem Unterbefehl `--state /absoluter/pfad`. Verwende denselben Zustand für alle nachfolgenden Befehle.
+- **Titel** bleiben standardmäßig lokal. Mit `sync --titles`, `watch --titles` oder `launchagent --titles` erlaubst du die Weitergabe kurzer Indextitel bei neuen Datensätzen. Prüfe vorher, ob deine Titel vertraulichen Text enthalten. Filter erkennen nur einige typische Geheimnisformate. Ohne Option werden auch ausstehende Titel aus dem Puffer entfernt. Bereits bestätigte Datensätze bleiben unverändert.
+- **Aktuelle Limits** kann `sync --live` zusätzlich beim angemeldeten Codex-App-Server abfragen. Dafür muss `codex` im Suchpfad liegen. Dieser optionale Abruf kann eine Anfrage von Codex an den Kontodienst auslösen. Er startet keine Modellanfrage und löst kein Reset-Guthaben ein. Bei `watch --live` oder `launchagent --live` beträgt das Intervall fünf Minuten. Bei fehlender Unterstützung bleibt die Protokollauswertung aktiv. Ein Live-Test mit deinem Konto ist für die Einrichtung entbehrlich.
+- **Offline** bleiben noch unbestätigte Metadaten in der lokalen SQLite-Warteschlange. Beim nächsten Lauf werden sie erneut angeboten. Eine unterbrochene Bestätigung kann zur erneuten Übertragung führen. Die Ereignis-ID bleibt gleich.
+- **HTTP 401** deutet bei der Kopplung auf einen abgelaufenen Code, später auf einen ungültigen oder widerrufenen Gerätezugang hin. Sperre verlorene Geräte im Dashboard. Für eine neue Kopplung den Agenten anhalten, den bisherigen Zustand privat sichern und einen frischen Zustand verwenden. Gerätezugänge niemals zwischen Rechnern kopieren.
+- **TLS-Fehler** können durch einen geänderten Host, ein abgelaufenes Zertifikat oder eine andere interne CA entstehen. Prüfe Adresse und Fingerabdruck. Nach einem Serverumzug mit gleicher CA kannst du im gestoppten Zustand nur das Feld `url` in der lokalen `device.json` ändern. Nach einer Wiederherstellung auf einen älteren Datenstand den Agenten stoppen und die lokale `queue.sqlite` in einen privaten Sicherungsordner verschieben, damit vorhandene Protokolle neu importiert werden. Noch unbestätigte Daten vorher berücksichtigen.
+
+## Optionale Agenten- und MCP-Statistik
+
+Eine neue Kopplung über das MacBook-Paket überträgt standardmäßig weiterhin nur Codex-Verbrauch und Limits. Für die erweiterte Auswertung auf einem weiteren gekoppelten Mac die aktuelle main.py verwenden. Für einen einzelnen Lauf `--agents` an den Befehl `sync` anhängen. Für die automatische Erfassung eine leere Datei namens `agents.enabled` im lokalen Zustandsordner neben device.json anlegen. Durch Entfernen der Markierung endet die weitere Erfassung. Der Monitor zeigt den letzten empfangenen Stand mit Zeitpunkt.
+
+Die Erweiterung liest die vorhandenen Codex-Aufrufe und die Nutzungszähler des Hermes-Hauptprofils und seiner lokalen Unterprofile. Es werden Profil-, Modell-, Dienst- und Werkzeugnamen, technische Zähler, Zeitangaben, pseudonymisierte Sitzungsbezüge und explizite Deaktivierungen übermittelt. Nur bekannte API-Hostnamen gelangen in die Anzeige. Benutzername, Passwort, Header, Schlüssel, URLs mit Parametern, Argumente, Ausgaben, Aufgabentexte und Nachrichteninhalte sind keine Übertragungsfelder.
+
+Die Erkennung deaktivierter Werkzeuge benötigt für Codex die Python-Standardbibliothek tomllib, für Hermes ein im Collector-Interpreter verfügbares PyYAML. Ohne auswertbare Konfiguration bleibt der Eintrag sichtbar. Die Datenbanken werden mit Lesezugriff geöffnet. Der Collector startet keine Agenten und führt keine der erfassten Werkzeuge aus.

@@ -1,0 +1,49 @@
+.model-ranking .model-heading {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.news-stream .news-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.news-side .source-panel input {
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+.news-side .source-panel button span {
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+.news-filters :is(.news-topics, .news-sources),
+.mcp-filters .mcp-sources,
+.agent-scope .agent-selection {
+  flex-basis: 100%;
+  min-width: 0;
+}
+
+.news-filters .news-sources,
+.mcp-filters .mcp-sources {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+/* Wide screens already show the source list and counts in the side panel. */
+@media (min-width: 1051px) {
+  .news-stream .news-filters .news-sources {
+    display: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .model-ranking .model-heading .choices,
+  .agent-table > .agent-scope .choices {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+}

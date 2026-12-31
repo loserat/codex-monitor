@@ -1,0 +1,83 @@
+name: codex-monitor
+services:
+  prepare:
+    profiles: [setup]
+    image: postgres:18-alpine
+    network_mode: none
+    volumes: [tls:/tls, archives:/backup]
+    entrypoint: ["/bin/sh", "-ec", "tar -xf - -C /tls && chown -R ${APP_UID}:${APP_GID} /tls /backup && chmod 700 /tls /backup"]
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: monitor
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?}
+      POSTGRES_DB: monitor
+    restart: unless-stopped
+    volumes:
+      - data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "monitor"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+  web:
+    build: .
+    user: "${APP_UID:-501}:${APP_GID:-20}"
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      <<: &database
+        PGHOST: db
+        PGUSER: monitor
+        PGDATABASE: monitor
+        PGPASSWORD: ${DB_PASSWORD:?}
+      LAN: ${LAN:?}
+      RELAY_ENABLED: ${RELAY_DIR:+1}
+      RELAY_TARGET: ${PUBLISH_PORT:-0}
+      GATEWAY: ${GATEWAY:-}
+      PASSKEY_HOST: ${PASSKEY_HOST:-}
+      DASHBOARD_PORT: ${PORT:-8098}
+      COLLECTOR_IP: ${BIND_IP:?}
+      DASHBOARD_PASSWORD: ${DASHBOARD_PASSWORD:?}
+    ports:
+      - "${PUBLISH_IP:-${BIND_IP:?}}:${PUBLISH_PORT:-${PORT:-8098}}:8443"
+    volumes:
+      - tls:/tls:ro
+      - "${RELAY_DIR:-network_control}:/network"
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "python","-c","import ssl,urllib.request; urllib.request.urlopen('https://localhost:8443/health',context=ssl.create_default_context(cafile='/tls/ca.crt'))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_interval: 2s
+      start_period: 15s
+  backup:
+    build:
+      context: scripts
+      dockerfile: Dockerfile.backup
+    user: "${APP_UID:-501}:${APP_GID:-20}"
+    restart: unless-stopped
+    environment:
+      <<: *database
+      RETENTION: ${RETENTION:-30}
+    volumes:
+      - archives:/backup
+    entrypoint: ["/bin/sh","/job.sh"]
+    depends_on:
+      web:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL","test -n \"$$(find /backup -name '*.dump' -mtime -2 -print -quit)\""]
+      interval: 1m
+      start_period: 1m
+volumes:
+  network_control:
+  data:
+  tls:
+  archives:

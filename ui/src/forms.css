@@ -1,0 +1,118 @@
+.editor.ledger-editor {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 760px;
+}
+
+.ledger-editor .ledger-choice {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.ledger-editor .ledger-wide,
+.ledger-editor .tools,
+.ledger-editor [role='alert'] {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.cost-summary .comparison-currency {
+  margin-inline-start: 10px;
+  min-width: 0;
+}
+
+.assignment-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.assignment-fields > * {
+  min-width: 0;
+}
+
+.tools.browse-search {
+  flex-wrap: nowrap;
+}
+
+.tools.browse-search .search {
+  flex: 1 1 0;
+}
+
+.browse-search .search input {
+  width: 100%;
+}
+
+.choices.browse-types {
+  margin-top: 12px;
+}
+
+.browse-sort .sort-heading {
+  justify-content: flex-end;
+  gap: 3px;
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.browse-sort .sort-heading:first-child {
+  justify-content: flex-start;
+}
+
+.browse-sort .sort-heading svg {
+  width: 14px;
+  height: 14px;
+}
+
+.browse-sort .sort-heading[aria-pressed='true'] {
+  color: var(--blue);
+  font-weight: 600;
+}
+
+@media (max-width: 1100px) {
+  .table .tablehead.browse-sort {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 0 12px;
+    margin-bottom: 6px;
+  }
+  .browse-sort .sort-heading {
+    min-height: 42px;
+  }
+  .browse-sort .sort-heading[aria-pressed='true'] {
+    box-shadow: inset 0 -2px var(--signal);
+    border-radius: 0;
+  }
+  .browse-sort > span {
+    display: none;
+  }
+}
+
+@media (max-width: 650px) {
+  .assignment-fields {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .assignment-fields > :first-child {
+    grid-column: 1 / -1;
+  }
+  .cost-summary .cost-head > div {
+    gap: 6px 0;
+  }
+  .cost-summary .comparison-currency {
+    margin-inline-start: auto;
+  }
+}
+
+@media (max-width: 490px) {
+  .editor.ledger-editor {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+}

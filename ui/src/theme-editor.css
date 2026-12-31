@@ -1,0 +1,406 @@
+dialog.theme-editor[open] {
+  --inset: 22px;
+  position: fixed;
+  inset: 0 0 0 auto;
+  margin: 0;
+  width: min(100%, 416px);
+  height: 100dvh;
+  max-height: 100dvh;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  background: var(--surface);
+  color: var(--ink);
+  padding: 0;
+  border: 0;
+  border-left: 1px solid var(--line);
+  border-radius: 0;
+  box-shadow: -12px 0 44px #0b182416;
+  overflow: hidden;
+}
+dialog.theme-editor::backdrop {
+  background: transparent;
+  backdrop-filter: none;
+}
+.editor-head {
+  padding: max(14px, env(safe-area-inset-top)) var(--inset) 16px;
+}
+.editor-title,
+.editor-variant,
+.picker-label,
+.editor-foot > div,
+.contrast-readout {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.editor-title {
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.editor-title h2 {
+  font-size: 19px;
+  letter-spacing: -0.03em;
+}
+.theme-editor button.icon {
+  background: transparent;
+  border-color: transparent;
+  min-height: 36px;
+  width: 36px;
+  height: 36px;
+  color: var(--muted);
+}
+.theme-editor button.icon:hover {
+  background: var(--field);
+  color: var(--ink);
+}
+.editor-variant input {
+  flex: 1;
+}
+.editor-variant .choices {
+  flex: none;
+}
+.editor-preview {
+  margin-top: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  padding-right: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.editor-preview .theme-sample {
+  width: 60%;
+  max-height: 106px;
+  flex-shrink: 1;
+  border-right: 1px solid var(--line);
+}
+.editor-preview > div {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 7px 10px;
+  width: 36%;
+  margin-left: auto;
+  font-size: 13px;
+}
+.editor-preview span {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+}
+.editor-preview > div > div {
+  display: flex;
+  gap: 3px;
+  margin-top: 6px;
+}
+.editor-preview i {
+  flex: 1;
+  height: 6px;
+  border-radius: 4px;
+}
+.editor-body {
+  padding: 2px var(--inset) 12px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.color-group {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.color-group button {
+  justify-content: flex-start;
+  padding: 6px 8px !important;
+  gap: 7px;
+  min-height: 41px;
+  border-radius: 9px;
+  font-size: 12px;
+  color: var(--ink);
+  background: var(--surface);
+  white-space: nowrap;
+}
+.color-group button:hover {
+  background: var(--field);
+}
+.color-group button[aria-pressed='true'] {
+  border-color: var(--blue);
+  background: var(--tint);
+  color: var(--blue);
+}
+.color-group i,
+.hex-box i {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px #80808045;
+}
+.color-group.series-swatches {
+  margin-top: 7px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.series-swatches button {
+  justify-content: center;
+  padding: 5px !important;
+  gap: 5px;
+  font-size: 11px;
+}
+.series-swatches i {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+}
+.theme-picker {
+  border-top: 1px solid var(--line);
+  margin-top: 18px;
+  padding-top: 16px;
+}
+.picker-label {
+  margin-bottom: 13px;
+}
+.picker-label strong {
+  font-size: 15px;
+}
+.hex-box {
+  position: relative;
+  display: flex;
+  margin-left: auto;
+}
+.hex-box i {
+  position: absolute;
+  left: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.hex-box input {
+  font-family: ui-monospace, monospace;
+  width: 128px;
+  padding-left: 36px;
+  text-transform: uppercase;
+}
+.color-pad {
+  height: clamp(94px, 18dvh, 205px);
+  position: relative;
+  cursor: crosshair;
+  touch-action: none;
+  background-image: linear-gradient(transparent, black), linear-gradient(to right, white, transparent);
+  border-radius: 11px;
+  box-shadow: inset 0 0 0 1px #80808045;
+}
+.color-pad i,
+.theme-picker input.color-hue::-webkit-slider-thumb {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border: 2px solid white;
+  border-radius: 50%;
+  box-shadow:
+    0 1px 5px #0007,
+    0 0 0 1px #0002;
+}
+.color-pad i {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.theme-picker input.color-hue {
+  appearance: none;
+  display: block;
+  width: 100%;
+  margin: 7px 0 4px;
+  cursor: pointer;
+  min-height: 34px;
+  height: 34px;
+  border: 11px solid transparent;
+  border-left: 0;
+  border-right: 0;
+  border-radius: 18px;
+  padding: 0;
+  background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00) padding-box;
+}
+.theme-picker input.color-hue::-moz-range-thumb {
+  background: transparent;
+  width: 16px;
+  height: 16px;
+  border: 2px solid white;
+  border-radius: 50%;
+  box-shadow: 0 1px 5px #0007;
+}
+.contrast-readout {
+  font-size: 12px;
+  color: var(--muted);
+  gap: 6px;
+}
+.contrast-readout b {
+  margin-left: auto;
+}
+.contrast-readout[data-low='true'] {
+  color: var(--warm);
+}
+.editor-foot {
+  padding: 14px var(--inset) max(16px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+}
+.editor-foot p {
+  margin-bottom: 10px;
+  font-size: 13px;
+}
+.editor-foot > div > button:not(.icon) {
+  flex: 1;
+  min-height: 42px;
+}
+.editor-foot .remove-theme,
+.editor-foot p[role='alert'] {
+  color: var(--red);
+}
+@media (max-height: 810px) {
+  .editor-head {
+    padding-top: max(8px, env(safe-area-inset-top));
+    padding-bottom: 10px;
+  }
+  .editor-title {
+    margin-bottom: 6px;
+  }
+  .editor-preview {
+    margin-top: 10px;
+  }
+  .editor-preview .theme-sample {
+    max-height: 80px;
+  }
+  .theme-picker {
+    margin-top: 12px;
+    padding-top: 10px;
+  }
+  .color-pad {
+    height: clamp(84px, 15dvh, 122px);
+  }
+  .color-group button {
+    min-height: 36px;
+  }
+  .editor-foot {
+    padding-block: 10px max(10px, env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 420px) {
+  dialog.theme-editor[open] {
+    --inset: 14px;
+    border: 0;
+  }
+  .editor-variant .choices button.choice {
+    padding: 6px 9px !important;
+  }
+  .color-group button {
+    gap: 5px;
+    font-size: 11px;
+    padding: 5px !important;
+  }
+  .color-group i {
+    width: 16px;
+    height: 16px;
+  }
+  .series-swatches i {
+    width: 11px;
+    height: 11px;
+  }
+  .hex-box input {
+    font-size: 16px;
+  }
+  .editor-preview > div {
+    font-size: 12px;
+    padding: 4px 6px;
+  }
+}
+@media (max-width: 365px) {
+  dialog.theme-editor[open] {
+    --inset: 10px;
+  }
+  .editor-variant .choices svg,
+  .editor-foot .primary svg {
+    display: none;
+  }
+  .color-group {
+    gap: 4px;
+  }
+  .color-group button {
+    font-size: 10px;
+  }
+  .editor-variant input {
+    padding: 7px;
+  }
+  .editor-foot > div {
+    gap: 6px;
+  }
+}
+@media (max-height: 610px) {
+  .editor-preview {
+    display: none;
+  }
+  .editor-title {
+    margin-bottom: 3px;
+  }
+}
+.editor-preview strong {
+  display: block;
+  font-size: 14px;
+  letter-spacing: -0.02em;
+  line-height: 1.45;
+  white-space: nowrap;
+}
+.editor-preview > div > div {
+  background: var(--field);
+  padding: 4px;
+  border-radius: 4px;
+}
+@media (min-width: 1100px) {
+  body:has(.theme-editor[open]) main {
+    --scale: 0.69;
+    zoom: var(--scale);
+    margin-right: calc(416px / var(--scale));
+  }
+}
+@media (min-width: 1350px) {
+  body:has(.theme-editor[open]) main {
+    --scale: 0.79;
+  }
+}
+@media (min-width: 1540px) {
+  body:has(.theme-editor[open]) main {
+    --scale: 0.89;
+  }
+}
+@media (min-width: 1760px) {
+  body:has(.theme-editor[open]) main {
+    --scale: 1;
+  }
+}
+@media (max-height: 700px) {
+  .editor-preview .theme-sample {
+    max-height: 68px;
+  }
+  .picker-label {
+    margin-bottom: 8px;
+  }
+  .editor-body {
+    padding-bottom: 6px;
+  }
+  .editor-preview > div > div {
+    margin-top: 3px;
+    padding: 2px;
+  }
+  .color-pad {
+    height: 82px;
+  }
+}
+
+.hex-box input[aria-invalid='true'] {
+  outline-color: var(--red);
+}
+/* Keep the way back to the gallery visible even for low-contrast palettes. */
+html[data-palette^='custom-'] .mast button.palette-button {
+  background: var(--surface);
+  color: var(--ink);
+  color: contrast-color(var(--surface));
+}

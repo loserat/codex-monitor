@@ -1,0 +1,231 @@
+/* Shared instrument surfaces */
+:root {
+  --accent-fill: linear-gradient(100deg, var(--signal), color-mix(in srgb, var(--signal) 78%, var(--series2)));
+  --bloom:
+    radial-gradient(ellipse at top left, color-mix(in srgb, var(--tint) 75%, transparent), transparent 65%),
+    radial-gradient(ellipse at top right, color-mix(in srgb, var(--series2) 9%, transparent), transparent 60%);
+  --ease-out: cubic-bezier(0.2, 0.78, 0.26, 1);
+}
+.brand-device,
+.brand img {
+  flex: none;
+  filter: drop-shadow(0 2px 2px #08172721);
+  box-shadow: none;
+  border-radius: 0;
+}
+.rail nav button[aria-current] {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--signal) 14%, transparent);
+  font-weight: 600;
+}
+.rail nav button[aria-current] svg,
+.dock button[aria-current] svg {
+  stroke-width: 2;
+}
+.brief .console-panel {
+  background-image: var(--bloom);
+  background-repeat: no-repeat;
+  background-size: 100% 202px;
+}
+.all-activity,
+.stack section,
+.agent-metrics,
+.news-layout section,
+.preferences-panel {
+  box-shadow: var(--shadow);
+}
+.readout:not(.amber) strong,
+.slot.today .day-value {
+  color: var(--blue);
+}
+.target-bar div:first-child:not(.excess),
+.day-meter > span {
+  background: var(--accent-fill);
+}
+.target-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0 calc(5% - 1px),
+    var(--surface) calc(5% - 1px) 5%
+  );
+  opacity: 0.75;
+}
+.machined,
+.gauge {
+  background:
+    var(--dial) center / contain no-repeat,
+    radial-gradient(circle, var(--surface) 36%, var(--field) 59%, transparent 60%);
+  filter: drop-shadow(0 2px 2px #05142a24);
+}
+.gauge {
+  container-type: inline-size;
+}
+.gauge svg {
+  transform: scale(0.81);
+  stroke-width: 9;
+}
+.gauge b {
+  font-size: 19cqw;
+}
+.gauge b.fractional {
+  font-size: 14cqw;
+}
+.gauge small {
+  font-size: clamp(9px, 9cqw, 12px);
+}
+.gauge circle:last-child {
+  transition: stroke-dasharray 0.5s var(--ease-out);
+}
+.brief .slot.today[aria-pressed='true'],
+.brief .time-totals button[aria-pressed='true'] {
+  background-image: linear-gradient(
+    115deg,
+    transparent 35%,
+    color-mix(in srgb, var(--signal) 7%, transparent)
+  );
+}
+.brief .time-totals button[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--signal) 20%, transparent);
+}
+.all-activity button > svg:first-child {
+  width: 34px;
+  height: 34px;
+  padding: 7px;
+  border-radius: 10px;
+  background: var(--tint);
+  flex: none;
+}
+.all-activity button:nth-of-type(2) > svg:first-child {
+  background: color-mix(in srgb, var(--series2) 13%, var(--surface));
+  color: color-mix(in srgb, var(--series2) 82%, var(--ink));
+}
+.all-activity button:nth-of-type(3) > svg:first-child {
+  background: color-mix(in srgb, var(--series4) 13%, var(--surface));
+  color: color-mix(in srgb, var(--series4) 82%, var(--ink));
+}
+.brief .chart-head h2 svg {
+  color: var(--blue);
+}
+.column span,
+.model-columns button[data-empty='false'] i {
+  background-image: linear-gradient(to bottom, #ffffff09, #061c391c);
+  transition:
+    height 0.32s var(--ease-out),
+    opacity 0.16s,
+    background-color 0.16s;
+}
+.donut circle {
+  transition:
+    opacity 0.15s,
+    stroke-width 0.2s,
+    stroke-dasharray 0.45s,
+    stroke-dashoffset 0.45s;
+}
+.donut circle[data-selected='true'] {
+  stroke-width: 16;
+}
+.donut > span {
+  pointer-events: none;
+}
+:is(.agents-bar, .share-line, .prob-track, .mini-track) i,
+.cost-bars em,
+.track > span {
+  transition: width 0.34s var(--ease-out);
+}
+@media (hover: hover) {
+  .brief button.slot,
+  .model-pick,
+  .all-activity svg:last-child,
+  .rail nav svg {
+    transition:
+      transform 0.18s var(--ease-out),
+      background-color 0.18s,
+      border-color 0.18s,
+      box-shadow 0.18s;
+  }
+  .brief button.slot:enabled:hover,
+  .model-pick:enabled:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 3px 8px #0817270f;
+  }
+  .all-activity button:hover svg:last-child {
+    transform: translate(2px, -2px);
+  }
+  .rail nav button:hover svg {
+    transform: scale(1.09);
+  }
+}
+/* Animate only the marks. Axis labels and measured values stay in place. */
+@keyframes grow-column {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes grow-meter {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes draw-arc {
+  from {
+    stroke-dasharray: 0 100;
+  }
+}
+@keyframes draw-trace {
+  from {
+    clip-path: inset(-10% 110% -10% -10%);
+  }
+  to {
+    clip-path: inset(-10%);
+  }
+}
+@keyframes reveal-point {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion='off']) {
+    .columns[data-reveal] .column span,
+    .model-columns[data-reveal] button[data-empty='false'] i {
+      transform-origin: bottom;
+      animation: grow-column 0.49s var(--ease-out) backwards;
+    }
+    .day-meter > span,
+    .target-bar div:not(.excess),
+    .composition[data-reveal] .mini-track i,
+    :is(.agents-bar, .share-line, .prob-track) i,
+    .track > span,
+    .cost-bars em {
+      transform-origin: left;
+      animation: grow-meter 0.52s var(--ease-out) backwards;
+    }
+    .machined[data-reveal] .arc,
+    .gauge[data-reveal] circle:last-child,
+    .composition[data-reveal] .donut circle {
+      animation: draw-arc 0.68s var(--ease-out) backwards;
+    }
+    [data-reveal] .plot-lines {
+      animation: draw-trace 0.74s var(--ease-out) backwards;
+    }
+    [data-reveal] .plot-end {
+      animation: reveal-point 0.15s 0.48s backwards;
+    }
+    [data-reveal='waiting'] * {
+      animation-play-state: paused !important;
+    }
+  }
+}
+:root[data-motion='off'] * {
+  animation: none !important;
+  transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

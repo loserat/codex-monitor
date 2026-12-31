@@ -1,0 +1,569 @@
+/* Dashboard controls */
+.opening {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+}
+.mast .updated {
+  font-variant-numeric: tabular-nums;
+  margin-right: 12px;
+  font-size: 12px;
+}
+.mast .tools .sync-state[data-filtered='true'] {
+  background: var(--tint);
+  color: var(--blue);
+}
+.loading-range {
+  min-height: 160px;
+  flex: 1;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  font-size: 13px;
+}
+.brief .chart-zoom button.day-back {
+  color: var(--blue);
+  font-size: 12px;
+  min-height: 28px;
+  gap: 5px;
+  white-space: nowrap;
+}
+.chart-zoom .hour-total {
+  margin-right: auto;
+  padding-left: 10px;
+}
+.brief .chart-zoom select {
+  min-width: 0;
+}
+.brief .column:focus-visible {
+  outline-offset: -1px;
+}
+.column[data-zoom='true'] {
+  cursor: zoom-in;
+}
+.brief .legend-list button:focus-visible,
+.brief .slot:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+@media (min-width: 961px) {
+  .mast {
+    position: sticky;
+    top: 0;
+    z-index: 8;
+    background: var(--bg);
+  }
+  html {
+    scroll-padding-top: 74px;
+  }
+  .news-side {
+    top: calc(var(--head, 70px) + 4px);
+  }
+  .brief .week-grid div.legend {
+    padding-inline: 0 !important;
+    line-height: 1.24;
+  }
+  .brief .week-grid .legend span:last-child {
+    white-space: nowrap;
+  }
+  .week-grid .paused-hours {
+    bottom: 0;
+  }
+  .rail nav button {
+    min-height: 38px;
+  }
+  .rail nav {
+    gap: clamp(10px, 2.1vh, 28px);
+  }
+  .brief button.slot {
+    font-variant-numeric: tabular-nums;
+  }
+  .simple .bottomline {
+    margin: 0;
+  }
+  .simple {
+    padding-bottom: 10px;
+  }
+}
+/* Keep the time series and its scale in view on laptop screens. */
+@media (min-width: 961px) and (max-height: 1080px) {
+  :root {
+    --gap: clamp(9px, calc(2.2vh - 8px), 15px);
+    --head: clamp(54px, 6.6vh, 68px);
+  }
+  .mast {
+    height: var(--head);
+  }
+  .rail button.wordmark {
+    min-height: var(--head);
+  }
+  .brief .console-panel {
+    padding-block: clamp(10px, 1.36vh, 15px) 7px;
+  }
+  .brief .readings .machined {
+    width: clamp(84px, min(7.5vw, 12vh), 124px);
+  }
+  .brief .recent-change > svg {
+    height: clamp(28px, calc(5vh - 10px), 40px);
+    margin: 0;
+  }
+  .brief .readings button.recent-change {
+    gap: 3px;
+  }
+  .brief .readout {
+    margin: 6px 0 10px;
+  }
+  .brief .target-bar {
+    margin-bottom: 10px;
+  }
+  .brief .reset-strip {
+    margin-top: var(--gap);
+  }
+  .brief .reset-strip button.plain {
+    min-height: clamp(32px, 3.8vh, 38px);
+  }
+  .brief .week-head {
+    padding-top: 7px;
+    margin-bottom: 7px;
+  }
+  .brief .week-grid :is(.legend, button.slot) {
+    grid-template-rows: 20px 34px 16px;
+    padding-block: 6px !important;
+    gap: 2px;
+  }
+  .brief .week-grid:has(.paused-hours) :is(.legend, button.slot) {
+    grid-template-rows: 32px 35px 16px;
+  }
+  .brief .day-value {
+    gap: 4px;
+  }
+  .brief .day-value b {
+    font-size: 19px;
+  }
+  .brief .plan-footer {
+    margin-top: 3px;
+  }
+  .brief .plan-footer button.plain {
+    min-height: 28px;
+  }
+  .brief .all-activity {
+    padding-block: 5px;
+  }
+  .brief .all-activity button {
+    gap: 9px;
+  }
+  .brief .panel {
+    padding-block: 10px 6px;
+  }
+  .brief .time-totals {
+    margin: 7px 0;
+  }
+  .brief .time-totals button {
+    line-height: 1.35;
+    gap: 1px;
+    padding-block: 5px !important;
+  }
+  .brief .time-totals button small.api-inline {
+    margin-top: 1px;
+  }
+  .brief .api-partial {
+    margin-bottom: 1px;
+  }
+  .brief .plot {
+    min-height: clamp(116px, calc(40vh - 200px), 180px);
+    margin-top: 3px;
+    padding-bottom: 27px;
+  }
+  .brief .chart-footer {
+    padding-top: 3px;
+  }
+  .brief .chart-footer .plain {
+    min-height: 28px;
+  }
+  .brief .legend-list {
+    gap: clamp(6px, calc(3vh - 17px), 13px);
+  }
+  .brief .composition {
+    padding-block: 8px;
+  }
+}
+@media (min-width: 961px) and (max-height: 880px) {
+  .rail nav {
+    margin-top: 6px;
+  }
+  .rail nav button {
+    min-height: 36px;
+    padding-block: 6px;
+  }
+  .brief .console-panel {
+    padding-block: 10px 5px;
+  }
+  .brief .readings .machined {
+    width: clamp(82px, min(7.4vw, 11.8vh), 102px);
+  }
+  .brief .readings button.recent-change {
+    gap: 2px;
+  }
+  .brief .recent-change > svg {
+    height: 28px;
+  }
+  .recent-total {
+    font-size: 24px;
+  }
+  .brief .reset-strip {
+    margin-top: 8px;
+  }
+  .brief .week-head {
+    padding-top: 5px;
+    margin-bottom: 5px;
+  }
+  .brief .week-grid :is(.legend, button.slot) {
+    padding-block: 5px !important;
+    gap: 1px;
+  }
+  .brief .week-grid:has(.paused-hours) :is(.legend, button.slot) {
+    grid-template-rows: 31px 33px 16px;
+  }
+  .brief .plan-footer {
+    margin-top: 2px;
+  }
+  .brief .all-activity {
+    padding-block: 2px;
+  }
+  .brief .all-activity button {
+    padding-block: 3px !important;
+  }
+  .brief .limit-metrics {
+    gap: 4px;
+  }
+  .brief .limit-stamp {
+    margin-top: 0;
+  }
+  .brief .all-activity svg:first-child {
+    width: 29px;
+    height: 29px;
+    padding: 6px;
+    border-radius: 8px;
+  }
+  .brief .all-activity button b {
+    font-size: 16px;
+  }
+  .brief .panel {
+    padding-block: 8px 5px;
+  }
+  .brief :is(button.control, select):not(dialog *) {
+    min-height: 32px;
+    padding-block: 4px !important;
+  }
+  .brief .chart-zoom select {
+    min-height: 26px;
+    padding-block: 0 !important;
+  }
+  .brief .legend-list {
+    gap: 6px;
+  }
+  .brief .legend-list button {
+    row-gap: 2px;
+  }
+  .brief .composition {
+    padding-block: 5px;
+  }
+  .brief .time-totals {
+    margin: 5px 0;
+  }
+  .brief .plot {
+    min-height: clamp(105px, calc(42vh - 215px), 150px);
+  }
+  .brief .chart-footer {
+    padding-top: 2px;
+  }
+  .brief .bottomline {
+    flex-wrap: wrap;
+  }
+}
+@media (min-width: 961px) and (max-width: 1000px) {
+  .brief .readings {
+    grid-template-columns: minmax(0, 1.12fr) repeat(2, minmax(0, 1fr));
+  }
+  .brief .today-block {
+    grid-column: auto;
+    border: 0;
+    padding: 0 12px 0 0;
+  }
+  .brief .readings button.five-hour {
+    border-left: 1px solid var(--line);
+    padding-left: 12px !important;
+  }
+}
+@media (min-width: 961px) and (max-width: 1320px) {
+  .brief .week-grid button.slot {
+    padding-inline: 6px !important;
+  }
+  .brief .day-label {
+    font-size: 12px;
+  }
+  .brief .limit-metrics .until-reset {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 960px) {
+  .mast .updated {
+    display: none;
+  }
+  .dock {
+    box-shadow: 0 -4px 15px #0e233609;
+  }
+  .brief .console-panel {
+    padding-block: 14px;
+  }
+  .brief .week-head {
+    padding-top: 10px;
+    margin-bottom: 10px;
+  }
+  .brief .plan-footer {
+    gap: 2px;
+  }
+}
+@media (max-width: 640px) {
+  .brief .readout {
+    margin: 6px 0 10px;
+  }
+  .brief .readings {
+    row-gap: 12px;
+  }
+  .brief .limit-metrics {
+    gap: 4px;
+  }
+  .brief .limit-metrics .limit-stamp {
+    margin-top: 0;
+  }
+  .brief .readings button.recent-change {
+    gap: 5px;
+  }
+  .brief .week-head {
+    row-gap: 8px;
+  }
+  .brief .reset-strip {
+    margin-top: 10px;
+  }
+  .brief .chart-head select,
+  .brief select {
+    min-height: 38px;
+  }
+  .brief .chart-zoom .hour-total {
+    display: none;
+  }
+  .brief .chart-zoom select,
+  .brief .chart-zoom button.day-back {
+    min-height: 38px;
+  }
+  .brief .week-grid .week-cell:nth-child(odd) button.slot[aria-pressed='true']:not(.today) {
+    background-color: color-mix(in srgb, var(--field) 75%, transparent);
+  }
+}
+/* Show personal, current windows together. Keep the historical plots on demand. */
+.limits[data-single='true'] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.limits .quota:hover .heading {
+  color: var(--blue);
+}
+.limits .limit-summary .foot {
+  flex-wrap: wrap;
+}
+.limits .limit-forecast {
+  margin-top: 14px;
+}
+.limits .limit-forecast p {
+  font-size: 13px;
+  margin: 6px 0;
+}
+.limits .limit-graph .quota-change {
+  margin-bottom: 0;
+}
+.limit-tools button.archive-toggle {
+  background: transparent;
+  color: var(--muted);
+  border: 0;
+  gap: 8px;
+  padding: 4px;
+  min-height: 32px;
+}
+.limit-tools button.archive-toggle:is(:hover, [aria-expanded='true']) {
+  color: var(--blue);
+}
+.archive-toggle[aria-expanded='true'] svg:last-child {
+  transform: rotate(90deg);
+}
+.limit-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.limit-tools small {
+  margin-left: auto;
+}
+
+@media (min-width: 961px) {
+  .limits[data-single='true'] section {
+    display: grid;
+    grid-template-columns: minmax(320px, 0.75fr) minmax(0, 1.25fr);
+    gap: 0 var(--pad);
+    align-content: start;
+  }
+  .limits[data-single='true'] .limit-graph {
+    grid-column: 2;
+    grid-row: 1/3;
+    padding-left: var(--pad);
+    border-left: 1px solid var(--line);
+    align-self: stretch;
+  }
+  .limits[data-single='true'] .quota-range {
+    margin-top: 0;
+  }
+  .limits[data-single='true'] .limit-forecast {
+    grid-column: 1;
+  }
+  .limits[data-single='true'] .chart {
+    height: clamp(200px, 27vh, 300px);
+  }
+}
+.limit-pace h3 {
+  margin: 0;
+}
+.limit-pace b {
+  color: var(--blue);
+}
+.limit-pace + h3 {
+  margin-top: 16px;
+}
+.brief .to-charts.plain {
+  display: none;
+}
+.results {
+  scroll-margin-top: 12px;
+}
+@media (min-width: 961px) and (max-height: 800px) {
+  .rail nav {
+    gap: 12px;
+  }
+  .brief .plan-footer button.plain {
+    min-height: 25px;
+  }
+  .brief .console-panel {
+    padding-block: 9px 5px;
+  }
+  .brief .recent-total {
+    font-size: 23px;
+  }
+  .brief .time-totals button {
+    padding-block: 4px !important;
+  }
+  .brief .readings .limit-metrics {
+    gap: 3px;
+  }
+  .brief .readout strong {
+    font-size: clamp(36px, 3vw, 42px);
+  }
+  .brief .limit-metrics .until-reset {
+    font-size: 12px;
+  }
+  .brief .plot {
+    min-height: clamp(100px, calc(45vh - 244px), 121px);
+  }
+}
+@media (min-width: 1060px) and (max-height: 960px) {
+  .brief .all-activity button {
+    min-height: 32px;
+    padding: 2px 6px !important;
+  }
+  .brief .all-activity button > span {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 10px;
+  }
+  .all-activity button > span > span {
+    font-size: 13px;
+    gap: 6px;
+  }
+  .all-activity button small {
+    font-size: 11px;
+  }
+  .brief .all-activity svg:first-child {
+    height: 26px;
+    width: 26px;
+    padding: 5px;
+  }
+  .brief .all-activity {
+    padding-block: 3px;
+  }
+}
+@media (min-width: 1060px) and (max-width: 1340px) and (max-height: 960px) {
+  .brief .all-activity button svg:last-child {
+    display: none;
+  }
+  .brief .all-activity {
+    gap: 6px;
+  }
+}
+@media (min-width: 961px) and (min-height: 881px) and (max-height: 960px) {
+  .brief .plot {
+    min-height: clamp(125px, calc(45vh - 270px), 160px);
+  }
+  .brief .limit-metrics {
+    gap: 4px;
+  }
+  .brief .limit-metrics .limit-stamp {
+    margin-top: 0;
+  }
+  .brief .panel {
+    padding-block: 9px 5px;
+  }
+  .brief .plan-footer {
+    margin-top: 2px;
+  }
+}
+@media (max-width: 755px) {
+  .brief .to-charts.plain {
+    display: inline-flex;
+    margin-left: auto;
+    min-height: 32px;
+    color: var(--blue);
+    font-size: 12px;
+    gap: 3px;
+  }
+  .to-charts svg {
+    width: 14px;
+  }
+  .brief .today-block .kicker {
+    margin-top: -6px;
+  }
+  .brief .today-block .readout {
+    margin-top: 2px;
+  }
+  .brief .today-block .kicker {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .weekly .limit-metrics b {
+    font-variant-numeric: tabular-nums;
+  }
+  .brief .all-activity {
+    gap: 6px;
+  }
+  .brief .all-activity button + button {
+    box-shadow: -1px 0 var(--line);
+    border-radius: 0;
+  }
+}
+@media (max-width: 359px) {
+  .brief .to-charts.plain {
+    font-size: 11px;
+  }
+  .brief .today-block .kicker {
+    font-size: 11px;
+  }
+}
