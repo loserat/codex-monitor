@@ -12,6 +12,8 @@ export const english = {
   'Zuletzt gemeldetes Werkzeug': 'Last reported tool',
   Agentenansicht: 'Agent view',
   Topologie: 'Topology',
+  Topologien: 'Topologies',
+  'In Live öffnen': 'Open in Live',
   Zeitachse: 'Timeline',
   Vergrößern: 'Zoom in',
   Verkleinern: 'Zoom out',

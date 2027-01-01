@@ -200,7 +200,8 @@
 }
 
 @media (min-width: 1051px) {
-  .live-page .agent-tabs .show-log {
+  .live-page[data-graph='false'] .agent-views,
+  .live-page .agent-tabs .show-chart {
     display: none;
   }
 }

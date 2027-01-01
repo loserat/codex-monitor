@@ -107,11 +107,13 @@ Gemessene Stunden lassen sich per Klick oder Tastatur öffnen. „Ganzer Tag“ 
 
 ## Agenten live
 
-- **Live** (`#live`) ersetzt den Dialog im Seitenkopf. Die 13. Seite steht direkt unter der Übersicht und auf dem Handy an zweiter Stelle der sechs Ziele einschließlich „Mehr“. Die Zahl am Menüpunkt zeigt die aktiven Agenten der ausgewählten Geräte. Der Server hält nur die letzte Momentaufnahme je Gerät im Arbeitsspeicher.
-- Neben Zeitachse oder Topologie steht jetzt ein filterbares Protokoll mit bis zu 24 Werkzeugmeldungen pro Sitzung aus den letzten 30 Minuten. Auf schmalen Bildschirmen folgt es unter der Grafik. Die Pause hält nur die Anzeige an.
+- **Live** (`#live`) ersetzt den Dialog im Seitenkopf. Die Seite steht direkt unter der Übersicht und auf dem Handy an zweiter Stelle. Die Zahl am Menüpunkt zeigt die aktiven Agenten der ausgewählten Geräte. Der Server hält nur die letzte Momentaufnahme je Gerät im Arbeitsspeicher.
+- Neben der Zeitachse steht jetzt ein filterbares Protokoll mit bis zu 24 Werkzeugmeldungen pro Sitzung aus den letzten 30 Minuten. Auf schmalen Bildschirmen folgt es unter der Grafik. Die Pause hält nur die Anzeige an.
 - `watch` prüft die Aktivität alle 5 Sekunden. Neue macOS-Installationen und Schnellstart-Updates verwenden dafür einen dauerhaften LaunchAgent. [Hinweise für ältere Installationen](COLLECTOR-SETUP.md#agenten-live)
 - Codex ist voreingestellt. Hermes und lokale Claude-Code-Aktivität lassen sich getrennt zuschalten.
 
 ## Agententopologie
 
-Wähle unter **Live** die Ansicht **Topologie**. Sie zeigt Geräte, Sitzungen und Unteragenten. Gestrichelte Linien führen zum letzten gemeldeten Werkzeug und bei Hermes zur zuletzt erfassten API.
+Öffne **Topologien** direkt unter **Live** oder auf dem Handy über **Graph**. Die Grafik zeigt Geräte, Sitzungen und Unteragenten. Gestrichelte Linien führen zum letzten gemeldeten Werkzeug und bei Hermes zur zuletzt erfassten API.
+
+**Topologien** (`#topologien`) hat eine eigene Seite. Der Graph nutzt die volle Breite, bis du das Protokoll einblendest. **In Live öffnen** zeigt die gewählte Sitzung auf der Zeitachse.

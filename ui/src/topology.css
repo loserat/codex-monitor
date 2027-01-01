@@ -205,7 +205,30 @@
   text-overflow: ellipsis;
 }
 .topo-inspector > div button {
+  white-space: nowrap;
+  flex: none;
+}
+.topology .topo-inspector .open-live {
   margin-left: auto;
+  background: var(--tint);
+  color: var(--signal);
+}
+@media (min-width: 1051px) {
+  .live-chart:only-child .topology-window {
+    max-height: max(360px, calc(100dvh - 230px));
+  }
+  .live-chart:only-child .topology:has(.topo-inspector) .topology-window {
+    max-height: max(280px, calc(100dvh - 395px));
+  }
+}
+@media (max-width: 540px) {
+  .topo-inspector > div {
+    gap: 5px;
+    padding: 8px;
+  }
+  .topo-inspector > div small {
+    display: none;
+  }
 }
 .topology:has(.topo-inspector) .topology-window {
   max-height: 43dvh;

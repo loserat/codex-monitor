@@ -8,7 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from scripts.admin import env, url
 
 sizes = [(1440,900),(375,812),(390,844),(430,932),(768,1024),(1920,1080)]
-pages = ['Übersicht','Projekte','Chats','Verbrauch','Kosten','Limits und Resets','News','Geräte','Modelle','Hermes','MCP-Nutzung','Live','Einstellungen']
+pages = ['Übersicht','Projekte','Chats','Verbrauch','Kosten','Limits und Resets','News','Geräte','Modelle','Hermes','MCP-Nutzung','Live','Topologien','Einstellungen']
 shots = os.getenv('SHOTS')
 errors = []
 with sync_playwright() as pw:

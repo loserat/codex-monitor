@@ -6,6 +6,7 @@ import { useState, useEffect, useRef, useMemo, type ReactNode, type FormEvent } 
 import { createRoot } from 'react-dom/client'
 import {
   Activity,
+  Workflow,
   LayoutDashboard,
   FolderClosed,
   MessagesSquare,
@@ -81,6 +82,7 @@ const pages = [
   'Hermes',
   tr('MCP-Nutzung'),
   'Live',
+  tr('Topologien'),
 ]
 const icons = [
   LayoutDashboard,
@@ -96,6 +98,7 @@ const icons = [
   Bot,
   Unplug,
   Activity,
+  Workflow,
 ]
 const routes = [
   'uebersicht',
@@ -111,21 +114,29 @@ const routes = [
   'agenten',
   'agenten/mcp',
   'live',
+  'topologien',
 ]
 const pageFromURL = () => {
   const path = location.hash.slice(1)
   return Math.max(0, routes.indexOf(routes.includes(path) ? path : path.split('/')[0]))
 }
 const LIVE = 12
-const primary = [0, LIVE, 5, 10, 11]
+const TOPOLOGIES = 13
+const primary = [0, LIVE, TOPOLOGIES, 5, 10, 11]
 const secondary = [1, 2, 3, 9, 4, 6, 7, 8]
 const groups = [
-  { name: tr('Überblick'), items: [0, LIVE, 5, 1, 2] },
+  { name: tr('Überblick'), items: [0, LIVE, TOPOLOGIES, 5, 1, 2] },
   { name: tr('Analyse'), items: [3, 9, 4] },
   { name: tr('Integrationen'), items: [10, 11] },
   { name: 'System', items: [6, 7, 8] },
 ]
-const shortNames: Record<number, string> = { 0: tr('Heute'), 5: tr('Limits'), 11: 'MCP', 8: tr('Optionen') }
+const shortNames: Record<number, string> = {
+  0: tr('Heute'),
+  5: tr('Limits'),
+  11: 'MCP',
+  [TOPOLOGIES]: 'Graph',
+  8: tr('Optionen'),
+}
 
 function Brand() {
   return (
@@ -413,7 +424,8 @@ function App() {
   const open = (mode: string, id = '') => setPanels((v) => [...v, [mode, id]])
   const close = () => setPanels((v) => v.slice(0, -1))
   const [source, selectSource] = useState('')
-  const feed = useActivity(!!account, page === LIVE, source)
+  const activityPage = page === LIVE || page === TOPOLOGIES
+  const feed = useActivity(!!account, activityPage, source)
   const device = account?.devices.find((d) => d.id === source)
   const data = useMemo(() => account && scopedUsage(account, device), [account, device])
   const [preferredDetail, setPreferredDetail] = useState<string>()
@@ -651,7 +663,7 @@ function App() {
               <h1>{pages[page]}</h1>
             </div>
             <div className="tools">
-              {page !== LIVE && (
+              {!activityPage && (
                 <small
                   className="updated"
                   role="status"
@@ -733,7 +745,7 @@ function App() {
               {from.split('-').reverse().join('.')} – {to.split('-').reverse().join('.')} {tr('ändern')}
             </button>
           )}
-          <div className="stack appear" key={page}>
+          <div className="stack appear" key={activityPage ? LIVE : page}>
             {page === 0 && (
               <>
                 {!data.devices.some((d) => !d.revoked) && (
@@ -825,7 +837,15 @@ function App() {
                 devices={data.devices}
               />
             )}
-            {page === LIVE && <LivePage key={source} feed={feed} data={data} />}
+            {activityPage && (
+              <LivePage
+                key={source}
+                graph={page === TOPOLOGIES}
+                openLive={() => go(LIVE)}
+                feed={feed}
+                data={data}
+              />
+            )}
             {page === 8 && <Preferences data={data} run={run} save={save} appearance={appearance} />}
           </div>
         </div>

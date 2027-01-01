@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ReactNode, type PointerEvent } from 'react'
-import { Bot, Cable, Cloud, Maximize, Minus, Monitor, Plus, Terminal, X } from 'lucide-react'
+import { Activity, Bot, Cable, Cloud, Maximize, Minus, Monitor, Plus, Terminal, X } from 'lucide-react'
 import type { Entry } from './Activity'
 import { tr } from './i18n'
 import './topology.css'
@@ -17,6 +17,7 @@ type Props = {
   devices: Map<string, string>
   selected?: string
   toggle: (id: string) => void
+  openLive: () => void
   children: ReactNode
 }
 type Vertex = {
@@ -327,6 +328,10 @@ export function Topology(props: Props) {
           <div>
             <b>{current.vertex.label}</b>
             <small>{props.devices.get(current.vertex.row!.device)}</small>
+            <button className="open-live" onClick={props.openLive}>
+              <Activity size={15} />
+              {tr('In Live öffnen')}
+            </button>
             <button aria-label={tr('Auswahl aufheben')} onClick={() => toggle(current.vertex.key)}>
               <X size={15} />
             </button>

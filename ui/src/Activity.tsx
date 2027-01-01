@@ -358,7 +358,17 @@ function EventLog({
   )
 }
 
-export function LivePage({ feed: latest, data }: { feed: Feed; data: Data }) {
+export function LivePage({
+  feed: latest,
+  data,
+  graph,
+  openLive,
+}: {
+  feed: Feed
+  data: Data
+  graph: boolean
+  openLive: () => void
+}) {
   const [snapshot, freeze] = useState<Feed | null>(null)
   // Stop showing paused data if a device or a project disappears from the authorised feed.
   const allowed = new Set(latest.rows.map((r) => r.id))
@@ -370,29 +380,17 @@ export function LivePage({ feed: latest, data }: { feed: Feed; data: Data }) {
   const visibleTool = toolFilter(data)
   const [selected, select] = useState('')
   const [onlyActive, filter] = useState(false)
-  const [graph, setGraph] = useState(() => localStorage.getItem('agentView') === 'topology')
-  const [logFirst, showLog] = useState(false)
-  useEffect(() => {
-    const desktop = matchMedia('(min-width: 1051px)')
-    const reset = () => {
-      if (desktop.matches) showLog(false)
-    }
-    desktop.addEventListener('change', reset)
-    return () => desktop.removeEventListener('change', reset)
-  }, [])
-  function view(topology: boolean) {
-    showLog(false)
-    setGraph(topology)
-    localStorage.setItem('agentView', topology ? 'topology' : 'timeline')
-  }
+  const [liveLogFirst, setLiveLogFirst] = useState(false)
+  const [graphLog, setGraphLog] = useState(false)
+  const showLog = graph ? setGraphLog : setLiveLogFirst
   const groups = branches(feed.rows, onlyActive)
-  const focusLog = logFirst && groups.length > 0
+  const focusLog = (graph ? graphLog : liveLogFirst) && groups.length > 0
   const current = groups.flatMap((g) => g.lines).find((line) => line.row.id === selected)?.row
   const toggle = (id: string) => select(selected === id ? '' : id)
   const projects = new Map(data.projects.map((p) => [p.path_id, p.display]))
   const devices = new Map(data.devices.map((d) => [d.id, d.name]))
   return (
-    <div className="agent-feed live-page" data-paused={!!paused} data-log={focusLog}>
+    <div className="agent-feed live-page" data-paused={!!paused} data-log={focusLog} data-graph={graph}>
       <div className="agent-feed-head">
         <div className="agent-tabs">
           <button aria-pressed={!onlyActive} onClick={() => filter(false)}>
@@ -402,22 +400,18 @@ export function LivePage({ feed: latest, data }: { feed: Feed; data: Data }) {
             {tr('Läuft')} · {feed.count}
           </button>
         </div>
-        <div className="agent-tabs agent-views" role="group" aria-label={tr('Agentenansicht')}>
-          <button aria-pressed={!graph && !focusLog} onClick={() => view(false)}>
-            <ChartGantt size={15} />
-            {tr('Zeitachse')}
-          </button>
-          <button aria-pressed={graph && !focusLog} onClick={() => view(true)}>
-            <Workflow size={15} />
-            {tr('Topologie')}
-          </button>
-          {!!groups.length && (
-            <button className="show-log" aria-pressed={focusLog} onClick={() => showLog(true)}>
+        {!!groups.length && (
+          <div className="agent-tabs agent-views" role="group" aria-label={tr('Agentenansicht')}>
+            <button className="show-chart" aria-pressed={!focusLog} onClick={() => showLog(false)}>
+              {graph ? <Workflow size={15} /> : <ChartGantt size={15} />}
+              {graph ? tr('Topologie') : tr('Zeitachse')}
+            </button>
+            <button className="show-log" aria-pressed={focusLog} onClick={() => showLog(!focusLog)}>
               <Terminal size={15} />
               {tr('Protokoll')}
             </button>
-          )}
-        </div>
+          </div>
+        )}
         <div className="live-time">
           <small data-online={!!feed.connected}>
             {paused ? (
@@ -469,6 +463,7 @@ export function LivePage({ feed: latest, data }: { feed: Feed; data: Data }) {
             </div>
           ) : graph ? (
             <Topology
+              openLive={openLive}
               lines={groups.flatMap((g) => g.lines)}
               devices={devices}
               selected={current?.id}
@@ -558,7 +553,7 @@ export function LivePage({ feed: latest, data }: { feed: Feed; data: Data }) {
             </small>
           )}
         </div>
-        {!!groups.length && (
+        {!!groups.length && (!graph || graphLog) && (
           <EventLog
             rows={current ? [current] : groups.flatMap((g) => g.lines.map((l) => l.row))}
             current={current}

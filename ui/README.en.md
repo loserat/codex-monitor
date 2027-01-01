@@ -4,7 +4,7 @@
 
 ## Using the dashboard
 
-On desktop, all 13 pages are in the left sidebar. On a phone, the bottom bar shows “Today”, “Live”, “Limits”, “Hermes”, “MCP” and “More”. Open “More” to reach the other pages.
+On desktop, all 14 pages are in the left sidebar. On a phone, the bottom bar shows “Today”, “Live”, “Graph”, “Limits”, “Hermes”, “MCP” and “More”. Open “More” to reach the other pages.
 
 The tick on each ring marks the fraction of time remaining at the last reading. The coloured arc shows the quota left. “Limits and resets” compares usage to elapsed time. The weekly plan still accounts for breaks and the reserve.
 
@@ -47,19 +47,19 @@ The pencil icon next to a custom theme opens it for editing, renaming or deletio
 
 Open **Live** just below **Overview** or tap the second item in the bottom bar on a phone. To bookmark the page, append `#live` to the dashboard address. The number beside **Live** counts active agents on the selected devices.
 
-Switch between **Timeline** and **Topology**. The **Event log** appears alongside the chart or below it on narrow screens. Tap **Event log** to move the list above the chart. Select an agent or event to filter the log to that session. Select **×** to clear the filter. **Pause live view** freezes the display while the collector keeps running. Choose **Resume live view** to see current activity again.
+The **Event log** appears alongside the timeline or below it on narrow screens. Tap **Event log** to move the list above the chart. Select an agent or event to filter the log to that session. Select **×** to clear the filter. **Pause live view** freezes the display while the collector keeps running. Choose **Resume live view** to see current activity again.
 
 The view covers the past 30 minutes. It shows times, models, token counts and up to 24 tool events per session when reported. Chat text, arguments and outputs stay private. The [event log](../DATENQUELLEN.en.md#live-agents) may have gaps.
 
 ![Live page with a timeline and event log using sample data](../docs/agents-en.png)
 
-The browser checks activity about every 5 seconds while this view is open and every 15 seconds otherwise. A session stops counting as running after 20 seconds without a collector report or 120 seconds without a session event. Its completion remains unconfirmed. See [collector setup](../COLLECTOR-SETUP.en.md#live-agents) to enable Codex tool names, Hermes or Claude Code.
+The browser checks activity about every 5 seconds on **Live** and **Topologies** and every 15 seconds otherwise. A session stops counting as running after 20 seconds without a collector report or 120 seconds without a session event. Its completion remains unconfirmed. See [collector setup](../COLLECTOR-SETUP.en.md#live-agents) to enable Codex tool names, Hermes or Claude Code.
 
 #### Agent topology
 
-In **Live**, select **Topology** to see devices, sessions and subagents. Dashed lines lead to the last reported tool and, for Hermes, the most recently recorded API.
+Open **Topologies** just below **Live** or tap **Graph** on mobile to see devices, sessions and subagents. Dashed lines lead to the last reported tool and, for Hermes, the most recently recorded API.
 
-Select an agent or tool to highlight its path and see the readings. The **Running** filter keeps parent sessions visible for context. A subagent whose parent is outside the time window appears directly under the device. Identical session IDs from different devices stay separate. Use the plus and minus buttons to zoom and the percentage button to reset the view. Drag the background or swipe to pan. The browser remembers which view you used last.
+Select an agent or tool to highlight its path and see the readings. The **Running** filter keeps parent sessions visible for context. A subagent whose parent is outside the time window appears directly under the device. Identical session IDs from different devices stay separate. Use the plus and minus buttons to zoom and the percentage button to reset the view. Drag the background or swipe to pan. The graph starts at full width. Select **Event log** to show recent events or **Open in Live** to switch to the timeline. Moving directly between `#topologien` and `#live` preserves your session selection, filter and pause state.
 
 ![Topology with sample data](../docs/topology-en.png)
 

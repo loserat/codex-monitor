@@ -49,7 +49,7 @@ python3 -m venv .venv
 | Sign-in and operations | `passkey_browser.py`, `network_browser.py`, `settings_browser.py` |
 | Appearance | `language_browser.py`, `themes_browser.py`, `custom_browser.py`, `motion_browser.py` |
 
-Check all 13 pages in the current interface. On **Live** (`#live`), verify the second position in the mobile bar, the active agent count, log filtering in both views, and pause and resume.
+Check all 14 pages in the current interface. On **Live** (`#live`), verify the second position in the mobile bar, the active agent count, log filtering in both views, and pause and resume. Select an agent under **Graph** (`#topologien`), choose **Open in Live** and check that navigating back preserves the selection.
 
 For tests that support it, set `SHOTS` to a private local output directory. Browser tests simulate viewport sizes. Acceptance testing on physical hardware remains a separate step.
 

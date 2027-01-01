@@ -49,7 +49,7 @@ python3 -m venv .venv
 | Anmeldung und Betrieb | `passkey_browser.py`, `network_browser.py`, `settings_browser.py` |
 | Darstellung | `language_browser.py`, `themes_browser.py`, `custom_browser.py`, `motion_browser.py` |
 
-Für die aktuelle Oberfläche alle 13 Seiten prüfen. Auf **Live** (`#live`) besonders auf den zweiten Platz in der mobilen Leiste, den Agentenzähler, die Protokollfilter in beiden Ansichten und das Anhalten und Fortsetzen achten.
+Für die aktuelle Oberfläche alle 14 Seiten prüfen. Auf **Live** (`#live`) besonders auf den zweiten Platz in der mobilen Leiste, den Agentenzähler, die Protokollfilter in beiden Ansichten und das Anhalten und Fortsetzen achten. Über **Graph** (`#topologien`) einen Agenten auswählen, **In Live öffnen** anklicken und die Auswahl auch nach dem Zurücknavigieren prüfen.
 
 `SHOTS` kann für unterstützte Tests auf ein lokales, privates Ausgabeverzeichnis zeigen. Ein Browser mit simulierter Fenstergröße ersetzt keine Abnahme auf physischer Hardware.
 

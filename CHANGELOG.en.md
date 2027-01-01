@@ -107,11 +107,13 @@ Open hours with readings by clicking or using the keyboard. “Full day” retur
 
 ## Live agents
 
-- **Live** (`#live`) replaces the header dialog. The 13th page sits just below Overview and is the second of six items in the mobile bar, including “More”. A badge counts active agents on the selected devices. The server keeps only the latest snapshot per device in memory.
-- A filterable event log shows up to 24 tool events per session from the past 30 minutes beside the timeline or topology view. On narrow screens the log appears below the chart. Pausing freezes only the display.
+- **Live** (`#live`) replaces the header dialog. The page sits just below Overview and comes second in the mobile bar. A badge counts active agents on the selected devices. The server keeps only the latest snapshot per device in memory.
+- A filterable event log shows up to 24 tool events per session from the past 30 minutes beside the timeline. On narrow screens the log appears below the chart. Pausing freezes only the display.
 - `watch` checks activity every 5 seconds. New macOS installations and quick-start upgrades use a persistent LaunchAgent. See [instructions for older installations](COLLECTOR-SETUP.en.md#live-agents).
 - Codex is enabled by default. Hermes and local Claude Code activity can be enabled independently.
 
 ## Agent topology
 
-In **Live**, select **Topology** to see devices, sessions and subagents. Dashed lines lead to the last reported tool and, for Hermes, the most recently recorded API.
+Open **Topologies** just below **Live** or tap **Graph** on mobile to see devices, sessions and subagents. Dashed lines lead to the last reported tool and, for Hermes, the most recently recorded API.
+
+**Topologies** (`#topologien`) now has its own page. The graph fills the available width until you enable the event log. **Open in Live** follows the selected session on the timeline.

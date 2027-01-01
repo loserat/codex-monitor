@@ -38,7 +38,8 @@ Finishing at noon today and taking the weekend off? Mark your days off, enter yo
 | **Planning** | Weekday schedules, individual exceptions, breaks, a reserve and a simulation for extra usage. |
 | **Usage** | Hourly usage, projects, chats, subagents and model history across the full recorded period. |
 | **Costs** | Estimated API cost of the recorded tokens, with adjustable prices and exchange rates. You can enter actual invoices separately. |
-| **Live** | The page just below Overview shows active agents, a timeline, a topology view and an event log for the past 30 minutes. Codex is enabled by default. Hermes and Claude Code are [optional](COLLECTOR-SETUP.en.md#live-agents). |
+| **Live** | The page just below Overview shows active agents, a timeline and an event log for the past 30 minutes. Codex is enabled by default. Hermes and Claude Code are [optional](COLLECTOR-SETUP.en.md#live-agents). |
+| **Topologies** | Explore the agent graph at `#topologien`. Select a node and choose **Open in Live** to follow the same session. |
 | **Hermes and MCP** | Optional reports on profiles, API providers, models and tool calls. You can hide disabled tools. |
 | **Appearance** | Six presets and custom themes with live previews, light mode and dark mode. Your browser remembers your choice. |
 
@@ -51,7 +52,7 @@ On a phone, tap the second icon in the bottom bar to open **Live**. Select an ag
 
 <img src="docs/agents-en.png" width="960" alt="Live page with a timeline and event log using sample data">
 
-In **Live**, select **Topology** to see devices, sessions and subagents. Dashed lines lead to the last reported tool and, for Hermes, the most recently recorded API.
+Open **Topologies** just below **Live** or tap **Graph** on mobile to see devices, sessions and subagents. Dashed lines lead to the last reported tool and, for Hermes, the most recently recorded API.
 
 <img src="docs/topology-en.png" width="960" alt="Topology with sample data">
 </details>

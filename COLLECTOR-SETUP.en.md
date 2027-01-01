@@ -25,7 +25,7 @@ If permissions are insufficient or systemd is unavailable, the first import may 
 
 ### Live agents
 
-`watch` checks session activity about every 5 seconds. Usage sync runs separately every 90 seconds, or every 300 seconds with `--live`. The **Live** page (`#live`) works without the additional limit query.
+`watch` checks session activity about every 5 seconds. Usage sync runs separately every 90 seconds, or every 300 seconds with `--live`. **Live** (`#live`) and **Topologies** (`#topologien`) work without the additional limit query.
 
 - **macOS.** New installations and quick-start collector upgrades use a LaunchAgent running `watch`. For older ZIP or manual installations, [stop the agent](#stop-or-update-automatic-sync), replace the installed `main.py` with a verified new copy and [recreate the LaunchAgent](#configure-automatic-sync-manually). Your pairing stays intact.
 - **Linux and Windows.** Scheduled `sync` sends one snapshot per run. For ongoing updates, run `python3 -I ~/.codex-monitor/main.py activity` alongside the timer. In PowerShell, run `py -3 -I "$HOME\.codex-monitor\main.py" activity`. Alternatively, disable the timer and use `watch` for both activity and usage.
