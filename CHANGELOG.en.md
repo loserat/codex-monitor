@@ -110,3 +110,7 @@ Open hours with readings by clicking or using the keyboard. “Full day” retur
 - The heartbeat icon opens a device-filtered session tree for the past 30 minutes. The server keeps only the latest snapshot per device in memory.
 - `watch` checks activity every 5 seconds. New macOS installations and quick-start upgrades use a persistent LaunchAgent. See [instructions for older installations](COLLECTOR-SETUP.en.md#live-agents).
 - Codex is enabled by default. Hermes and local Claude Code activity can be enabled independently.
+
+## Agent topology
+
+In **Live agents**, select **Topology** to see devices, sessions and subagents. Dashed lines lead to the last reported tool and, for Hermes, the most recently recorded API.

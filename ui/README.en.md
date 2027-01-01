@@ -49,6 +49,14 @@ Select the **Live agents** heartbeat icon in the header to open a session tree f
 
 The browser checks activity about every 5 seconds while this view is open and every 15 seconds otherwise. A session stops counting as running after 20 seconds without a collector report or 120 seconds without a session event. Its completion remains unconfirmed. See [collector setup](../COLLECTOR-SETUP.en.md#live-agents) to enable Codex tool names, Hermes or Claude Code.
 
+#### Agent topology
+
+In **Live agents**, select **Topology** to see devices, sessions and subagents. Dashed lines lead to the last reported tool and, for Hermes, the most recently recorded API.
+
+Select an agent or tool to highlight its path and see the readings. The **Running** filter keeps parent sessions visible for context. A subagent whose parent is outside the time window appears directly under the device. Identical session IDs from different devices stay separate. Use the plus and minus buttons to zoom and the percentage button to reset the view. Drag the background or swipe to pan. The browser remembers which view you used last.
+
+![Topology with sample data](../docs/topology-en.png)
+
 ### Navigation and readings
 
 On desktop, the header stays visible as you scroll. “Fetched” shows when the browser last retrieved data successfully. “As of” on a gauge shows when the reading was taken. The device filter is highlighted when you select a single device. On a phone, “Usage ↓” next to today’s date jumps to the charts.

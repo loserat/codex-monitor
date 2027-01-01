@@ -38,7 +38,7 @@ Du arbeitest heute nur bis mittags und willst am Wochenende pausieren? Markiere 
 | **Planung** | Wochentage, einzelne Ausnahmen, Pausen, Reserve und eine Simulation für zusätzlichen Verbrauch. |
 | **Verbrauch** | Stundenverlauf, Projekte, Chats, Subagenten und Modellhistorie über den gesamten erfassten Zeitraum. |
 | **Kosten** | Geschätzter API-Gegenwert der erfassten Tokens mit anpassbaren Preisen und Wechselkursen. Eine tatsächliche Rechnung lässt sich separat eintragen. |
-| **Agenten live** | Das Pulssymbol im Seitenkopf öffnet den Sitzungsbaum der letzten 30 Minuten. Codex ist voreingestellt. Hermes und Claude Code sind [optional](COLLECTOR-SETUP.md#agenten-live). |
+| **Agenten live** | Das Pulssymbol im Seitenkopf öffnet die Zeitachse und die Topologie der letzten 30 Minuten. Codex ist voreingestellt. Hermes und Claude Code sind [optional](COLLECTOR-SETUP.md#agenten-live). |
 | **Hermes und MCP** | Optionale Auswertung von Profilen, API-Anbietern, Modellen und Werkzeugaufrufen. Deaktivierte Werkzeuge lassen sich ausblenden. |
 | **Darstellung** | Sechs Vorlagen und eigene Themes mit Live-Vorschau, Hell- und Dunkelmodus. Die Auswahl bleibt im Browser. |
 
@@ -50,6 +50,10 @@ Du arbeitest heute nur bis mittags und willst am Wochenende pausieren? Markiere 
 Haupt- und Unteragenten auf einer gemeinsamen Zeitachse. Ein Klick zeigt das letzte Signal, Modell und Werkzeug, soweit gemeldet.
 
 <img src="docs/agents-de.png" width="720" alt="Agenten live mit Beispieldaten ansehen">
+
+Wähle unter **Agenten live** die Ansicht **Topologie**. Sie zeigt Geräte, Sitzungen und Unteragenten. Gestrichelte Linien führen zum letzten gemeldeten Werkzeug und bei Hermes zur zuletzt erfassten API.
+
+<img src="docs/topology-de.png" width="960" alt="Topologie mit Beispieldaten">
 </details>
 
 ## Ein Befehl für den Schnellstart

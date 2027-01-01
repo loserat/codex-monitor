@@ -49,6 +49,14 @@ Das Pulssymbol **Agenten live** im Seitenkopf öffnet den Sitzungsbaum der letzt
 
 Der Browser fragt den Status bei geöffneter Ansicht etwa alle 5 Sekunden ab, sonst alle 15 Sekunden. Bleibt die Collector-Meldung 20 Sekunden oder das letzte Sitzungsereignis 120 Sekunden aus, zählt die Sitzung nicht mehr als laufend. Das belegt keinen Abschluss. Für Codex-Werkzeugnamen, Hermes und Claude Code siehe [Collector einrichten](../COLLECTOR-SETUP.md#agenten-live).
 
+#### Agententopologie
+
+Wähle unter **Agenten live** die Ansicht **Topologie**. Sie zeigt Geräte, Sitzungen und Unteragenten. Gestrichelte Linien führen zum letzten gemeldeten Werkzeug und bei Hermes zur zuletzt erfassten API.
+
+Wähle einen Agenten oder ein Werkzeug aus, um den Pfad und die Messwerte zu sehen. Der Filter **Läuft** behält übergeordnete Sitzungen zur Orientierung bei. Fehlt der Hauptagent im Zeitfenster, erscheint der Unteragent direkt am Gerät. Gleiche Sitzungskennungen auf verschiedenen Geräten bleiben getrennt. Über Plus und Minus änderst du die Größe, über die Prozentanzeige setzt du die Ansicht zurück. Ziehe die freie Fläche oder wische auf dem Handy, um den Ausschnitt zu verschieben. Der Browser merkt sich die zuletzt verwendete Ansicht.
+
+![Topologie mit Beispieldaten](../docs/topology-de.png)
+
 ### Navigation und Anzeigen
 
 Auf dem Desktop bleibt die Kopfzeile beim Scrollen sichtbar. „Abruf“ nennt die Uhrzeit des letzten erfolgreichen Datenabrufs im Browser. „Stand“ am Messring nennt die Zeit der tatsächlichen Messung. Der Gerätefilter ist farblich hervorgehoben, wenn nur ein Gerät ausgewählt ist. Auf dem Handy führt „Verbrauch ↓“ neben dem heutigen Datum direkt zu den Diagrammen.

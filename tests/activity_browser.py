@@ -9,14 +9,16 @@ history = dict(models=[], count=0, summary=None)
 stats = dict(model_history=dict(all=history, chats=history), forecasts={}, news_failed=[], saved=None)
 data = dict(devices=[dict(id='A', name='Demo', stats=stats, revoked=False, last=now)],
             settings=dict(read=[], disabled=[], projects={}, rates=[], prices=[], bookings=[]),
-            projects=[dict(path_id='abc', display='Studio')], stats=stats, events=[], agents=[],
+            projects=[dict(path_id='abc', display='Studio')], stats=stats, events=[],
+            agents=[dict(device_id='A', codex=[], hermes=[dict(name='Demo', tools=[], usage=[
+                dict(session='a'*24, provider='xAI', host='api.x.ai', last=now-20)])])],
             unmeasured=[], alerts=[], limits=[], news=[])
 parent = dict(session='a'*24, source='codex', started=now-300, ts=now-10, sub=False, model='demo',
               path_id='abc', state='running', tool='read_file', total=123)
 child = dict(parent, session='b'*24, parent=parent['session'], sub=True, state='finished', path_id=None)
 rows = [child, dict(parent, session='c'*24, ts=now-130), parent,
         dict(parent, source='claude', state='waiting', path_id=None),
-        dict(parent, source='hermes', state='recent', path_id=None, model='grok')]
+        dict(parent, source='hermes', state='recent', path_id=None, model='grok', tool='mcp__test__search')]
 snapshot = dict(now=now, reports=[dict(device_id='A', observed=now, rows=rows)])
 
 
@@ -63,7 +65,46 @@ with sync_playwright() as pw:
             page.set_viewport_size(dict(width=width, height=800))
             assert page.locator('dialog').evaluate('d=>d.scrollWidth<=d.clientWidth+1'),width
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1'),width
-        page.locator('.agent-tabs button').last.click()
+        views = page.locator('.agent-views button')
+        views.last.click()
+        graph = page.locator('.topology')
+        expect(graph.locator('[data-kind=agent].topology-node')).to_have_count(5)
+        expect(graph.locator('.topo-host')).to_have_count(1)
+        expect(graph.locator('.topo-inspector')).to_be_visible()
+        expect(graph.locator('button[data-kind=api]')).to_contain_text('xAI')
+        expect(graph.locator('button[data-kind=mcp]')).to_contain_text('search')
+        graph.locator('button[data-kind=mcp]').click()
+        expect(graph.locator('.topo-inspector')).to_contain_text('api.x.ai')
+        expect(graph.locator('button[data-kind=agent][data-focus=true]')).to_have_count(1)
+        for width in (320,375,430,768,1024,1440):
+            page.set_viewport_size(dict(width=width, height=800))
+            page.wait_for_timeout(90)
+            assert page.locator('dialog').evaluate('d=>d.scrollWidth<=d.clientWidth+1'),width
+            assert graph.locator('.topology-canvas').evaluate('''canvas=>{
+              const nodes=[...canvas.querySelectorAll('.topology-node')].map(e=>e.getBoundingClientRect())
+              return nodes.every((a,i)=>nodes.slice(i+1).every(b=>
+                a.right<=b.left || a.left>=b.right || a.bottom<=b.top || a.top>=b.bottom))
+            }'''),width
+        zoom=graph.locator('.topology-controls button')
+        zoom.last.click()
+        expect(zoom.nth(1)).to_contain_text('120%')
+        zoom.nth(1).click()
+        expect(zoom.nth(1)).to_contain_text('100%')
+        page.keyboard.press('Escape')
+        button.click()
+        expect(graph).to_be_visible()
+        # The same session key on another device must never adopt this parent.
+        snapshot['reports'].append(dict(device_id='B', observed=now, rows=[child]))
+        page.keyboard.press('Escape')
+        button.click()
+        expect(graph.locator('.topo-host')).to_have_count(2,timeout=8500)
+        expect(graph.locator('button[data-kind=agent]')).to_have_count(6)
+        orphan = 'Übergeordnete Sitzung nicht im Ausschnitt' if lang=='de' else 'Parent session outside this view'
+        expect(graph.locator(f'button[title*="{orphan}"]')).to_have_count(1)
+        snapshot['reports'].pop()
+        page.locator('.agent-tabs:not(.agent-views) button').last.click()
+        expect(graph.locator('button[data-kind=agent]')).to_have_count(1)
+        views.first.click()
         expect(tree.locator('.agent-entry')).to_have_count(1)
         snapshot['now'] = now + 21
         expect(button.locator('b')).to_have_count(0,timeout=8500)
@@ -74,4 +115,4 @@ with sync_playwright() as pw:
         snapshot['now'] = now
         assert not errors, errors
     browser.close()
-    print('OK · Live tree, provider separation, event and collector expiry, filters, 2 languages, 6 widths')
+    print('OK · Live tree, topology, provider and device separation, event and collector expiry, filters, 2 languages, 6 widths')

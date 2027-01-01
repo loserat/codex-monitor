@@ -1,5 +1,16 @@
 // German is the source language. Only UI copy and known server messages belong here.
 export const english = {
+  Agentenansicht: 'Agent view',
+  Topologie: 'Topology',
+  Zeitachse: 'Timeline',
+  Vergrößern: 'Zoom in',
+  Verkleinern: 'Zoom out',
+  'Ansicht zurücksetzen': 'Reset view',
+  'Agent auswählen, um Verbindungen und Messwerte zu sehen.':
+    'Select an agent to see connections and readings.',
+  'Agenten und Verbindungen': 'Agents and connections',
+  'Übergeordnete Sitzung nicht im Ausschnitt': 'Parent session outside this view',
+  Gerät: 'Device',
   'Zeitmarke · Restzeit bei Messung': 'Time marker · Time left at reading',
   'Zeit verstrichen': 'time elapsed',
   Läuft: 'Running',

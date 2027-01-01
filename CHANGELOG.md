@@ -110,3 +110,7 @@ Gemessene Stunden lassen sich per Klick oder Tastatur öffnen. „Ganzer Tag“ 
 - Das Pulssymbol öffnet den Sitzungsbaum der letzten 30 Minuten mit Gerätefilter. Der Server hält nur die letzte Momentaufnahme je Gerät im Arbeitsspeicher.
 - `watch` prüft die Aktivität alle 5 Sekunden. Neue macOS-Installationen und Schnellstart-Updates verwenden dafür einen dauerhaften LaunchAgent. [Hinweise für ältere Installationen](COLLECTOR-SETUP.md#agenten-live)
 - Codex ist voreingestellt. Hermes und lokale Claude-Code-Aktivität lassen sich getrennt zuschalten.
+
+## Agententopologie
+
+Wähle unter **Agenten live** die Ansicht **Topologie**. Sie zeigt Geräte, Sitzungen und Unteragenten. Gestrichelte Linien führen zum letzten gemeldeten Werkzeug und bei Hermes zur zuletzt erfassten API.

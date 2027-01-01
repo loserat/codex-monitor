@@ -38,7 +38,7 @@ Finishing at noon today and taking the weekend off? Mark your days off, enter yo
 | **Planning** | Weekday schedules, individual exceptions, breaks, a reserve and a simulation for extra usage. |
 | **Usage** | Hourly usage, projects, chats, subagents and model history across the full recorded period. |
 | **Costs** | Estimated API cost of the recorded tokens, with adjustable prices and exchange rates. You can enter actual invoices separately. |
-| **Live agents** | The heartbeat icon in the header opens a session tree for the past 30 minutes. Codex is enabled by default. Hermes and Claude Code are [optional](COLLECTOR-SETUP.en.md#live-agents). |
+| **Live agents** | The heartbeat icon in the header opens the timeline and topology for the past 30 minutes. Codex is enabled by default. Hermes and Claude Code are [optional](COLLECTOR-SETUP.en.md#live-agents). |
 | **Hermes and MCP** | Optional reports on profiles, API providers, models and tool calls. You can hide disabled tools. |
 | **Appearance** | Six presets and custom themes with live previews, light mode and dark mode. Your browser remembers your choice. |
 
@@ -50,6 +50,10 @@ Finishing at noon today and taking the weekend off? Mark your days off, enter yo
 Agents and subagents share a timeline. Click a session to see the last signal, model and tool when available.
 
 <img src="docs/agents-en.png" width="720" alt="Preview live agents with sample data">
+
+In **Live agents**, select **Topology** to see devices, sessions and subagents. Dashed lines lead to the last reported tool and, for Hermes, the most recently recorded API.
+
+<img src="docs/topology-en.png" width="960" alt="Topology with sample data">
 </details>
 
 ## One command to get started

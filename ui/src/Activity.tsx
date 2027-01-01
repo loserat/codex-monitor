@@ -1,8 +1,19 @@
 import { useEffect, useState } from 'react'
-import { Activity, Bot, ChevronDown, ChevronRight, CornerDownRight, Radio, Timer } from 'lucide-react'
+import {
+  Activity,
+  Bot,
+  ChevronDown,
+  ChevronRight,
+  CornerDownRight,
+  Radio,
+  Timer,
+  Workflow,
+  ChartGantt,
+} from 'lucide-react'
 import { type Data, fmt, preciseTime, now } from './data'
 import { tr } from './i18n'
 import './activity.css'
+import { Topology } from './Topology'
 
 type Signal = {
   source: 'codex' | 'hermes' | 'claude'
@@ -28,7 +39,7 @@ const states = {
   aborted: tr('Abgebrochen'),
   stale: tr('Stand unklar'),
 }
-type Entry = Signal & { id: string; device: string; observed: number; status: keyof typeof states }
+export type Entry = Signal & { id: string; device: string; observed: number; status: keyof typeof states }
 const active = (r: Entry) => r.status === 'running'
 const fresh = (at: number, stamp: number) => Math.abs(at - stamp) <= 20
 
@@ -179,7 +190,7 @@ function visibleTool(row: Entry, data: Data) {
   return tools?.some((t) => t.disabled && 'mcp__' + t.server + '__' + t.tool === row.tool) ? null : row.tool
 }
 
-function Details({ row, data, at }: { row: Entry; data: Data; at: number }) {
+function apiFor(row: Entry, data: Data) {
   const report = data.agents?.find((r) => r.device_id === row.device)
   const profile =
     row.source === 'hermes'
@@ -188,6 +199,11 @@ function Details({ row, data, at }: { row: Entry; data: Data; at: number }) {
   const provider = profile?.usage
     .filter((u) => u.session === row.session)
     .sort((a, b) => (b.last ?? 0) - (a.last ?? 0))[0]
+  return { profile, provider }
+}
+
+function Details({ row, data, at }: { row: Entry; data: Data; at: number }) {
+  const { profile, provider } = apiFor(row, data)
   const end = active(row) ? at : row.ts
   const seconds = row.started == null ? null : Math.max(0, end - row.started)
   return (
@@ -256,11 +272,18 @@ function Details({ row, data, at }: { row: Entry; data: Data; at: number }) {
 export function AgentTree({ feed, data }: { feed: Feed; data: Data }) {
   const [selected, select] = useState('')
   const [onlyActive, filter] = useState(false)
+  const [graph, setGraph] = useState(() => localStorage.getItem('agentView') === 'topology')
+  function view(topology: boolean) {
+    setGraph(topology)
+    localStorage.setItem('agentView', topology ? 'topology' : 'timeline')
+  }
   const groups = branches(feed.rows, onlyActive)
+  const current = groups.flatMap((g) => g.lines).find((line) => line.row.id === selected)?.row
+  const toggle = (id: string) => select(selected === id ? '' : id)
   const projects = new Map(data.projects.map((p) => [p.path_id, p.display]))
   const devices = new Map(data.devices.map((d) => [d.id, d.name]))
   return (
-    <section className="agent-feed">
+    <section className="agent-feed" data-topology={graph}>
       <div className="agent-feed-head">
         <div className="agent-tabs">
           <button aria-pressed={!onlyActive} onClick={() => filter(false)}>
@@ -268,6 +291,16 @@ export function AgentTree({ feed, data }: { feed: Feed; data: Data }) {
           </button>
           <button aria-pressed={onlyActive} onClick={() => filter(true)}>
             {tr('Läuft')} · {feed.count}
+          </button>
+        </div>
+        <div className="agent-tabs agent-views" role="group" aria-label={tr('Agentenansicht')}>
+          <button aria-pressed={!graph} onClick={() => view(false)}>
+            <ChartGantt size={15} />
+            {tr('Zeitachse')}
+          </button>
+          <button aria-pressed={graph} onClick={() => view(true)}>
+            <Workflow size={15} />
+            {tr('Topologie')}
           </button>
         </div>
         <small data-online={!!feed.connected}>
@@ -297,6 +330,28 @@ export function AgentTree({ feed, data }: { feed: Feed; data: Data }) {
             <small>{tr('Aktualisiere den Collector und starte ihn mit watch oder activity.')}</small>
           )}
         </div>
+      ) : graph ? (
+        <Topology
+          lines={groups.flatMap((g) => g.lines)}
+          devices={devices}
+          selected={current?.id}
+          toggle={toggle}
+          describe={(row) => {
+            const project = row.path_id && projects.get(row.path_id)
+            const { provider } = row.source === 'hermes' ? apiFor(row, data) : {}
+            return {
+              name: providers[row.source],
+              project: project && project !== 'Ohne Projekt' ? project : null,
+              status: states[row.status],
+              tool: visibleTool(row, data),
+              provider: provider && provider.provider !== 'unknown' ? provider.provider : null,
+            }
+          }}
+        >
+          {current && (
+            <Details row={{ ...current, tool: visibleTool(current, data) }} data={data} at={feed.at} />
+          )}
+        </Topology>
       ) : (
         <>
           <div className="agent-axis">
@@ -326,11 +381,7 @@ export function AgentTree({ feed, data }: { feed: Feed; data: Data }) {
                   const expanded = selected === row.id
                   return (
                     <div key={row.id} data-state={row.status} className="agent-entry">
-                      <button
-                        type="button"
-                        aria-expanded={expanded}
-                        onClick={() => select(expanded ? '' : row.id)}
-                      >
+                      <button type="button" aria-expanded={expanded} onClick={() => toggle(row.id)}>
                         <span className="agent-ident" style={{ paddingInlineStart: Math.min(3, depth) * 12 }}>
                           {depth > 0 ? <CornerDownRight size={14} /> : <Bot size={16} />}
                           <span>
@@ -359,7 +410,7 @@ export function AgentTree({ feed, data }: { feed: Feed; data: Data }) {
           </div>
         </>
       )}
-      {!!feed.sources && (
+      {!graph && !!feed.sources && (
         <small className="agent-caption">
           {tr(
             'Laufend nur mit aktuellem Status. Punkte zeigen einzelne Signale, Balken den beobachteten Zeitraum.',
