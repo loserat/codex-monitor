@@ -228,6 +228,60 @@ def sync(req: Request, body: schema.Batch):
     return {'ok': True}
 
 
+# The packaged server runs a single worker. Keep just the last snapshot per
+# device in RAM. A restart clears the feed and never replays running sessions.
+activity_lock = threading.Lock()
+activity = {}
+
+
+@app.post('/api/activity')
+def record_activity(req: Request, body: schema.ActivityReport):
+    header = req.headers.get('authorization', '')
+    if not header.startswith('Bearer '):
+        raise HTTPException(401)
+    with db() as conn:
+        device = conn.execute('select id from devices where digest=%s and not revoked for share',
+                              (digest(header[7:]),)).fetchone()
+        if not device:
+            raise HTTPException(401)
+        stamp = now()
+        if abs(stamp - body.observed // 1000) > 30:
+            raise HTTPException(422, 'Bitte Gerätezeit prüfen.')
+        with activity_lock:
+            previous = activity.get(device['id'])
+            if not previous or previous.observed < body.observed:
+                activity[device['id']] = body
+    return {'ok': True}
+
+
+@app.get('/api/activity', dependencies=private)
+def current_activity():
+    with db() as conn:
+        allowed = {r['id'] for r in conn.execute('select id from devices where not revoked')}
+        overrides = read(conn, 'settings')['projects']
+    stamp = now()
+    with activity_lock:
+        snapshots = list(activity.items())
+    reports = []
+    for device, report in snapshots:
+        observed = report.observed // 1000
+        if device not in allowed or stamp - observed > 1800:
+            continue
+        rows = []
+        for item in report.rows:
+            if stamp - item.ts > 1800:
+                continue
+            row = item.model_dump()
+            if item.path_id:
+                key = digest(device + ':' + item.path_id)
+                if overrides.get(key, overrides.get(item.path_id, {})).get('hidden'):
+                    continue
+                row['path_id'] = key
+            rows.append(row)
+        reports.append(dict(device_id=device, observed=observed, rows=rows))
+    return dict(now=stamp, reports=reports)
+
+
 @app.post('/api/agents/sync')
 def sync_agents(req: Request, body: schema.AgentReport):
     header = req.headers.get('authorization', '')

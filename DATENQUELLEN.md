@@ -69,6 +69,12 @@ Der Server prüft im Hintergrund alle 30 Sekunden, ob ein Abruf fällig ist. Die
 
 Die angemeldete lokale Schnittstelle liefert diese Daten in `/api/data` unter `codex_reset` mit dem Verweis `source` auf [codex-reset.com](https://codex-reset.com/). Die öffentlichen Daten landen im vorhandenen News-Cache. Sie erzeugen keine Einträge in den persönlichen Messreihen.
 
+## Agenten live
+
+Der Server hält pro Gerät nur die letzte Momentaufnahme im Arbeitsspeicher. Nach einem Neustart füllt die nächste Übertragung die Ansicht. Der Sitzungsbaum umfasst Ereignisse der letzten 30 Minuten. Nach 20 Sekunden ohne Collector-Meldung oder 120 Sekunden ohne Sitzungsereignis zählt eine Sitzung nicht mehr als laufend. Der Status beruht auf lokalen Ereignissen und kann einen Prozessabschluss nicht bestätigen.
+
+Codex ist standardmäßig aktiv. `--agents` oder `agents.enabled` ergänzt Codex-Werkzeugnamen und Hermes. Grok erscheint nur bei einem entsprechenden Hermes-Eintrag für xAI. `--claude` oder `claude.enabled` liest ausschließlich lokale Claude-Code-Projektprotokolle unter `~/.claude/projects` bzw. `$CLAUDE_CONFIG_DIR/projects`. Die Live-Ansicht überträgt keine Chattexte. Ihre Tokenzahlen fließen weder in die Abrechnung noch in Kontingente ein. [Collector einrichten](COLLECTOR-SETUP.md#agenten-live)
+
 ## Hermes und MCP
 
 Bei aktivierter Agentenstatistik liest der Collector im Hermes-Verzeichnis die lokale state.db sowie die Datenbanken unter profiles. In session_model_usage steht pro Sitzung, Anbieter, Modell und Aufgabe ein kumulierter Messwert. Die Zuordnung zu einem Subagenten erfolgt über das Feld source der Sitzung. Die Profildatenbanken liefern keine belegbare Zuordnung zu einem bestimmten API-Schlüssel. Der Monitor zeigt ausschließlich den Dienst sowie einen bekannten Hostnamen oder die Kategorie „Lokal“ beziehungsweise „Eigener Endpunkt“.

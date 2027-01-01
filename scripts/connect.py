@@ -50,20 +50,36 @@ def autostart(state, script):
         agent = collector.agent_spec(state, script)
         path = Path.home() / 'Library/LaunchAgents' / (agent['Label'] + '.plist')
         path.parent.mkdir(parents=True, exist_ok=True)
-        if path.exists():
-            if plistlib.loads(path.read_bytes()).get('ProgramArguments') != agent['ProgramArguments']:
-                raise ValueError('Anderer LaunchAgent vorhanden. Keine Änderung.')
-        else:
-            with path.open('xb') as f:
-                plistlib.dump(agent, f)
         domain = 'gui/' + str(os.getuid())
-        if subprocess.run(
-            ['launchctl', 'print', domain + '/' + agent['Label']],
-            check=False,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        ).returncode:
+        job = domain + '/' + agent['Label']
+        if path.is_symlink():
+            raise ValueError('Verknüpfung am Zielort. Keine Änderung.')
+        previous = path.read_bytes() if path.exists() else None
+        if previous:
+            older = plistlib.loads(previous)
+            args = agent['ProgramArguments']
+            legacy = args[:1] + args[3:-1] + ['sync']
+            if (older.get('Label') != agent['Label'] or
+                    older.get('ProgramArguments') not in (args, args[:-1] + ['sync'], legacy)):
+                raise ValueError('Anderer LaunchAgent vorhanden. Keine Änderung.')
+            # Retain the user's PATH and restrictions when migrating a one-shot job.
+            older['ProgramArguments'] = args
+            agent = older
+        loaded = subprocess.run(['launchctl', 'print', job], check=False, stdout=subprocess.DEVNULL,
+                                stderr=subprocess.DEVNULL).returncode == 0
+        if loaded:
+            if not previous:
+                raise ValueError('Anderer LaunchAgent aktiv. Keine Änderung.')
+            subprocess.run(['launchctl', 'bootout', job], check=True)
+        try:
+            save(path, plistlib.dumps(agent))
             subprocess.run(['launchctl', 'bootstrap', domain, str(path)], check=True)
+        except (OSError, subprocess.CalledProcessError):
+            if previous:
+                save(path, previous)
+                if loaded:
+                    subprocess.run(['launchctl', 'bootstrap', domain, str(path)], check=False)
+            raise
     elif sys.platform == 'win32':
         # No password or elevated account. Run only for this interactive user.
         pythonw = Path(sys.executable).with_name('pythonw.exe')
@@ -229,7 +245,9 @@ def install(args, state, source, issue=None):
     command = [sys.executable, '-I', '-B', str(script), '--state', str(state), 'sync']
     print('Collector installiert. Starte ersten Abgleich …', flush=True)
     subprocess.run(command, check=True)
-    if args.auto:
+    updating_job = (args.update and sys.platform == 'darwin' and
+                    (Path.home() / 'Library/LaunchAgents/local.codex-monitor.collector.plist').is_file())
+    if args.auto or updating_job:
         try:
             autostart(state, script)
             print('Automatischer Abgleich eingerichtet.')

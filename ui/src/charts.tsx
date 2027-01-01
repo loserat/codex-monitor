@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ResetPanel } from './GlobalResets'
 import { Choices } from './Choices'
 import './chart-choices.css'
-import { quotaState, recentPace, quotaHistory, type HistoryRange } from './quota'
+import { quotaState, timeLeftAtSample, recentPace, quotaHistory, type HistoryRange } from './quota'
 import { init, use } from 'echarts/core'
 import { LineChart, BarChart } from 'echarts/charts'
 import { GridComponent, TooltipComponent } from 'echarts/components'
@@ -485,6 +485,7 @@ export function Limits({
           left = l.used == null ? null : Math.max(0, 100 - l.used)
         const stale = !!historical(v)
         const status = quotaState(l, time)
+        const marker = !stale ? timeLeftAtSample(l, time) : null
         const pace = !stale && l.minutes === 10080 ? recentPace(v, time) : null
         const color = stale ? '--muted' : left != null && left <= 10 ? '--red' : colors[i % colors.length]
         return (
@@ -524,6 +525,12 @@ export function Limits({
                   </span>
                   <small>
                     {pct(l.used)} {tr('verbraucht')}
+                    {marker != null && (
+                      <span title={tr('Zeitmarke · Restzeit bei Messung')}>
+                        {' '}
+                        · {pct(100 - marker)} {tr('Zeit verstrichen')}
+                      </span>
+                    )}
                   </small>
                   <span className="timer">
                     <Clock3 size={15} color={'var(' + color + ')'} />

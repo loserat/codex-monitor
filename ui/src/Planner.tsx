@@ -54,7 +54,7 @@ import { Choices } from './Choices'
 import { ResetStrip } from './GlobalResets'
 import { RecentUsage } from './RecentUsage'
 import { Countdown, useLimitExpiry } from './charts'
-import { quotaState } from './quota'
+import { quotaState, timeLeftAtSample } from './quota'
 const names = [tr('Mo'), tr('Di'), tr('Mi'), tr('Do'), tr('Fr'), tr('Sa'), tr('So')]
 
 function BudgetShape({ strategy }: { strategy: string }) {
@@ -285,7 +285,7 @@ const fullDay = new Intl.DateTimeFormat(locale, {
 const named = (d: string) => fullDay.format(new Date(d))
 const shortDay = (d: string) => names[weekday(d)] + ', ' + shortDate(d)
 
-function Dial({ value }: { value: number | null }) {
+function Dial({ value, timeLeft }: { value: number | null; timeLeft: number | null }) {
   return (
     <span className="machined" ref={revealChart} aria-hidden="true">
       <svg viewBox="0 0 200 200" fill="none" strokeWidth="11">
@@ -306,6 +306,18 @@ function Dial({ value }: { value: number | null }) {
             pathLength="100"
             strokeDasharray={value + ' 100'}
             transform="rotate(-90 100 100)"
+          />
+        )}
+        {timeLeft != null && (
+          <line
+            x1="100"
+            y1="19"
+            x2="100"
+            y2="41"
+            transform={'rotate(' + timeLeft * 3.6 + ' 100 100)'}
+            stroke="var(--ink)"
+            strokeWidth="4"
+            strokeLinecap="round"
           />
         )}
       </svg>
@@ -353,6 +365,8 @@ function LimitReading({
   const stamp = measured ? (day(measured) === day() ? preciseTime(measured) : preciseMoment(measured)) : null
   const source = live && measured && time - measured < 360 ? tr('Live-Abruf') : tr('Stand')
   const unavailable = status === 'undated' ? tr('Reset unbekannt') : tr('Kein aktueller Wert')
+  const marker = timeLeftAtSample(current ?? undefined, time)
+  const hint = marker == null ? '' : tr('Zeitmarke · Restzeit bei Messung') + ' ' + pct(marker)
   const summary = current
     ? name +
       ', ' +
@@ -370,10 +384,11 @@ function LimitReading({
     <button
       className={'limit-reading ' + (minutes === 300 ? 'five-hour' : 'weekly')}
       data-state={status}
-      aria-label={summary + tr('. Limits und Resets öffnen')}
+      title={hint || undefined}
+      aria-label={summary + (hint ? ', ' + hint : '') + tr('. Limits und Resets öffnen')}
       onClick={open}
     >
-      <Dial value={free} />
+      <Dial value={free} timeLeft={marker} />
       <span className="limit-heading">
         {name}
         <ArrowUpRight size={14} />

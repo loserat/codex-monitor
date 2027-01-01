@@ -43,6 +43,7 @@ for _ in range(60):
     except urllib.error.URLError:
         time.sleep(.2)
 call('network',expected=401)
+call('activity',expected=401)
 call('login', {'password':'wrong'}, expected=401)
 call('login', {'password':server.PASSWORD}, expected=403, csrf=False)
 cookie = call('login', {'password':server.PASSWORD})
@@ -104,6 +105,33 @@ tool=dict(sample,server='local',tool='read',disabled=False)
 profile=dict(name='Example',usage=[model],tools=[tool])
 payload=dict(observed=100,hermes=[profile])
 token=devices[1]['token']
+# Live metadata is short-lived, authenticated, filtered and separate from usage.
+stamp = int(time.time())
+item = dict(source='codex', session='b'*24, sub=False, path_id='d'*64,
+            state='running', started=stamp-100, ts=stamp, model='demo', tool='read')
+child = dict(item, session='c'*24, parent=item['session'], sub=True)
+live = dict(observed=stamp*1000, rows=[item, child])
+call('activity', live, expected=401)
+call('activity', live, devices[0]['token'], 401)
+call('activity', live, token, 403, csrf=False)
+for bad in (dict(item, arguments='never'), dict(item, model='not a model'), dict(item, path_id=None),
+            dict(item, parent=item['session']), dict(item, ts=stamp+60)):
+    call('activity', dict(live, rows=[bad]), token, 422)
+call('activity', dict(live, rows=[child, child]), token, 422)
+call('activity', dict(live, observed=(stamp+500)*1000), token, 422)
+call('activity', live, token)
+call('activity', dict(live, rows=[], observed=stamp*1000-1), token)
+reports = call('activity')['reports']
+assert len(reports)==1 and reports[0]['device_id']==device_b
+nodes = reports[0]['rows']
+path_key = server.digest(device_b + ':' + 'd'*64)
+assert nodes[1]['parent']==nodes[0]['session'] and nodes[0]['path_id']==path_key
+call('settings', {'projects':{path_key:dict(name='Hidden',group='',hidden=True)}})
+assert not call('activity')['reports'][0]['rows']
+call('settings', {'projects':{}})
+call('activity', dict(live, rows=[], observed=stamp*1000+1), token)
+assert not call('activity')['reports'][0]['rows']
+print('OK · Live-Status, Berechtigungen, Zeitstempel, verborgene Projekte und leere Snapshots')
 call('agents/sync',payload,expected=401)
 call('agents/sync',payload,devices[0]['token'],401)
 call('agents/sync',payload,token,403,csrf=False)

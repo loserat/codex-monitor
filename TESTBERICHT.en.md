@@ -45,7 +45,7 @@ python3 -m venv .venv
 | --- | --- |
 | Navigation and layout | `browser.py`, `layout_browser.py`, `controls_browser.py`, `interactive_browser.py` |
 | Calendar and limits | `calendar_browser.py`, `quota_browser.py`, `reset_browser.py` |
-| Sources and analytics | `devices_browser.py`, `agents_browser.py`, `models_browser.py`, `costs_browser.py`, `news_browser.py` |
+| Sources and analytics | `devices_browser.py`, `activity_browser.py`, `agents_browser.py`, `models_browser.py`, `costs_browser.py`, `news_browser.py` |
 | Sign-in and operations | `passkey_browser.py`, `network_browser.py`, `settings_browser.py` |
 | Appearance | `language_browser.py`, `themes_browser.py`, `custom_browser.py`, `motion_browser.py` |
 

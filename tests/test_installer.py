@@ -2,6 +2,7 @@
 
 import io
 import json
+import plistlib
 import tempfile
 import unittest
 import zipfile
@@ -44,6 +45,26 @@ class Installation(unittest.TestCase):
     def test_mutually_exclusive(self):
         with patch('sys.stderr', io.StringIO()), self.assertRaises(SystemExit):
             q.arguments([VERSION, '--local', '--collector', 'https://example.invalid'])
+
+    def test_migrate_collector_job(self):
+        state = self.root / 'state'
+        script = state / 'main.py'
+        spec = connect.collector.agent_spec(state, script)
+        path = self.root / 'Library/LaunchAgents' / (spec['Label'] + '.plist')
+        path.parent.mkdir(parents=True)
+        spec['ProgramArguments'][-1] = 'sync'
+        spec['EnvironmentVariables'] = {'PATH':'/usr/bin'}
+        path.write_bytes(plistlib.dumps(spec))
+        with (patch.object(connect.sys, 'platform', 'darwin'), patch.object(Path, 'home', return_value=self.root),
+              patch.object(connect.subprocess, 'run') as run):
+            run.return_value.returncode = 0
+            connect.autostart(state, script)
+            updated = plistlib.loads(path.read_bytes())
+            self.assertEqual(updated['ProgramArguments'][-1], 'watch')
+            self.assertEqual(updated['EnvironmentVariables'], spec['EnvironmentVariables'])
+            self.assertEqual([x.args[0][1] for x in run.call_args_list], ['print','bootout','bootstrap'])
+            with self.assertRaises(ValueError):
+                connect.autostart(state, state / 'other.py')
 
     def test_existing_database_without_setup(self):
         with patch.object(q, 'docker', side_effect=[b'qa_data\n', b'']), self.assertRaises(ValueError):

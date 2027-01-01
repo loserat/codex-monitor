@@ -17,11 +17,20 @@ The collector uses the local computer name by default. To choose another name, a
 
 | Platform | Automatic sync under your user account |
 | --- | --- |
-| macOS | LaunchAgent `local.codex-monitor.collector` every 90 seconds |
+| macOS | LaunchAgent `local.codex-monitor.collector` in `watch` mode |
 | Linux | systemd user timer `codex-monitor-collector.timer` at 90-second intervals |
 | Windows | Scheduled task `Codex Monitor Collector` every two minutes using `pythonw.exe` |
 
 If permissions are insufficient or systemd is unavailable, the first import may succeed even if automatic sync could not be configured. To sync manually, run `python3 -I ~/.codex-monitor/main.py sync` or, on Windows, `py -3 -I "$HOME\.codex-monitor\main.py" sync`. To keep syncing while the terminal is open, use `watch` instead of `sync`.
+
+### Live agents
+
+`watch` checks session activity about every 5 seconds. Usage sync runs separately every 90 seconds, or every 300 seconds with `--live`. **Live agents** works without the additional limit query.
+
+- **macOS.** New installations and quick-start collector upgrades use a LaunchAgent running `watch`. For older ZIP or manual installations, [stop the agent](#stop-or-update-automatic-sync), replace the installed `main.py` with a verified new copy and [recreate the LaunchAgent](#configure-automatic-sync-manually). Your pairing stays intact.
+- **Linux and Windows.** Scheduled `sync` sends one snapshot per run. For ongoing updates, run `python3 -I ~/.codex-monitor/main.py activity` alongside the timer. In PowerShell, run `py -3 -I "$HOME\.codex-monitor\main.py" activity`. Alternatively, disable the timer and use `watch` for both activity and usage.
+
+Codex is enabled by default. Add `--agents` for Codex tool names and Hermes, or `--claude` for local Claude Code projects. You can combine both flags after `sync`, `watch` or `activity`. For the LaunchAgent, use empty files named `agents.enabled` and/or `claude.enabled` next to `device.json` instead of passing these flags. Remove the corresponding file to turn an option off. See [data sources and limitations](DATENQUELLEN.en.md#live-agents).
 
 ### Update the collector
 
@@ -61,7 +70,7 @@ Only open files received through a trusted channel. The package is unsigned. If 
 
 **Requirements.** The macOS package requires Python 3.9 or later with SSL and SQLite JSON support. Use a maintained Python version where possible. Compressed archives also require Python 3.14 with `compression.zstd` or the `zstd` executable. If neither is available, the collector skips those archives for now and continues processing newer uncompressed data. It installs no packages.
 
-**What gets installed.** The files and device credentials are stored in the private directory `~/.codex-monitor`. The user agent `~/Library/LaunchAgents/local.codex-monitor.collector.plist` starts at login and checks for new data every 90 seconds during the session. It reads local metadata with chat titles and live requests disabled. Transfers pause while the computer sleeps. The collector catches up after it wakes. Copied sessions with matching event IDs count only once and are attributed to the first device to report them.
+**What gets installed.** The files and device credentials are stored in the private directory `~/.codex-monitor`. The user agent `~/Library/LaunchAgents/local.codex-monitor.collector.plist` starts in `watch` mode at login. It reads local metadata with chat titles and additional limit requests disabled. Transfers pause while the computer sleeps. The collector catches up after it wakes. Copied sessions with matching event IDs count only once and are attributed to the first device to report them.
 
 **If setup stops.** Check **Devices** first. You can reopen the installer after an interruption. It reuses any saved device credentials. If the service is already running, setup exits without pairing again. If the server accepted the code but the MacBook could not save the credentials, revoke the unused device entry in the dashboard before retrying. Never copy device credentials from the Mac mini. If you used Migration Assistant, verify that each computer has separate credentials before starting the collector.
 
@@ -105,7 +114,7 @@ The `events` and `limits` counts printed in Terminal reflect acknowledged transf
 
 ### Configure automatic sync manually
 
-To test the collector in the foreground, run `python3 main.py watch`. Press Ctrl+C to stop it. A LaunchAgent can run one sync every 90 seconds for the signed-in macOS user. Use a stable Python path and install the collector outside the Downloads and Documents folders.
+To test the collector in the foreground, run `python3 main.py watch`. Press Ctrl+C to stop it. The LaunchAgent keeps `watch` running in the background for the signed-in macOS user. Use a stable Python path and install the collector outside the Downloads and Documents folders.
 
 ```sh
 cd ~/.codex-monitor
@@ -131,14 +140,14 @@ After a Python upgrade or a change to the collector options, disable the agent, 
 
 - **Local data.** The collector reads from `CODEX_HOME` or, by default, `~/.codex`. It never writes to that directory. To use a different collector state directory, put `--state /absolute/path` before the subcommand. Use the same directory for all subsequent commands.
 - **Chat titles.** Titles stay local by default. Use `sync --titles`, `watch --titles` or `launchagent --titles` to share short titles from the index for new records. Check your titles for sensitive information first. The filters catch only some common secret formats. Omitting the flag also removes pending titles from the queue. Previously acknowledged records stay unchanged.
-- **Current limits.** The optional `sync --live` flag queries the signed-in Codex app server. The `codex` executable must be on your path. This can cause Codex to contact its account service. It does not start a model request or redeem reset credits. With `watch --live` or `launchagent --live`, the interval is five minutes. Log processing continues if the live query is unsupported. Setup does not require a live account test.
+- **Current limits.** The optional `sync --live` flag queries the signed-in Codex app server. The `codex` executable must be on your path. This can cause Codex to contact its account service. It does not start a model request or redeem reset credits. With `watch --live` or `launchagent --live`, the usage sync interval is five minutes. Log processing continues if the live query is unsupported. Setup does not require a live account test.
 - **Offline sync.** Unacknowledged metadata stays in the local SQLite queue. The collector retries on the next run. If an acknowledgement is interrupted, the same event may be sent again with its original ID.
 - **HTTP 401.** During pairing, the code may have expired. After pairing, check for invalid or revoked device credentials. Revoke lost devices in the dashboard. To pair again, stop the agent, back up the existing state privately and use a fresh state directory. Never copy device credentials between computers.
 - **TLS errors.** Check for a changed hostname, expired certificate or different private CA. Verify the address and fingerprint. If you moved the server and kept the same CA, stop the collector and change only the `url` field in the local `device.json`. After restoring an older backup, first check for unacknowledged data. Stop the agent and move the local `queue.sqlite` to a private backup directory to reimport available logs.
 
 ## Optional agent and MCP statistics
 
-New pairings through the MacBook package send only Codex usage and limits by default. To enable extended analysis on another paired Mac, use the latest `main.py`. For one run, add `--agents` to the `sync` command. For automatic collection, create an empty file named `agents.enabled` next to `device.json` in the local state directory. Remove the marker file to stop collecting these statistics. The dashboard shows the last snapshot received and its timestamp.
+Use `sync --agents`, `watch --agents` or the `agents.enabled` file to include Hermes and MCP statistics in regular usage sync. The `activity` command updates only the live view.
 
 This feature reads existing Codex call records and usage counters from the main Hermes profile and its local subprofiles. The collector sends profile, model, service and tool names, counters, timestamps, pseudonymous session references and explicit disablement flags. Only recognized API hostnames appear in the dashboard. The transfer schema excludes usernames, passwords, headers, keys, URLs with parameters, arguments, outputs, task text and message content.
 

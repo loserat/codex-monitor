@@ -69,6 +69,12 @@ The server checks in the background every 30 seconds whether a refresh is due. I
 
 The authenticated local endpoint `/api/data` returns these datasets under `codex_reset`, with `source` linking to [codex-reset.com](https://codex-reset.com/). The server stores public data in the existing news cache and keeps it separate from personal measurements.
 
+## Live agents
+
+The server keeps only the latest snapshot per device in memory. After a restart, the next upload repopulates the view. The session tree covers events from the past 30 minutes. A session stops counting as running after 20 seconds without a collector report or 120 seconds without a session event. Local events alone cannot confirm that a process has ended.
+
+Codex is enabled by default. `--agents` or `agents.enabled` adds Codex tool names and Hermes. Grok appears only when Hermes reports it through xAI. `--claude` or `claude.enabled` reads only local Claude Code project logs in `~/.claude/projects` or `$CLAUDE_CONFIG_DIR/projects`. Live snapshots exclude chat content. Their token counts never affect billing or quotas. See [collector setup](COLLECTOR-SETUP.en.md#live-agents).
+
 ## Hermes and MCP
 
 When agent reporting is enabled, the collector reads the local `state.db` in the Hermes directory and the databases under `profiles`. The table `session_model_usage` contains a cumulative reading for each combination of session, provider, model, and task. The session’s `source` field identifies subagent activity. The profile databases cannot reliably tie usage to a specific API key. The monitor shows only the service and a recognized hostname or the category **Local** or **Custom endpoint**.

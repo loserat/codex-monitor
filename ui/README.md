@@ -6,6 +6,8 @@ Deutsch · [English](README.en.md)
 
 Auf dem Desktop findest du alle Bereiche links. Auf dem Handy zeigt die untere Leiste „Heute“, „Limits“, „Hermes“, „MCP“ und „Mehr“. Die übrigen Seiten findest du unter „Mehr“.
 
+Der Strich auf beiden Ringen zeigt den verbleibenden Zeitanteil zum Messzeitpunkt. Der farbige Bogen zeigt das freie Kontingent. Unter „Limits und Resets“ stehen Verbrauch und verstrichene Zeit nebeneinander. Der Wochenplan berücksichtigt weiterhin die eingestellten Pausen und die Reserve.
+
 ### Sprache
 
 Deutsch ist voreingestellt. Öffne **Einstellungen → Darstellung → Sprache** und wähle **Deutsch** oder **English**. Um von Englisch zu Deutsch zu wechseln, öffne **Settings → Appearance → Language → Deutsch**. Auf dem Handy findest du die Einstellungen unter „Mehr“ oder „More“.
@@ -40,6 +42,12 @@ Das Stiftsymbol neben dem Namen öffnet ein eigenes Theme zum Bearbeiten, Umbene
 - **Projekte und Chats** · Die Spaltenüberschrift sortiert die Tabelle. Ein weiterer Klick kehrt die Reihenfolge um. Über „Spalten anpassen“ blendest du zusätzliche Messwerte ein. Bei der Zuordnung kannst du Vorschläge antippen oder eigene Namen schreiben.
 - **Lange Listen** · Bei vielen Quellen oder Profilen grenzt „Filtern …“ die sichtbaren Schaltflächen ein. Ein eindeutiger Treffer lässt sich mit der Eingabetaste übernehmen.
 - **Planung** · Unter „Kalender“ und „Budget & Reserve“ zeigen kleine Balken, wie sich das Budget je nach Strategie verteilt. Die Vorschau im Wochenplan verwendet deine Messwerte.
+
+### Agenten live
+
+Das Pulssymbol **Agenten live** im Seitenkopf öffnet den Sitzungsbaum der letzten 30 Minuten für die ausgewählten Geräte. Tippe auf eine Zeile für Zeitangaben und, soweit gemeldet, Werkzeugname, Modell und Tokens. Die Ansicht zeigt keine Chattexte.
+
+Der Browser fragt den Status bei geöffneter Ansicht etwa alle 5 Sekunden ab, sonst alle 15 Sekunden. Bleibt die Collector-Meldung 20 Sekunden oder das letzte Sitzungsereignis 120 Sekunden aus, zählt die Sitzung nicht mehr als laufend. Das belegt keinen Abschluss. Für Codex-Werkzeugnamen, Hermes und Claude Code siehe [Collector einrichten](../COLLECTOR-SETUP.md#agenten-live).
 
 ### Navigation und Anzeigen
 
@@ -83,7 +91,7 @@ Klicke auf ein Ringsegment oder drücke in der Legende die Leertaste, um den Ant
 - **Passkeys.** In den Einstellungen einen Passkey für den gemeinsamen Monitor-Zugang erstellen. Nach einer frischen Passwortanmeldung genügt ein Klick mit Bestätigung im Passwortmanager. Nach fünf Minuten und bei einer Passkey-Sitzung ist zur Einrichtung wieder das Passwort erforderlich. Eine Anleitung steht unter [Installation](../INSTALLATION.md#passkey-für-den-gemeinsamen-zugang).
 - **Einstellungen.** Sprache, Darstellung und Tabellenspalten bleiben im jeweiligen Browser. Die übrigen Einstellungen gelten serverweit. Ein JSON-Export enthält die gespeicherten Zuordnungen, Kosten und Lesestände. Für eine vollständige Wiederherstellung wird ein Datenbankbackup benötigt.
 
-Der Name „Codex Monitor“ führt zur Übersicht. Bei sichtbarem Dashboard fragt die Oberfläche den Server ungefähr einmal pro Minute nach neuen Daten. Die letzte Synchronisierung bezeichnet die jüngste Übertragung eines aktiven Geräts. Kontingentmessungen und Nachrichten können einen älteren Stand haben.
+Der Name „Codex Monitor“ führt zur Übersicht. Bei sichtbarem Dashboard fragt die Oberfläche den Server ungefähr einmal pro Minute nach neuen Verbrauchsdaten. Die letzte Synchronisierung bezeichnet die jüngste Übertragung eines aktiven Geräts. Kontingentmessungen und Nachrichten können einen älteren Stand haben.
 
 ## PWA
 

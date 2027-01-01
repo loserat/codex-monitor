@@ -97,6 +97,8 @@ storageState*.json
 !/docs/demo-light.png
 !/docs/demo-dark-en.png
 !/docs/demo-light-en.png
+!/docs/agents-de.png
+!/docs/agents-en.png
 
 # Python, Node und Editor
 .venv/

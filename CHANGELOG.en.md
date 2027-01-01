@@ -104,3 +104,9 @@ Open hours with readings by clicking or using the keyboard. “Full day” retur
 - Choose German or English under “Settings → Appearance → Language”. German is the default. Each browser stores the selection separately for each origin.
 - The time zone remains `Europe/Berlin`. The selected currency stays the same. Third-party news and data appear in their original language.
 - The documentation links directly between its German and English editions.
+
+## Live agents
+
+- The heartbeat icon opens a device-filtered session tree for the past 30 minutes. The server keeps only the latest snapshot per device in memory.
+- `watch` checks activity every 5 seconds. New macOS installations and quick-start upgrades use a persistent LaunchAgent. See [instructions for older installations](COLLECTOR-SETUP.en.md#live-agents).
+- Codex is enabled by default. Hermes and local Claude Code activity can be enabled independently.

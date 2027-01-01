@@ -38,7 +38,15 @@ function grouped<T extends AgentCount>(rows: T[], by: (row: T) => string) {
 }
 const display = (s: string) => (s === 'unknown' ? tr('Unbekannt') : s)
 const provider = (s: string) =>
-  ({ nvidia: 'NVIDIA', openai: 'OpenAI', anthropic: 'Anthropic', openrouter: 'OpenRouter' })[s] ?? display(s)
+  ({
+    nvidia: 'NVIDIA',
+    openai: 'OpenAI',
+    anthropic: 'Anthropic',
+    openrouter: 'OpenRouter',
+    xai: 'xAI',
+    'x-ai': 'xAI',
+    grok: 'xAI · Grok',
+  })[s] ?? display(s)
 const host = (s: string) =>
   s === 'custom' ? tr('Eigener Endpunkt') : s === 'local' ? tr('Lokal') : s || tr('Endpunkt unbekannt')
 const task = (s: string) =>

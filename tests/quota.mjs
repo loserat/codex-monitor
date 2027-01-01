@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { quotaState, quotaHistory, recentPace } from '../ui/src/quota.ts'
+import { timeLeftAtSample, quotaState, quotaHistory, recentPace } from '../ui/src/quota.ts'
 
 const t = Date.parse('2026-12-30T16:30:00+01:00') / 1000
 const short = { ts: t, minutes: 300, key: 'codex/300', used: 47.15, reset: t + 9000, plan: 'test' }
@@ -58,3 +58,8 @@ assert.equal(corrected.delta, 7)
 assert.equal(corrected.points.length, 9)
 assert.equal(corrected.hourly, null)
 console.log('OK · 5h-Verbrauch, Tempo und Zurückhaltung bei Datenlücken')
+assert.equal(timeLeftAtSample(short, t + 60), 50)
+assert.equal(timeLeftAtSample(week, t), 100 / 7)
+assert.equal(timeLeftAtSample(short, t + 1801), null)
+assert.equal(timeLeftAtSample(short, short.reset), null)
+assert.equal(timeLeftAtSample(undefined, t), null)

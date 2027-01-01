@@ -13,15 +13,24 @@ Du brauchst auf dem weiteren Rechner Python 3.11 oder neuer und `curl`. Verwende
 3. Führe ihn auf dem weiteren Rechner im Terminal oder in PowerShell aus. Der Installer bezieht den Collector von GitHub und prüft das CA-Zertifikat anhand des mitgegebenen Fingerabdrucks. Die anschließende HTTPS-Prüfung muss erfolgreich sein.
 4. Erzeuge erst jetzt auf dem Server einen Einmalcode und tippe ihn im Terminal ein. Der Code bleibt bei der Eingabe unsichtbar und gilt zehn Minuten. Die erste Synchronisierung beginnt direkt danach. Kontrolliere den letzten Kontakt unter „Geräte“.
 
-Standardmäßig dient der lokale Rechnername als Gerätename. Für einen selbst gewählten Namen ergänze etwa `--name "Arbeitsplatz"`. Der Befehl enthält `--auto` für den wiederkehrenden Abgleich. Lass diese Option weg, wenn nur der erste Import erfolgen soll. Persönliche Geräteschlüssel, CA-Datei und Puffer liegen unter `~/.codex-monitor`. Titel und die zusätzliche Live-Abfrage bleiben standardmäßig aus.
+Standardmäßig dient der lokale Rechnername als Gerätename. Für einen selbst gewählten Namen ergänze etwa `--name "Arbeitsplatz"`. Der Befehl enthält `--auto` für den wiederkehrenden Abgleich. Lass diese Option weg, wenn nur der erste Import erfolgen soll. Persönliche Geräteschlüssel, CA-Datei und Puffer liegen unter `~/.codex-monitor`. Titel und die zusätzliche Limitabfrage bleiben standardmäßig aus.
 
 | Plattform | Automatik im Benutzerkonto |
 | --- | --- |
-| macOS | LaunchAgent `local.codex-monitor.collector` alle 90 Sekunden |
+| macOS | LaunchAgent `local.codex-monitor.collector` im Modus `watch` |
 | Linux | systemd-Benutzertimer `codex-monitor-collector.timer` mit 90 Sekunden Abstand |
 | Windows | Aufgabenplanung `Codex Monitor Collector` alle zwei Minuten mit `pythonw.exe` |
 
 Bei fehlenden Rechten oder ohne systemd kann der erste Import erfolgreich sein, während der Autostart noch fehlt. Der manuelle Befehl lautet `python3 -I ~/.codex-monitor/main.py sync` oder unter Windows `py -3 -I "$HOME\.codex-monitor\main.py" sync`. Für den laufenden Abgleich im offenen Terminal verwende `watch` anstelle von `sync`.
+
+### Agenten live
+
+`watch` prüft die Sitzungsaktivität etwa alle 5 Sekunden. Der Verbrauchsabgleich läuft unabhängig davon alle 90 Sekunden, mit `--live` alle 300 Sekunden. Die zusätzliche Limitabfrage ist für **Agenten live** nicht nötig.
+
+- **macOS.** Bei Neuinstallation und beim Collector-Update per Schnellstart verwendet der LaunchAgent `watch`. Bei älteren ZIP- und manuellen Installationen den [Agenten anhalten](#automatik-anhalten-oder-aktualisieren), die installierte `main.py` durch die geprüfte neue Fassung ersetzen und den [LaunchAgent neu erstellen](#autostart-manuell-einrichten). Die Kopplung bleibt erhalten.
+- **Linux und Windows.** Ein geplanter `sync` sendet eine Momentaufnahme pro Lauf. Für laufende Aktualisierungen parallel zum Timer `python3 -I ~/.codex-monitor/main.py activity` starten. In PowerShell lautet der Befehl `py -3 -I "$HOME\.codex-monitor\main.py" activity`. Alternativ den Timer deaktivieren und `watch` für Aktivität und Verbrauch zusammen verwenden.
+
+Codex ist standardmäßig aktiv. Für Codex-Werkzeugnamen und Hermes ergänze `--agents`, für lokale Claude-Code-Projekte `--claude`. Beide Optionen lassen sich nach `sync`, `watch` oder `activity` kombinieren. Für den LaunchAgent verwende statt dieser Schalter leere Dateien namens `agents.enabled` bzw. `claude.enabled` neben `device.json`. Entferne die jeweilige Datei zum Abschalten. [Datenquellen und Grenzen](DATENQUELLEN.md#agenten-live)
 
 ### Collector aktualisieren
 
@@ -57,7 +66,7 @@ Nur vertrauenswürdig übertragene Dateien öffnen. Das Paket ist kein von Apple
 
 **Voraussetzungen.** Python 3.9 oder neuer mit SSL und SQLite inklusive JSON-Funktionen. Wenn du eine freie Auswahl hast, verwende eine aktuell gepflegte Python-Version. Komprimierte Archive erfordern zusätzlich Python 3.14 mit `compression.zstd` oder das Programm `zstd`. Fehlt beides, bleiben diese Archive vorerst aus, neuere unkomprimierte Daten werden trotzdem erfasst. Der Collector installiert keine Pakete.
 
-**Was eingerichtet wird.** Dateien und Gerätezugang liegen im privaten Ordner `~/.codex-monitor`. Der Benutzeragent `~/Library/LaunchAgents/local.codex-monitor.collector.plist` startet bei der Anmeldung und prüft während der Sitzung alle 90 Sekunden auf neue Daten. Die Automatik verwendet lokale Metadaten ohne Chattitel und ohne Live-Abfrage. Im Ruhezustand wird nichts übertragen. Nach dem Aufwachen holt der Collector verfügbare Daten nach. Kopierte Sitzungen mit gleichen Ereignis-IDs werden nur einmal gezählt und dem zuerst meldenden Gerät zugeschrieben.
+**Was eingerichtet wird.** Dateien und Gerätezugang liegen im privaten Ordner `~/.codex-monitor`. Der Benutzeragent `~/Library/LaunchAgents/local.codex-monitor.collector.plist` startet bei der Anmeldung im Modus `watch`. Die Automatik verwendet lokale Metadaten ohne Chattitel und ohne zusätzliche Limitabfrage. Im Ruhezustand wird nichts übertragen. Nach dem Aufwachen holt der Collector verfügbare Daten nach. Kopierte Sitzungen mit gleichen Ereignis-IDs werden nur einmal gezählt und dem zuerst meldenden Gerät zugeschrieben.
 
 **Falls etwas schiefgeht.** Prüfe zuerst die Anzeige unter **Geräte**. Bei einer unterbrochenen Einrichtung kannst du die Datei erneut öffnen. Ein bereits gespeicherter Gerätezugang wird wiederverwendet. Bei aktivem Dienst endet die Einrichtung ohne weitere Kopplung. Falls der Server den Code bereits angenommen hat, auf dem MacBook aber kein Zugang gespeichert werden konnte, widerrufe den verwaisten Zugang im Dashboard vor einem neuen Versuch. Kopiere nie den Gerätezugang des Mac mini. Bei einer per Migrationsassistent übernommenen Installation prüfe vor dem Start, ob die Rechner getrennte Gerätezugänge haben.
 
@@ -101,7 +110,7 @@ Die im Terminal gemeldeten Zahlen `events` und `limits` bezeichnen bestätigte �
 
 ### Autostart manuell einrichten
 
-Zum Testen im Vordergrund genügt `python3 main.py watch`. Beende den Prozess mit Ctrl+C. Für den angemeldeten macOS-Benutzer kann ein LaunchAgent alle 90 Sekunden einen einzelnen Lauf ausführen. Verwende dafür einen dauerhaften Python-Pfad und einen Installationsort außerhalb des Download- und Dokumente-Ordners.
+Zum Testen im Vordergrund genügt `python3 main.py watch`. Beende den Prozess mit Ctrl+C. Für den angemeldeten macOS-Benutzer hält der LaunchAgent `watch` im Hintergrund aktiv. Verwende dafür einen dauerhaften Python-Pfad und einen Installationsort außerhalb des Download- und Dokumente-Ordners.
 
 ```sh
 cd ~/.codex-monitor
@@ -127,14 +136,14 @@ Nach einem Update der Python-Version oder nach einem Wechsel der Optionen den Ag
 
 - **Lokale Daten** werden aus `CODEX_HOME` oder standardmäßig `~/.codex` gelesen. Der Collector schreibt dort nichts. Für einen abweichenden eigenen Zustand steht vor dem Unterbefehl `--state /absoluter/pfad`. Verwende denselben Zustand für alle nachfolgenden Befehle.
 - **Titel** bleiben standardmäßig lokal. Mit `sync --titles`, `watch --titles` oder `launchagent --titles` erlaubst du die Weitergabe kurzer Indextitel bei neuen Datensätzen. Prüfe vorher, ob deine Titel vertraulichen Text enthalten. Filter erkennen nur einige typische Geheimnisformate. Ohne Option werden auch ausstehende Titel aus dem Puffer entfernt. Bereits bestätigte Datensätze bleiben unverändert.
-- **Aktuelle Limits** kann `sync --live` zusätzlich beim angemeldeten Codex-App-Server abfragen. Dafür muss `codex` im Suchpfad liegen. Dieser optionale Abruf kann eine Anfrage von Codex an den Kontodienst auslösen. Er startet keine Modellanfrage und löst kein Reset-Guthaben ein. Bei `watch --live` oder `launchagent --live` beträgt das Intervall fünf Minuten. Bei fehlender Unterstützung bleibt die Protokollauswertung aktiv. Ein Live-Test mit deinem Konto ist für die Einrichtung entbehrlich.
+- **Aktuelle Limits** kann `sync --live` zusätzlich beim angemeldeten Codex-App-Server abfragen. Dafür muss `codex` im Suchpfad liegen. Dieser optionale Abruf kann eine Anfrage von Codex an den Kontodienst auslösen. Er startet keine Modellanfrage und löst kein Reset-Guthaben ein. Bei `watch --live` oder `launchagent --live` beträgt das Intervall für den Verbrauchsabgleich fünf Minuten. Bei fehlender Unterstützung bleibt die Protokollauswertung aktiv. Ein Live-Test mit deinem Konto ist für die Einrichtung entbehrlich.
 - **Offline** bleiben noch unbestätigte Metadaten in der lokalen SQLite-Warteschlange. Beim nächsten Lauf werden sie erneut angeboten. Eine unterbrochene Bestätigung kann zur erneuten Übertragung führen. Die Ereignis-ID bleibt gleich.
 - **HTTP 401** deutet bei der Kopplung auf einen abgelaufenen Code, später auf einen ungültigen oder widerrufenen Gerätezugang hin. Sperre verlorene Geräte im Dashboard. Für eine neue Kopplung den Agenten anhalten, den bisherigen Zustand privat sichern und einen frischen Zustand verwenden. Gerätezugänge niemals zwischen Rechnern kopieren.
 - **TLS-Fehler** können durch einen geänderten Host, ein abgelaufenes Zertifikat oder eine andere interne CA entstehen. Prüfe Adresse und Fingerabdruck. Nach einem Serverumzug mit gleicher CA kannst du im gestoppten Zustand nur das Feld `url` in der lokalen `device.json` ändern. Nach einer Wiederherstellung auf einen älteren Datenstand den Agenten stoppen und die lokale `queue.sqlite` in einen privaten Sicherungsordner verschieben, damit vorhandene Protokolle neu importiert werden. Noch unbestätigte Daten vorher berücksichtigen.
 
 ## Optionale Agenten- und MCP-Statistik
 
-Eine neue Kopplung über das MacBook-Paket überträgt standardmäßig weiterhin nur Codex-Verbrauch und Limits. Für die erweiterte Auswertung auf einem weiteren gekoppelten Mac die aktuelle main.py verwenden. Für einen einzelnen Lauf `--agents` an den Befehl `sync` anhängen. Für die automatische Erfassung eine leere Datei namens `agents.enabled` im lokalen Zustandsordner neben device.json anlegen. Durch Entfernen der Markierung endet die weitere Erfassung. Der Monitor zeigt den letzten empfangenen Stand mit Zeitpunkt.
+Mit `sync --agents`, `watch --agents` oder der Datei `agents.enabled` ergänzt der reguläre Verbrauchsabgleich die Hermes- und MCP-Statistik. Der Befehl `activity` aktualisiert ausschließlich die Live-Ansicht.
 
 Die Erweiterung liest die vorhandenen Codex-Aufrufe und die Nutzungszähler des Hermes-Hauptprofils und seiner lokalen Unterprofile. Es werden Profil-, Modell-, Dienst- und Werkzeugnamen, technische Zähler, Zeitangaben, pseudonymisierte Sitzungsbezüge und explizite Deaktivierungen übermittelt. Nur bekannte API-Hostnamen gelangen in die Anzeige. Benutzername, Passwort, Header, Schlüssel, URLs mit Parametern, Argumente, Ausgaben, Aufgabentexte und Nachrichteninhalte sind keine Übertragungsfelder.
 

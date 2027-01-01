@@ -6,6 +6,8 @@
 
 On desktop, all sections are in the left sidebar. On a phone, the bottom bar shows “Today”, “Limits”, “Hermes”, “MCP” and “More”. Open “More” to reach the other pages.
 
+The tick on each ring marks the fraction of time remaining at the last reading. The coloured arc shows the quota left. “Limits and resets” compares usage to elapsed time. The weekly plan still accounts for breaks and the reserve.
+
 ### Language
 
 To switch from the default German interface to English, open **Einstellungen → Darstellung → Sprache** and select **English**. In English, open **Settings → Appearance → Language** to choose **Deutsch** or **English**. On a phone, look for settings under “Mehr” or “More”.
@@ -40,6 +42,12 @@ The pencil icon next to a custom theme opens it for editing, renaming or deletio
 - **Projects and chats** · Click a column heading to sort the table. Click again to reverse the order. Use “Choose columns” to show additional metrics. When assigning projects, tap a suggestion or type your own name.
 - **Long lists** · When many sources or profiles are available, “Filter …” narrows the visible buttons. If only one result remains, press Enter to select it.
 - **Planning** · Small bar charts under “Calendar” and “Budget & reserve” show how each strategy allocates your budget. The weekly plan preview uses your readings.
+
+### Live agents
+
+Select the **Live agents** heartbeat icon in the header to open a session tree for the past 30 minutes on the selected devices. Open a row for timing details and, when reported, the tool name, model and token counts. The view excludes chat content.
+
+The browser checks activity about every 5 seconds while this view is open and every 15 seconds otherwise. A session stops counting as running after 20 seconds without a collector report or 120 seconds without a session event. Its completion remains unconfirmed. See [collector setup](../COLLECTOR-SETUP.en.md#live-agents) to enable Codex tool names, Hermes or Claude Code.
 
 ### Navigation and readings
 
@@ -87,7 +95,7 @@ Click a ring segment or press Space on a legend entry to highlight its contribut
 - **Passkeys.** Create a passkey for the shared monitor account in settings. Immediately after signing in with a password, click once and confirm in your password manager. After five minutes, or if you signed in with a passkey, setup requires your password again. See the [installation guide](../INSTALLATION.en.md#passkeys-for-the-shared-account).
 - **Settings.** Your browser saves your language, appearance and column selections. Other settings apply across the server. A JSON export includes saved assignments, costs and read status. A full restore requires a database backup.
 
-Click “Codex Monitor” to return to the overview. While visible, the dashboard checks the server for new data about once a minute. The last sync time refers to the most recent upload from an active device. Quota readings and news may be older.
+Click “Codex Monitor” to return to the overview. While visible, the dashboard checks the server for new usage data about once a minute. The last sync time refers to the most recent upload from an active device. Quota readings and news may be older.
 
 ## PWA
 

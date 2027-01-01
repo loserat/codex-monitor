@@ -1,0 +1,329 @@
+.mast .tools .activity-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: center;
+  min-height: 36px;
+  border-radius: 9px;
+  color: var(--muted);
+  padding: 0 9px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.activity-button[data-running='true'] {
+  background: var(--tint);
+}
+.mast .tools .activity-button[data-running='true'] {
+  color: var(--signal);
+}
+.activity-button b {
+  font-variant-numeric: tabular-nums;
+}
+.agent-feed {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.agent-feed-head,
+.agent-feed-head small,
+.agent-axis span:first-child,
+.agent-tabs,
+.agent-status,
+.agent-ident {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.agent-feed-head {
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.agent-feed-head small,
+.agent-axis,
+.agent-caption,
+.agent-detail dt,
+.agent-ident small,
+.agent-empty-state {
+  color: var(--muted);
+  font-size: 12px;
+}
+.agent-feed-head [data-online='true'] svg {
+  color: var(--signal);
+}
+.agent-tabs {
+  padding: 3px;
+  background: var(--field);
+  border-radius: 10px;
+  gap: 1px;
+}
+.agent-tabs button {
+  padding: 6px 12px;
+  border-radius: 7px;
+  color: var(--muted);
+  font-weight: 550;
+}
+.agent-tabs button[aria-pressed='true'] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 3px #0001;
+}
+.agent-feed {
+  --chart-width: 30%;
+}
+.agent-axis {
+  display: grid;
+  grid-template-columns: 1fr repeat(3, calc(var(--chart-width) / 3));
+  padding: 0 37px 7px 12px;
+  font-size: 11px;
+}
+.agent-axis span:nth-child(3) {
+  text-align: center;
+}
+.agent-axis span:last-child {
+  text-align: right;
+}
+.agent-tree {
+  display: grid;
+  gap: 8px;
+}
+.agent-run {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  overflow: hidden;
+}
+.agent-entry {
+  --state: var(--muted);
+}
+.agent-entry + .agent-entry {
+  border-top: 1px solid var(--line);
+}
+.agent-entry[data-state='running'] {
+  --state: var(--signal);
+}
+.agent-entry:is([data-state='waiting'], [data-state='aborted']) {
+  --state: var(--warm);
+}
+.agent-entry[data-state='recent'] {
+  --state: var(--blue);
+}
+.agent-entry > button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 108px var(--chart-width) 15px;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 12px;
+  text-align: left;
+  color: var(--ink);
+}
+.agent-entry > button:hover,
+.agent-entry > button[aria-expanded='true'] {
+  background: var(--field);
+}
+.agent-entry > button svg {
+  color: var(--muted);
+  flex: none;
+}
+.agent-ident,
+.agent-ident > span {
+  min-width: 0;
+}
+.agent-ident :is(b, small) {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.agent-ident b {
+  font-size: 13px;
+  font-weight: 600;
+}
+.agent-ident small {
+  margin-top: 3px;
+}
+.agent-status {
+  color: var(--state);
+  font-size: 12px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+.agent-status i,
+.agent-track b {
+  height: 6px;
+  width: 6px;
+  border-radius: 50%;
+  background: var(--state);
+}
+.agent-track {
+  display: block;
+  position: relative;
+  margin: 0 3px;
+  height: 2px;
+  background: var(--line);
+}
+.agent-track::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  height: 14px;
+  top: -6px;
+  border-left: 1px solid var(--line);
+}
+.agent-track i,
+.agent-track b {
+  position: absolute;
+  background: var(--state);
+  top: 50%;
+  border-radius: 4px;
+}
+.agent-track i {
+  height: 5px;
+  transform: translateY(-50%);
+  opacity: 0.65;
+}
+.agent-track b {
+  height: 8px;
+  width: 8px;
+  transform: translate(-50%, -50%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion='off']) .agent-entry[data-state='running'] .agent-track b {
+    animation: live-agent 2s ease-out infinite;
+  }
+  @keyframes live-agent {
+    from {
+      box-shadow: 0 0 0 0 color-mix(in srgb, var(--signal) 30%, transparent);
+    }
+    to {
+      box-shadow: 0 0 0 6px transparent;
+    }
+  }
+}
+.agent-detail {
+  padding: 13px 15px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.agent-detail dd {
+  margin-top: 3px;
+  overflow-wrap: anywhere;
+}
+.agent-caption {
+  display: block;
+  line-height: 1.55;
+  margin: 12px 4px 0;
+}
+.agent-empty-state {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  text-align: center;
+  padding: 35px 20px;
+  background: var(--surface);
+  border-radius: 12px;
+}
+.agent-empty-state b {
+  font-size: 14px;
+  color: var(--ink);
+}
+@media (max-width: 1120px) {
+  .mast .tools .activity-button span {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .agent-axis {
+    display: flex;
+    justify-content: space-between;
+    padding: 0 12px 8px;
+  }
+  .agent-axis span:first-child {
+    display: none;
+  }
+  .agent-entry > button {
+    grid-template-columns: minmax(0, 1fr) auto 15px;
+    gap: 7px;
+  }
+  .agent-track {
+    grid-column: 1/-1;
+    grid-row: 2;
+    margin: 6px 4px 2px;
+  }
+  .agent-detail {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .agent-feed-head small {
+    font-size: 11px;
+  }
+  .agent-tabs button {
+    font-size: 12px;
+    padding: 7px 9px;
+    white-space: nowrap;
+  }
+  .agent-feed-head small {
+    text-align: right;
+    max-width: 38%;
+  }
+  .agent-status {
+    font-size: 11px;
+    gap: 4px;
+  }
+  .mast .tools .activity-button {
+    gap: 3px;
+    padding: 0 5px;
+  }
+}
+@media (max-width: 500px) {
+  .mast .tools .sync-state :is(.source-compact, .source-full) {
+    display: none;
+  }
+  .mast .tools .sync-state {
+    width: 34px;
+    justify-content: center;
+  }
+}
+@media (max-width: 400px) {
+  .mast .tools .theme-button {
+    display: none;
+  }
+}
+.sheet .agent-feed {
+  padding: 2px;
+  box-shadow: none;
+  background: transparent;
+  border: none;
+}
+.agent-feed .agent-entry > button,
+.agent-feed .agent-tabs button {
+  border: none;
+  box-shadow: none;
+}
+.agent-feed .agent-entry > button {
+  border-radius: 0;
+  background: transparent;
+}
+.agent-feed .agent-entry > button:is(:hover, [aria-expanded='true']) {
+  background: var(--field);
+}
+.agent-feed .agent-entry > button:focus-visible {
+  outline-offset: -3px;
+}
+.agent-feed .agent-detail {
+  margin: 0;
+  padding: 14px;
+  gap: 12px;
+}
+.agent-detail dd {
+  font-size: 13px;
+  font-weight: 550;
+}
+.mast .tools .activity-button {
+  min-width: 40px;
+}
+@media (min-width: 365px) and (max-width: 640px) {
+  .mast .tools .activity-button {
+    min-width: 44px;
+    margin-right: 4px;
+  }
+}

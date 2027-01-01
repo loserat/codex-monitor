@@ -129,6 +129,7 @@ class MacSetup(unittest.TestCase):
         self.assertEqual(plist['StartInterval'], 90)
         self.assertTrue(plist['RunAtLoad'])
         self.assertIn(str(self.state / 'main.py'), plist['ProgramArguments'])
+        self.assertIn('watch', plist['ProgramArguments'])
         self.assertNotIn('--live', plist['ProgramArguments'])
         self.assertNotIn('--titles', plist['ProgramArguments'])
         self.install()

@@ -407,14 +407,15 @@ def flush(db, cfg, counts):
 
 
 def agent_spec(state, script, titles=False, live=False):
-    command = [sys.executable, '-I', '-B', str(script), '--state', str(state), 'sync']
+    command = [sys.executable, '-I', '-B', str(script), '--state', str(state), 'watch']
     if titles:
         command.append('--titles')
     if live:
         command.append('--live')
     environment = {'PATH': os.environ['PATH']}
-    if 'CODEX_HOME' in os.environ:
-        environment['CODEX_HOME'] = os.environ['CODEX_HOME']
+    for key in ('CODEX_HOME', 'HERMES_HOME', 'CLAUDE_CONFIG_DIR'):
+        if key in os.environ:
+            environment[key] = os.environ[key]
     return dict(Label='local.codex-monitor.collector', ProgramArguments=command,
                 StartInterval=300 if live else 90, RunAtLoad=True, ProcessType='Background',
                 EnvironmentVariables=environment, StandardErrorPath=str(state / 'collector.log'))
@@ -755,6 +756,410 @@ def hermes_snapshot(root: Path) -> list[dict]:
     return results
 
 
+# Live activity is an ephemeral view. Never retain JSON, message bodies, raw IDs or paths.
+_ACTIVITY_TAIL = 384 * 1024
+_ACTIVITY_TOOLS = frozenset({
+    'exec', 'apply_patch', 'exec_command', 'write_stdin', 'shell', 'shell_command', 'web_search',
+    'request_user_input', 'request_user_input_async', 'update_plan', 'view_image', 'spawn_agent',
+    'wait_agent', 'wait', 'send_message', 'open', 'read_file', 'write_file', 'terminal', 'execute_code',
+    'search_files', 'web_extract', 'web_search_request', 'delegate_task', 'ask_user', 'clarify',
+    'Bash', 'Read', 'Write', 'Edit', 'MultiEdit', 'Glob', 'Grep', 'WebFetch', 'WebSearch',
+    'NotebookEdit', 'Agent', 'Task', 'TaskCreate', 'TaskUpdate', 'TodoWrite', 'AskUserQuestion',
+    'EnterPlanMode', 'ExitPlanMode', 'ToolSearch', 'Skill',
+})
+
+
+def _activity_tool(name, namespace=None):
+    if not isinstance(name, str):
+        return None
+    if isinstance(namespace, str) and namespace.startswith('mcp__'):
+        name = namespace.rstrip('_') + '__' + name
+    if name in _ACTIVITY_TOOLS:
+        return name
+    if len(name) <= 160 and name.startswith('mcp__'):
+        server, _, tool = name[5:].partition('__')
+        if all(_hermes_label(v, fallback=None) for v in (server, tool)):
+            return name
+    return None
+
+
+def _activity_model(value, fallback=None):
+    # Keep common provider/model IDs but never paths, URLs, credentials or email addresses.
+    safe = _hermes_label(value, model=True, fallback=None)
+    if safe and re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._+:-]*(?:/[A-Za-z0-9][A-Za-z0-9._+:-]*){0,2}', safe):
+        if ':/' not in safe:
+            return safe
+    return fallback
+
+
+def _activity_time(value):
+    if isinstance(value, str) and 'T' in value:
+        try:
+            stamp = datetime.fromisoformat(value.replace('Z', '+00:00'))
+            return _hermes_time(stamp.timestamp()) if stamp.tzinfo else None
+        except (ValueError, OverflowError, OSError):
+            return None
+    return _hermes_time(value)
+
+
+def _activity_row(source, session, parent=None, sub=False, path_id=None):
+    return dict(source=source, session=session, parent=parent, sub=sub, path_id=path_id,
+                state='recent', ts=0, started=None, model=None, tool=None, total=None)
+
+
+def _activity_base(folder):
+    return (not any(p.is_symlink() for p in (*reversed(folder.absolute().parents), folder))
+            and folder.is_dir())
+
+
+def _activity_stamp(path):
+    if path.is_symlink():
+        raise OSError()
+    stat = path.stat()
+    return stat.st_ino, stat.st_mtime_ns, stat.st_size
+
+
+def _activity_db_stamp(path):
+    if path.is_symlink() or not path.is_file():
+        raise OSError()
+    stamps = []
+    for suffix in ('', '-wal', '-shm', '-journal'):
+        item = Path(str(path) + suffix)
+        if item.is_symlink():
+            raise OSError()
+        stamps.append(_activity_stamp(item) if item.exists() else None)
+    if not stamps[0] or (stamps[1] and not stamps[2]):
+        raise OSError()
+    return tuple(stamps)
+
+
+@contextmanager
+def _activity_db(path):
+    stamps = _activity_db_stamp(path)
+    # With no WAL, avoid creating sidecar files. An active WAL needs normal SQLite locking.
+    suffix = '?mode=ro' if stamps[1] else '?mode=ro&immutable=1'
+    db = sqlite3.connect(path.absolute().as_uri() + suffix, uri=True, timeout=0.1)
+    try:
+        db.execute('PRAGMA query_only=ON')
+        db.execute('PRAGMA trusted_schema=OFF')
+        db.execute('BEGIN')
+        yield db
+    finally:
+        db.close()
+
+
+def _activity_lines(path, codex):
+    """Read a bounded suffix, plus the first Codex header for identity and project filtering."""
+    with path.open('rb') as stream:
+        size = stream.seek(0, 2)
+        start = max(0, size - _ACTIVITY_TAIL)
+        if start and codex:
+            stream.seek(0)
+            header = stream.readline(_ACTIVITY_TAIL)
+            if not header.endswith(b'\n'):
+                return
+            yield header
+        stream.seek(max(0, start - 1))
+        data = stream.read(_ACTIVITY_TAIL + 1)
+        if start:
+            data = data.partition(b'\n')[2]
+        yield from data.splitlines()
+
+
+def _activity_codex(path, db, now):
+    row = None
+    turn = cutoff = born = None
+    terminal = None
+    turn_total = False
+    for raw in _activity_lines(path, True):
+        # Never inspect arguments, outputs or user/assistant text.
+        if not any(t in raw[:192] for t in (b'session_meta', b'turn_context', b'event_msg',
+                                            b'token_usage_record', b'response_item')):
+            continue
+        if b'response_item' in raw[:128] and b'tool_call' not in raw[:256] and b'function_call' not in raw[:256]:
+            continue
+        try:
+            message = json.loads(raw)
+            kind, p = message['type'], message['payload']
+            if not isinstance(p, dict):
+                continue
+            if kind == 'session_meta':
+                if row is not None:
+                    continue
+                sid = p.get('id')
+                cwd = p.get('cwd')
+                if not isinstance(sid, str) or not sid or not isinstance(cwd, str) or not cwd:
+                    return None
+                src = p.get('source')
+                agent = src.get('subagent') if isinstance(src, dict) else None
+                spawn = agent.get('thread_spawn') if isinstance(agent, dict) else None
+                parent = p.get('parent_thread_id') or (spawn or {}).get('parent_thread_id') or p.get('forked_from_id')
+                sub = agent is not None or p.get('thread_source') in ('subagent', 'guardian_review')
+                row = _activity_row('codex', digest(sid)[:24], digest(parent)[:24] if parent else None,
+                                    sub, digest(cwd))
+                cutoff = integer(p.get('subagent_history_start_ordinal'))
+                born = _activity_time(p.get('timestamp')) if parent else None
+                if db is not None:
+                    try:
+                        latest = db.execute("""
+                            SELECT turn_id, status, started_at, completed_at, rollout_ordinal
+                              FROM thread_turns WHERE thread_id=?
+                             ORDER BY rollout_ordinal DESC LIMIT 1
+                        """, (sid,)).fetchone()
+                        if latest:
+                            ref, status, started, ended, ordinal = latest
+                            start = _activity_time(started)
+                            stamp = _activity_time(ended) or start
+                            state = {'inProgress': 'running', 'completed': 'finished',
+                                     'interrupted': 'aborted', 'failed': 'aborted'}.get(status)
+                            if (state and stamp and stamp <= now and (not born or stamp >= born)
+                                    and (not cutoff or ordinal >= cutoff)):
+                                turn, cutoff = ref, ordinal
+                                row.update(state=state, ts=stamp, started=start)
+                                if state in ('finished', 'aborted'):
+                                    terminal = (ref, state, stamp, start)
+                    except sqlite3.Error:
+                        pass
+                continue
+            if not row or (p.get('thread_id') and p['thread_id'] != sid):
+                continue
+            ts = _activity_time(message.get('timestamp'))
+            ordinal = integer(message.get('ordinal'))
+            if (not ts or (born and ts < born)
+                    or (cutoff and ordinal is not None and ordinal < cutoff)):
+                continue
+            event = p.get('type')
+            if kind == 'event_msg' and event in ('task_started', 'turn_started'):
+                turn, turn_total = p.get('turn_id'), False
+                if terminal and terminal[0] != turn:
+                    terminal = None
+                row.update(state='running', started=_activity_time(p.get('started_at')) or ts,
+                           model=None, tool=None, total=None, ts=ts)
+                continue
+            if turn and p.get('turn_id') and turn != p['turn_id']:
+                continue
+            if kind == 'event_msg' and event in ('task_complete', 'turn_complete', 'turn_aborted', 'task_aborted'):
+                row['state'] = 'aborted' if event.endswith('aborted') else 'finished'
+                row['started'] = _activity_time(p.get('started_at')) or row['started']
+            elif kind == 'turn_context':
+                row['model'] = _activity_model(p.get('model'))
+            elif kind == 'token_usage_record':
+                row['model'] = _activity_model(p.get('model'), row['model'])
+                total = integer((p.get('turn_token_usage') or {}).get('total_tokens'))
+                turn_total = total is not None
+                row['total'] = total if turn_total else integer((p.get('usage') or {}).get('total_tokens'))
+            elif kind == 'event_msg' and event == 'token_count':
+                if not turn_total:
+                    usage = (p.get('info') or {}).get('last_token_usage') or {}
+                    row['total'] = integer(usage.get('total_tokens'))
+            elif kind == 'response_item' and event in ('function_call', 'custom_tool_call'):
+                row['tool'] = _activity_tool(p.get('name'), p.get('namespace'))
+                if row['tool'] == 'request_user_input':
+                    row['state'] = 'waiting'
+            elif kind == 'event_msg' and event in ('request_user_input', 'exec_approval_request',
+                                                   'apply_patch_approval_request'):
+                row['state'] = 'waiting'
+            elif kind == 'response_item' and event in ('function_call_output', 'custom_tool_call_output'):
+                if row['state'] == 'waiting':
+                    row['state'] = 'running' if row['started'] else 'recent'
+            else:
+                continue
+            row['ts'] = max(row['ts'], ts)
+        except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+            continue
+    if terminal and row and row['ts'] <= terminal[2]:
+        # A complete DB marker can precede the final appended JSONL line.
+        row.update(state=terminal[1], ts=terminal[2], started=terminal[3])
+    return row
+
+
+def _activity_claude(path):
+    row = None
+    for raw in _activity_lines(path, False):
+        try:
+            event = json.loads(raw)
+            ts = _activity_time(event.get('timestamp'))
+            sid, kind = event.get('sessionId'), event.get('type')
+            if not ts or not isinstance(sid, str) or not sid:
+                continue
+            if kind not in ('user', 'assistant', 'progress', 'system', 'result'):
+                continue
+            if row is None:
+                owner = sid
+                agent = event.get('agentId')
+                sub = bool(agent or event.get('isSidechain') or path.parent.name == 'subagents')
+                parent = digest('claude', sid)[:24]
+                row = _activity_row('claude', digest('claude', sid, agent or path.stem)[:24] if sub else parent,
+                                    parent if sub else None, sub)
+            if sid != owner or ts < row['ts']:
+                continue
+            if kind == 'user':
+                # User events can also be tool responses. Neither proves a running model.
+                row.update(state='recent', tool=None, total=None, started=None)
+            elif kind == 'assistant':
+                msg = event.get('message') or {}
+                row['model'] = _activity_model(msg.get('model'), row['model'])
+                usage = msg.get('usage') or {}
+                row['total'] = integer(usage.get('total_tokens'))
+                if row['total'] is None:
+                    parts = [integer(usage.get(k, 0 if k.startswith('cache_') else None)) for k in
+                             ('input_tokens', 'output_tokens', 'cache_read_input_tokens', 'cache_creation_input_tokens')]
+                    if None not in parts:
+                        row['total'] = integer(sum(parts))
+                row['tool'] = None
+                blocks = msg.get('content')
+                if isinstance(blocks, list):
+                    for block in blocks:
+                        if isinstance(block, dict) and block.get('type') == 'tool_use':
+                            row['tool'] = _activity_tool(block.get('name'))
+                if msg.get('stop_reason') in ('end_turn', 'stop_sequence', 'max_tokens'):
+                    row['state'] = 'finished'
+                elif row['tool'] == 'AskUserQuestion':
+                    row['state'] = 'waiting'
+                else:
+                    row['state'] = 'recent'
+            elif kind == 'progress':
+                progress = (event.get('data') or {}).get('type')
+                if progress not in ('bash_progress', 'agent_progress', 'mcp_progress'):
+                    continue
+                row['state'] = 'running'
+                row['tool'] = {'bash_progress': 'Bash', 'agent_progress': 'Agent'}.get(progress, row['tool'])
+            elif kind == 'result':
+                row['state'] = 'aborted' if event.get('is_error') else 'finished'
+            elif event.get('subtype') == 'turn_duration':
+                row['state'] = 'finished'
+                duration = integer(event.get('durationMs'))
+                if duration is not None and duration <= ts * 1000:
+                    row['started'] = ts - duration // 1000
+            elif event.get('subtype') in ('interrupted', 'turn_aborted'):
+                row['state'] = 'aborted'
+            else:
+                continue
+            row['ts'] = ts
+        except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+            continue
+    return row
+
+
+def _activity_hermes(path, profile, now):
+    with _activity_db(path) as db:
+        fields = {r[1] for r in db.execute('PRAGMA table_info(sessions)')}
+        columns = ('source', 'parent_session_id', 'model', 'started_at', 'ended_at',
+                   'last_activity_at', 'end_reason')
+        selected = ','.join(k if k in fields else 'NULL' for k in columns)
+        latest = ','.join('coalesce(' + k + ',0)' if k in fields else '0' for k in columns[3:6])
+        rows = db.execute(f"""
+            SELECT id, {selected}, max({latest}) AS activity FROM sessions
+            WHERE max({latest}) >= ? ORDER BY activity DESC LIMIT 64
+        """, (now - 1800,))
+        messages = {r[1] for r in db.execute('PRAGMA table_info(messages)')}
+        result = []
+        for sid, source, parent, model, start, end, last, reason, stamp in rows:
+            ts = _activity_time(stamp)
+            if not sid or not ts or ts > now:
+                continue
+            row = _activity_row('hermes', digest(profile, sid)[:24],
+                                digest(profile, parent)[:24] if parent else None, source == 'subagent')
+            row.update(ts=ts, started=_activity_time(start), model=_activity_model(model))
+            if _activity_time(end):
+                row['state'] = ('aborted' if reason in ('aborted', 'interrupted', 'cancelled', 'failed', 'error')
+                                else 'finished')
+            if {'tool_name', 'role', 'timestamp', 'session_id'} <= messages:
+                item = db.execute("""SELECT tool_name FROM messages WHERE session_id=? AND role='tool'
+                                     AND timestamp>=? ORDER BY timestamp DESC LIMIT 1""", (sid, now - 1800)).fetchone()
+                if item:
+                    row['tool'] = _activity_tool(item[0])
+            result.append(row)
+        return result
+
+
+def _activity_files(base, now, depth=0):
+    """Scan only uncompressed active rollouts. Never descend into a linked directory."""
+    if depth > 5:
+        return
+    try:
+        with os.scandir(base) as entries:
+            for entry in entries:
+                try:
+                    if entry.is_dir(follow_symlinks=False):
+                        yield from _activity_files(Path(entry.path), now, depth + 1)
+                    elif entry.name.endswith('.jsonl') and entry.is_file(follow_symlinks=False):
+                        info = entry.stat(follow_symlinks=False)
+                        if info.st_mtime >= now - 1800:
+                            yield info.st_mtime_ns, Path(entry.path), info.st_size, info.st_ino
+                except OSError:
+                    continue
+    except OSError:
+        return
+
+
+def activity_snapshot(root: Path, hermes, claude, now: int, cache: dict) -> list[dict]:
+    """Collect recent signals for one poll. The caller owns a process-local metadata cache."""
+    from contextlib import ExitStack
+    import heapq
+    previous = cache.get('activity', {})
+    current = {}
+    rows = {}
+
+    def add(source, path, stamp, read):
+        key = digest(source, str(path))
+        prior = previous.get(key)
+        try:
+            records = prior[1] if prior and prior[0] == stamp else read()
+        except (sqlite3.Error, OSError, TypeError, ValueError):
+            return
+        current[key] = (stamp, records)
+        for row in records:
+            if row and row['ts'] and now - 1800 <= row['ts'] <= now:
+                identity = (source, row['session'])
+                if identity not in rows or rows[identity]['ts'] < row['ts']:
+                    result = row.copy()
+                    if result['parent'] == result['session']:
+                        result['parent'] = None
+                    if result['started'] is not None and result['started'] > result['ts']:
+                        result['started'] = None
+                    rows[identity] = result
+
+    for source, folder, name in (('codex', root, 'sessions'), ('claude', claude, 'projects')):
+        if folder is None or not _activity_base(folder / name):
+            continue
+        with ExitStack() as stack:
+            db = db_stamp = None
+            if source == 'codex':
+                history = folder / 'thread_history_1.sqlite'
+                try:
+                    db_stamp = _activity_db_stamp(history)
+                    db = stack.enter_context(_activity_db(history))
+                except (sqlite3.Error, OSError):
+                    db_stamp = None
+            for mtime, path, size, inode in heapq.nlargest(64, _activity_files(folder / name, now)):
+                add(source, path, (mtime, size, inode, db_stamp),
+                    lambda: [_activity_codex(path, db, now) if source == 'codex' else _activity_claude(path)])
+
+    if hermes is not None and _activity_base(hermes):
+        profiles = hermes / 'profiles'
+        folders = [('default', hermes)]
+        if not profiles.is_symlink() and profiles.is_dir():
+            try:
+                for folder in profiles.iterdir():
+                    if folder.is_symlink() or not folder.is_dir():
+                        continue
+                    alias = 'profile-' + digest(folder.name)[:12]
+                    name = _hermes_label(folder.name, fallback=alias)
+                    folders.append((alias if name == 'default' else name, folder))
+            except OSError:
+                pass
+        for profile, folder in folders:
+            path = folder / 'state.db'
+            try:
+                stamp = _activity_db_stamp(path)
+            except OSError:
+                continue
+            add('hermes', path, stamp, lambda: _activity_hermes(path, profile, now))
+    cache['activity'] = current
+    return sorted(rows.values(), key=lambda row: (-row['ts'], row['source'], row['session']))[:64]
+
+
 def sync_agents(db, cfg, root, hermes):
     """Source failures remain independent. A later successful snapshot replaces the old counters."""
     for source, folder, reader in (
@@ -771,6 +1176,39 @@ def sync_agents(db, cfg, root, hermes):
             print(f'Agenten · {source} · letzter Stand bleibt erhalten ({type(exc).__name__})', file=sys.stderr)
 
 
+def send_activity(cfg, root, state, args, cache):
+    # The short loop never invokes Codex or a model and never scans the usage queue.
+    agents = args.agents or (state / 'agents.enabled').is_file()
+    claude = args.claude or (state / 'claude.enabled').is_file()
+    stamp = time.time_ns() // 1_000_000
+    rows = activity_snapshot(
+        root,
+        Path(os.environ.get('HERMES_HOME', '~/.hermes')).expanduser() if agents else None,
+        Path(os.environ.get('CLAUDE_CONFIG_DIR', '~/.claude')).expanduser() if claude else None,
+        stamp // 1000, cache)
+    if not agents:
+        for row in rows:
+            if row['source'] == 'codex':
+                row['tool'] = None
+    if post(cfg, 'activity', dict(observed=stamp, rows=rows)).get('ok') is not True:
+        raise OSError('Keine Bestätigung')
+
+
+def activity_loop(cfg, root, state, args, stop, once=False):
+    cache = {}
+    failed = False
+    while not stop.is_set():
+        try:
+            send_activity(cfg, root, state, args, cache)
+            failed = False
+        except (OSError, sqlite3.Error, http.client.HTTPException, ValueError, TypeError) as exc:
+            if not failed:
+                print(f'Agentenstatus nicht verfügbar ({type(exc).__name__})', file=sys.stderr)
+            failed = True
+        if once or stop.wait(15 if failed else 5):
+            return
+
+
 def main():
     parser = argparse.ArgumentParser(description='Codex Monitor · Collector')
     parser.add_argument('--state', type=Path, default=Path.home() / '.codex-monitor')
@@ -779,9 +1217,10 @@ def main():
     pair.add_argument('--url', required=True)
     pair.add_argument('--name', required=True)
     pair.add_argument('--ca', type=Path)
-    for task in ('sync', 'watch', 'launchagent'):
+    for task in ('sync', 'watch', 'activity', 'launchagent'):
         command = commands.add_parser(task)
         if task != 'launchagent':
+            command.add_argument('--claude', action='store_true', help='Lokalen Claude-Code-Status einschließen')
             command.add_argument('--agents', action='store_true', help='Hermes und MCP-Metadaten einschließen')
         command.add_argument('--titles', action='store_true', help='Chattitel aus dem Index freigeben')
         command.add_argument('--live', action='store_true', help='Codex-App-Server nach Limits fragen')
@@ -804,6 +1243,11 @@ def main():
         return
     root = Path(os.environ.get('CODEX_HOME', '~/.codex')).expanduser()
     cfg = json.loads(config.read_text())
+    stop = threading.Event()
+    if args.command == 'activity':
+        return activity_loop(cfg, root, state, args, stop)
+    if args.command == 'watch':
+        threading.Thread(target=activity_loop, args=(cfg, root, state, args, stop), daemon=True).start()
     db = sqlite3.connect(state / 'queue.sqlite', timeout=30)
     while True:
         try:
@@ -816,6 +1260,7 @@ def main():
                 raise
             print(f'Sync fehlgeschlagen ({type(exc).__name__}). Neuer Versuch folgt.', file=sys.stderr)
         if args.command == 'sync':
+            activity_loop(cfg, root, state, args, stop, once=True)
             break
         time.sleep(300 if args.live else 90)
     db.close()

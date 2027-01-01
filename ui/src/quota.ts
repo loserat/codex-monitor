@@ -64,3 +64,10 @@ export function recentPace(rows: Limit[], time: number) {
   const hours = hourly ? (100 - last.used!) / hourly : null
   return { points, delta, hourly, hours }
 }
+
+// Compare both values at the same measurement time. This is a clock marker,
+// independent of the user's planned working days, reserve and forecast.
+export function timeLeftAtSample(sample: Limit | undefined, time: number) {
+  if (quotaState(sample, time) !== 'active' || !sample?.reset || !sample.minutes) return null
+  return Math.min(100, ((sample.reset - sample.ts) * 100) / (sample.minutes * 60))
+}

@@ -1,3 +1,4 @@
+import { useActivity, ActivityButton, AgentTree } from './Activity'
 import { LanguageSwitch } from './LanguageSwitch'
 import { modelName, tr, locale, alertMessage } from './i18n'
 import { PasskeyLogin } from './Passkeys'
@@ -406,6 +407,7 @@ function App() {
   const open = (mode: string, id = '') => setPanels((v) => [...v, [mode, id]])
   const close = () => setPanels((v) => v.slice(0, -1))
   const [source, selectSource] = useState('')
+  const feed = useActivity(!!account, mode === 'activity', source)
   const device = account?.devices.find((d) => d.id === source)
   const data = useMemo(() => account && scopedUsage(account, device), [account, device])
   const [preferredDetail, setPreferredDetail] = useState<string>()
@@ -645,6 +647,7 @@ function App() {
               >
                 {busy ? tr('Aktualisiere …') : tr('Abruf ') + preciseTime(updated)}
               </small>
+              <ActivityButton feed={feed} open={() => open('activity')} />
               <button
                 className="sync-state"
                 aria-label={tr('Gerätefilter · ') + sourceName}
@@ -825,6 +828,7 @@ function App() {
                 project: tr('Projektdetails'),
                 more: tr('Navigation'),
                 themes: 'Themes',
+                activity: tr('Agenten live'),
                 sources: tr('Gerätefilter'),
                 assign: tr('Projekte zuordnen'),
                 alerts: tr('Benachrichtigungen'),
@@ -836,6 +840,7 @@ function App() {
           back={panels.length > 1}
         >
           {error && <p role="alert">{error}</p>}
+          {mode === 'activity' && <AgentTree key={source} feed={feed} data={data} />}
           {mode === 'themes' && <ThemeGallery appearance={appearance} close={close} />}
           {mode === 'sources' && (
             <SourceChooser

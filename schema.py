@@ -213,3 +213,40 @@ class AgentReport(Record):
         if self.hermes and len(set(p.name for p in self.hermes)) != len(self.hermes):
             raise ValueError('Profil doppelt erfasst.')
         return self
+
+
+# Volatile telemetry only. No user messages, file paths or tool parameters.
+ActivityLabel = Annotated[str, Field(pattern=r'^[A-Za-z0-9._+:/@-]{1,160}$')]
+
+
+class Activity(Record):
+    source: Literal['codex', 'claude', 'hermes']
+    session: AgentID
+    parent: AgentID | None = None
+    sub: bool
+    state: Literal['running', 'waiting', 'finished', 'aborted', 'recent']
+    ts: Stamp
+    started: Stamp | None = None
+    model: ActivityLabel | None = None
+    tool: ActivityLabel | None = None
+    total: Count | None = None
+    path_id: Annotated[str, Field(pattern=r'^[a-f0-9]{64}$')] | None = None
+
+
+class ActivityReport(Record):
+    observed: Annotated[int, Field(ge=0, strict=True, lt=4102444800000)]
+    rows: list[Activity] = Field(max_length=64)
+
+    @model_validator(mode='after')
+    def coherent(self):
+        seen = set()
+        for row in self.rows:
+            key = row.source, row.session
+            if key in seen or row.session == row.parent:
+                raise ValueError('Invalid session')
+            if row.source == 'codex' and not row.path_id:
+                raise ValueError('Missing project reference')
+            if row.started is not None and row.started > row.ts or row.ts > self.observed // 1000 + 5:
+                raise ValueError('Invalid observation time')
+            seen.add(key)
+        return self
