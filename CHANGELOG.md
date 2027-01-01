@@ -48,7 +48,7 @@ Die Seite „Agenten & MCP“ zeigt die Hermes-Nutzung pro Profil, Anbieter, Mod
 
 ## 31.12.2026 · Direkte Navigation und kompakter Wochenplan
 
-Eine feste Seitenleiste erschließt alle zwölf Bereiche. Auf kleinen Bildschirmen sind vier Ziele unten direkt erreichbar. Die Übersicht enthält Gesamtwerte für Modelle, Hermes und MCP. Die Auswahl der Verteilung bleibt lokal erhalten. Auszeiten lassen sich über sieben Tagesfelder direkt anwählen. Die MCP-Suche und aktive Filter können gemeinsam zurückgesetzt werden.
+Die erste feste Seitenleiste erschloss die damals zwölf Bereiche. Vier Ziele waren auf kleinen Bildschirmen unten direkt erreichbar. Die Übersicht enthält Gesamtwerte für Modelle, Hermes und MCP. Die Auswahl der Verteilung bleibt lokal erhalten. Auszeiten lassen sich über sieben Tagesfelder direkt anwählen. Die MCP-Suche und aktive Filter können gemeinsam zurückgesetzt werden.
 
 ## 31.12.2026 · API-Kostenvergleich
 
@@ -107,10 +107,11 @@ Gemessene Stunden lassen sich per Klick oder Tastatur öffnen. „Ganzer Tag“ 
 
 ## Agenten live
 
-- Das Pulssymbol öffnet den Sitzungsbaum der letzten 30 Minuten mit Gerätefilter. Der Server hält nur die letzte Momentaufnahme je Gerät im Arbeitsspeicher.
+- **Live** (`#live`) ersetzt den Dialog im Seitenkopf. Die 13. Seite steht direkt unter der Übersicht und auf dem Handy an zweiter Stelle der sechs Ziele einschließlich „Mehr“. Die Zahl am Menüpunkt zeigt die aktiven Agenten der ausgewählten Geräte. Der Server hält nur die letzte Momentaufnahme je Gerät im Arbeitsspeicher.
+- Neben Zeitachse oder Topologie steht jetzt ein filterbares Protokoll mit bis zu 24 Werkzeugmeldungen pro Sitzung aus den letzten 30 Minuten. Auf schmalen Bildschirmen folgt es unter der Grafik. Die Pause hält nur die Anzeige an.
 - `watch` prüft die Aktivität alle 5 Sekunden. Neue macOS-Installationen und Schnellstart-Updates verwenden dafür einen dauerhaften LaunchAgent. [Hinweise für ältere Installationen](COLLECTOR-SETUP.md#agenten-live)
 - Codex ist voreingestellt. Hermes und lokale Claude-Code-Aktivität lassen sich getrennt zuschalten.
 
 ## Agententopologie
 
-Wähle unter **Agenten live** die Ansicht **Topologie**. Sie zeigt Geräte, Sitzungen und Unteragenten. Gestrichelte Linien führen zum letzten gemeldeten Werkzeug und bei Hermes zur zuletzt erfassten API.
+Wähle unter **Live** die Ansicht **Topologie**. Sie zeigt Geräte, Sitzungen und Unteragenten. Gestrichelte Linien führen zum letzten gemeldeten Werkzeug und bei Hermes zur zuletzt erfassten API.

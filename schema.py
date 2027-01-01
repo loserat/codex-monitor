@@ -219,12 +219,19 @@ class AgentReport(Record):
 ActivityLabel = Annotated[str, Field(pattern=r'^[A-Za-z0-9._+:/@-]{1,160}$')]
 
 
+class ActivityAction(Record):
+    id: AgentID
+    ts: Stamp
+    tool: Annotated[str, Field(pattern=r'^[A-Za-z0-9._+-]{1,160}$')]
+
+
 class Activity(Record):
     source: Literal['codex', 'claude', 'hermes']
     session: AgentID
     parent: AgentID | None = None
     sub: bool
     state: Literal['running', 'waiting', 'finished', 'aborted', 'recent']
+    actions: list[ActivityAction] = Field(default_factory=list, max_length=24)
     ts: Stamp
     started: Stamp | None = None
     model: ActivityLabel | None = None
@@ -248,5 +255,8 @@ class ActivityReport(Record):
                 raise ValueError('Missing project reference')
             if row.started is not None and row.started > row.ts or row.ts > self.observed // 1000 + 5:
                 raise ValueError('Invalid observation time')
+            if len({a.id for a in row.actions}) != len(row.actions) or any(
+                    a.ts > self.observed // 1000 + 5 for a in row.actions):
+                raise ValueError('Invalid activity trail')
             seen.add(key)
         return self

@@ -255,7 +255,7 @@ def record_activity(req: Request, body: schema.ActivityReport):
 
 
 @app.get('/api/activity', dependencies=private)
-def current_activity():
+def current_activity(actions: bool = False):
     with db() as conn:
         allowed = {r['id'] for r in conn.execute('select id from devices where not revoked')}
         overrides = read(conn, 'settings')['projects']
@@ -271,7 +271,9 @@ def current_activity():
         for item in report.rows:
             if stamp - item.ts > 1800:
                 continue
-            row = item.model_dump()
+            row = item.model_dump(exclude={'actions'})
+            if actions:
+                row['actions'] = [a.model_dump() for a in item.actions if stamp - a.ts <= 1800]
             if item.path_id:
                 key = digest(device + ':' + item.path_id)
                 if overrides.get(key, overrides.get(item.path_id, {})).get('hidden'):

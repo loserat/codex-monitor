@@ -38,20 +38,20 @@ Du arbeitest heute nur bis mittags und willst am Wochenende pausieren? Markiere 
 | **Planung** | Wochentage, einzelne Ausnahmen, Pausen, Reserve und eine Simulation für zusätzlichen Verbrauch. |
 | **Verbrauch** | Stundenverlauf, Projekte, Chats, Subagenten und Modellhistorie über den gesamten erfassten Zeitraum. |
 | **Kosten** | Geschätzter API-Gegenwert der erfassten Tokens mit anpassbaren Preisen und Wechselkursen. Eine tatsächliche Rechnung lässt sich separat eintragen. |
-| **Agenten live** | Das Pulssymbol im Seitenkopf öffnet die Zeitachse und die Topologie der letzten 30 Minuten. Codex ist voreingestellt. Hermes und Claude Code sind [optional](COLLECTOR-SETUP.md#agenten-live). |
+| **Live** | Die Seite direkt unter der Übersicht zeigt aktive Agenten, Zeitachse, Topologie und ein Protokoll der letzten 30 Minuten. Codex ist voreingestellt. Hermes und Claude Code sind [optional](COLLECTOR-SETUP.md#agenten-live). |
 | **Hermes und MCP** | Optionale Auswertung von Profilen, API-Anbietern, Modellen und Werkzeugaufrufen. Deaktivierte Werkzeuge lassen sich ausblenden. |
 | **Darstellung** | Sechs Vorlagen und eigene Themes mit Live-Vorschau, Hell- und Dunkelmodus. Die Auswahl bleibt im Browser. |
 
 **Ein Konto, mehrere Rechner.** Auf jedem Computer liest ein kleiner Python-Collector die lokalen Protokolle. Ein zentraler Server führt die Messungen zusammen. Der Gerätefilter grenzt Projekte und Verbrauch ein. Das Wochenlimit gilt weiterhin einmal pro Konto.
 
 <details>
-<summary>Agenten live mit Beispieldaten ansehen</summary>
+<summary>Live-Seite mit Beispieldaten ansehen</summary>
 
-Haupt- und Unteragenten auf einer gemeinsamen Zeitachse. Ein Klick zeigt das letzte Signal, Modell und Werkzeug, soweit gemeldet.
+Öffne **Live** auf dem Handy über das zweite Symbol der unteren Leiste. Wähle auf der Zeitachse einen Agenten oder ein Ereignis im Protokoll aus, um dessen Sitzung zu verfolgen. Auf schmalen Bildschirmen steht das Protokoll unter der Grafik. Mit **Protokoll** holst du die Liste nach oben.
 
-<img src="docs/agents-de.png" width="720" alt="Agenten live mit Beispieldaten ansehen">
+<img src="docs/agents-de.png" width="960" alt="Live-Seite mit Zeitachse und Protokoll, Beispieldaten">
 
-Wähle unter **Agenten live** die Ansicht **Topologie**. Sie zeigt Geräte, Sitzungen und Unteragenten. Gestrichelte Linien führen zum letzten gemeldeten Werkzeug und bei Hermes zur zuletzt erfassten API.
+Wähle unter **Live** die Ansicht **Topologie**. Sie zeigt Geräte, Sitzungen und Unteragenten. Gestrichelte Linien führen zum letzten gemeldeten Werkzeug und bei Hermes zur zuletzt erfassten API.
 
 <img src="docs/topology-de.png" width="960" alt="Topologie mit Beispieldaten">
 </details>

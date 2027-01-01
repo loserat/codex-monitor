@@ -71,9 +71,11 @@ The authenticated local endpoint `/api/data` returns these datasets under `codex
 
 ## Live agents
 
-The server keeps only the latest snapshot per device in memory. After a restart, the next upload repopulates the view. The session tree covers events from the past 30 minutes. A session stops counting as running after 20 seconds without a collector report or 120 seconds without a session event. Local events alone cannot confirm that a process has ended.
+The server keeps only the latest snapshot per device in memory. After a restart, the next upload repopulates the view. The **Live** page covers the past 30 minutes. A session stops counting as running after 20 seconds without a collector report or 120 seconds without a session event. Local events alone cannot confirm that a process has ended.
 
-Codex is enabled by default. `--agents` or `agents.enabled` adds Codex tool names and Hermes. Grok appears only when Hermes reports it through xAI. `--claude` or `claude.enabled` reads only local Claude Code project logs in `~/.claude/projects` or `$CLAUDE_CONFIG_DIR/projects`. Live snapshots exclude chat content. Their token counts never affect billing or quotas. See [collector setup](COLLECTOR-SETUP.en.md#live-agents).
+`GET /api/activity` returns the current session snapshot. Use `GET /api/activity?actions=true` to include up to 24 of the most recent tool events per session from the past 30 minutes. Only calls with an ID and timestamp qualify as individual tool events. The log also shows session starts and latest status updates when available. Each event contains a pseudonymous ID, tool name and timestamp. Arguments, outputs and chat text are excluded. Hermes uses the timestamp of the tool message. This limited history cannot provide a complete audit trail.
+
+Codex is enabled by default. `--agents` or `agents.enabled` adds Codex tool events and Hermes. Grok appears only when Hermes reports it through xAI. `--claude` or `claude.enabled` reads only local Claude Code project logs in `~/.claude/projects` or `$CLAUDE_CONFIG_DIR/projects`. Live snapshots exclude chat content. Their token counts never affect billing or quotas. See [collector setup](COLLECTOR-SETUP.en.md#live-agents).
 
 ## Hermes and MCP
 

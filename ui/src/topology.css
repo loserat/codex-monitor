@@ -1,7 +1,3 @@
-dialog:has(.agent-feed[data-topology='true']) {
-  width: min(1020px, 96vw);
-  max-height: 94dvh;
-}
 .agent-feed-head .agent-views button {
   gap: 6px;
 }
@@ -223,9 +219,6 @@ dialog:has(.agent-feed[data-topology='true']) {
   }
 }
 @media (max-width: 740px) {
-  dialog:has(.agent-feed[data-topology='true']) {
-    width: 100%;
-  }
   .agent-feed-head {
     flex-wrap: wrap;
     margin-bottom: 10px;

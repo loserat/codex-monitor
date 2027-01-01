@@ -49,6 +49,8 @@ python3 -m venv .venv
 | Sign-in and operations | `passkey_browser.py`, `network_browser.py`, `settings_browser.py` |
 | Appearance | `language_browser.py`, `themes_browser.py`, `custom_browser.py`, `motion_browser.py` |
 
+Check all 13 pages in the current interface. On **Live** (`#live`), verify the second position in the mobile bar, the active agent count, log filtering in both views, and pause and resume.
+
 For tests that support it, set `SHOTS` to a private local output directory. Browser tests simulate viewport sizes. Acceptance testing on physical hardware remains a separate step.
 
 ## Optional archive comparison
@@ -63,5 +65,5 @@ On macOS ARM64, 69 Python tests, both Node.js checks, the frontend build and the
 
 - The 81 Python tests cover archive paths, the installation lock, existing volumes, unrelated projects, invalid fingerprints and protection of manual pairings.
 - On macOS, the test installed a fresh archive with restrictive permissions in a separate Compose project. It checked HTTPS, local pairing, restoration of the update dump, installation of a second version and a repeat run of that version. The configuration, CA and device credentials remained intact.
-- A separate isolated test covered pairing with a one-time code, rejection of a mismatched fingerprint and updating the collector. Browser tests covered installation commands, device management and all 12 pages at six viewport sizes.
+- A separate isolated test covered pairing with a one-time code, rejection of a mismatched fingerprint and updating the collector. Browser tests covered installation commands, device management and the 12 pages available at the time at six viewport sizes.
 - The installation test simulated automatic registration of background services. The native Windows and Linux installation procedures have yet to be run on those operating systems.

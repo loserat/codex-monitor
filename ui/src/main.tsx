@@ -1,10 +1,11 @@
-import { useActivity, ActivityButton, AgentTree } from './Activity'
+import { useActivity, LivePage } from './Activity'
 import { LanguageSwitch } from './LanguageSwitch'
 import { modelName, tr, locale, alertMessage } from './i18n'
 import { PasskeyLogin } from './Passkeys'
 import { useState, useEffect, useRef, useMemo, type ReactNode, type FormEvent } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
+  Activity,
   LayoutDashboard,
   FolderClosed,
   MessagesSquare,
@@ -63,6 +64,7 @@ import './interactive.css'
 import './choices.css'
 import './themes.css'
 import './theme-editor.css'
+import './live.css'
 import { ThemeEditor } from './ThemeEditor'
 
 const pages = [
@@ -78,6 +80,7 @@ const pages = [
   tr('Modelle'),
   'Hermes',
   tr('MCP-Nutzung'),
+  'Live',
 ]
 const icons = [
   LayoutDashboard,
@@ -92,6 +95,7 @@ const icons = [
   Cpu,
   Bot,
   Unplug,
+  Activity,
 ]
 const routes = [
   'uebersicht',
@@ -106,15 +110,17 @@ const routes = [
   'modelle',
   'agenten',
   'agenten/mcp',
+  'live',
 ]
 const pageFromURL = () => {
   const path = location.hash.slice(1)
   return Math.max(0, routes.indexOf(routes.includes(path) ? path : path.split('/')[0]))
 }
-const primary = [0, 5, 10, 11]
+const LIVE = 12
+const primary = [0, LIVE, 5, 10, 11]
 const secondary = [1, 2, 3, 9, 4, 6, 7, 8]
 const groups = [
-  { name: tr('Überblick'), items: [0, 5, 1, 2] },
+  { name: tr('Überblick'), items: [0, LIVE, 5, 1, 2] },
   { name: tr('Analyse'), items: [3, 9, 4] },
   { name: tr('Integrationen'), items: [10, 11] },
   { name: 'System', items: [6, 7, 8] },
@@ -407,7 +413,7 @@ function App() {
   const open = (mode: string, id = '') => setPanels((v) => [...v, [mode, id]])
   const close = () => setPanels((v) => v.slice(0, -1))
   const [source, selectSource] = useState('')
-  const feed = useActivity(!!account, mode === 'activity', source)
+  const feed = useActivity(!!account, page === LIVE, source)
   const device = account?.devices.find((d) => d.id === source)
   const data = useMemo(() => account && scopedUsage(account, device), [account, device])
   const [preferredDetail, setPreferredDetail] = useState<string>()
@@ -558,6 +564,11 @@ function App() {
         <Icon />
         <span className="nav-full">{n === 5 ? tr('Limits & Resets') : pages[n]}</span>
         <span className="nav-small">{shortNames[n] ?? pages[n]}</span>
+        {n === LIVE && feed.count > 0 && (
+          <b className="live-count" title={feed.count + ' ' + tr('aktiv')}>
+            {feed.count}
+          </b>
+        )}
         {n === 6 && !!unreadNews && (
           <span className="badge" title={tr('Ungelesene Fokusmeldungen der letzten sieben Tage')}>
             {unreadNews}
@@ -640,14 +651,15 @@ function App() {
               <h1>{pages[page]}</h1>
             </div>
             <div className="tools">
-              <small
-                className="updated"
-                role="status"
-                title={tr('Letzter Abruf der Dashboard-Daten in Berliner Zeit')}
-              >
-                {busy ? tr('Aktualisiere …') : tr('Abruf ') + preciseTime(updated)}
-              </small>
-              <ActivityButton feed={feed} open={() => open('activity')} />
+              {page !== LIVE && (
+                <small
+                  className="updated"
+                  role="status"
+                  title={tr('Letzter Abruf der Dashboard-Daten in Berliner Zeit')}
+                >
+                  {busy ? tr('Aktualisiere …') : tr('Abruf ') + preciseTime(updated)}
+                </small>
+              )}
               <button
                 className="sync-state"
                 aria-label={tr('Gerätefilter · ') + sourceName}
@@ -813,6 +825,7 @@ function App() {
                 devices={data.devices}
               />
             )}
+            {page === LIVE && <LivePage key={source} feed={feed} data={data} />}
             {page === 8 && <Preferences data={data} run={run} save={save} appearance={appearance} />}
           </div>
         </div>
@@ -828,7 +841,6 @@ function App() {
                 project: tr('Projektdetails'),
                 more: tr('Navigation'),
                 themes: 'Themes',
-                activity: tr('Agenten live'),
                 sources: tr('Gerätefilter'),
                 assign: tr('Projekte zuordnen'),
                 alerts: tr('Benachrichtigungen'),
@@ -840,7 +852,6 @@ function App() {
           back={panels.length > 1}
         >
           {error && <p role="alert">{error}</p>}
-          {mode === 'activity' && <AgentTree key={source} feed={feed} data={data} />}
           {mode === 'themes' && <ThemeGallery appearance={appearance} close={close} />}
           {mode === 'sources' && (
             <SourceChooser

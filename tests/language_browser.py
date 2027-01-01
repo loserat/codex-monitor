@@ -45,7 +45,7 @@ with sync_playwright() as pw:
     picker.wait_for()
     expect(root).to_have_attribute('lang', 'en')
     for title in ('Overview', 'Limits and resets', 'Projects', 'Chats', 'Models', 'Usage',
-                  'Costs', 'Hermes', 'MCP usage', 'News', 'Devices', 'Settings'):
+                  'Costs', 'Hermes', 'MCP usage', 'News', 'Devices', 'Live', 'Settings'):
         page.locator('.rail nav').get_by_role('button', name=title, exact=True).click()
         page.wait_for_timeout(200)
         layout()
@@ -59,4 +59,4 @@ with sync_playwright() as pw:
     expect(picker).to_contain_text('Sprache')
     assert not errors, errors
     browser.close()
-    print('OK · Sprache bei Anmeldung, 12 Seiten, mobile Einstellungen, Neuladen und Rückwechsel')
+    print('OK · Sprache bei Anmeldung, 13 Seiten, mobile Einstellungen, Neuladen und Rückwechsel')

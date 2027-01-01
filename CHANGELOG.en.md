@@ -48,7 +48,7 @@ The gear opens settings for network access, sign-in, appearance, notifications a
 
 ## December 31, 2026 · Direct navigation and compact weekly plan
 
-A fixed sidebar provides access to all 12 sections. On small screens, four destinations are directly accessible at the bottom. The overview includes totals for models, Hermes and MCP. The browser remembers the selected breakdown. Seven day buttons provide direct access to breaks. The MCP search and active filters can be reset together.
+The first fixed sidebar provided access to all 12 sections available at the time. Four destinations were directly accessible at the bottom on small screens. The overview includes totals for models, Hermes and MCP. The browser remembers the selected breakdown. Seven day buttons provide direct access to breaks. The MCP search and active filters can be reset together.
 
 ## December 31, 2026 · API cost comparison
 
@@ -107,10 +107,11 @@ Open hours with readings by clicking or using the keyboard. “Full day” retur
 
 ## Live agents
 
-- The heartbeat icon opens a device-filtered session tree for the past 30 minutes. The server keeps only the latest snapshot per device in memory.
+- **Live** (`#live`) replaces the header dialog. The 13th page sits just below Overview and is the second of six items in the mobile bar, including “More”. A badge counts active agents on the selected devices. The server keeps only the latest snapshot per device in memory.
+- A filterable event log shows up to 24 tool events per session from the past 30 minutes beside the timeline or topology view. On narrow screens the log appears below the chart. Pausing freezes only the display.
 - `watch` checks activity every 5 seconds. New macOS installations and quick-start upgrades use a persistent LaunchAgent. See [instructions for older installations](COLLECTOR-SETUP.en.md#live-agents).
 - Codex is enabled by default. Hermes and local Claude Code activity can be enabled independently.
 
 ## Agent topology
 
-In **Live agents**, select **Topology** to see devices, sessions and subagents. Dashed lines lead to the last reported tool and, for Hermes, the most recently recorded API.
+In **Live**, select **Topology** to see devices, sessions and subagents. Dashed lines lead to the last reported tool and, for Hermes, the most recently recorded API.

@@ -5,6 +5,7 @@ from pathlib import Path
 import sqlite3
 import tempfile
 import time
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -188,6 +189,101 @@ class ActivityTest(unittest.TestCase):
         self.assertEqual(len({r['session'] for r in rows}), 64)
         self.assertEqual(rows[0]['ts'], self.now)
         self.assertEqual(rows[-1]['ts'], self.now - 63)
+
+    def test_action_ids_bounds_order_and_expiry(self):
+        calls = [event(self.now - 40 + i, 'response_item', type='function_call', name='exec_command',
+                       call_id=f'private-call-{i}', arguments='private-args') for i in range(28)]
+        self.file.write_text(self.meta + ''.join(reversed(calls)) + calls[-1]
+                             + event(self.now - 10, 'response_item', type='function_call_output',
+                                     call_id='private-extra', output='private-result')
+                             + event(self.now - 9, 'response_item', type='function_call', name='exec')
+                             + event(self.now - 8, 'response_item', type='function_call', name='private-tool',
+                                     call_id='private-invalid'))
+        actions = self.read()[0]['actions']
+        self.assertEqual([a['ts'] for a in actions], [self.now - 40 + i for i in range(4, 28)])
+        self.assertEqual(len({a['id'] for a in actions}), 24)
+        for action in actions:
+            self.assertEqual(set(action), {'id', 'ts', 'tool'})
+            self.assertRegex(action['id'], r'^[0-9a-f]{24}$')
+            self.assertEqual(action['tool'], 'exec_command')
+        self.assertNotIn('private-', json.dumps([self.cache, actions]))
+        self.assertEqual(actions, c.activity_snapshot(self.root, None, None, self.now, {})[0]['actions'])
+        actions[0]['tool'] = 'edited'
+        self.assertEqual(self.read()[0]['actions'][0]['tool'], 'exec_command')
+        self.assertNotIn('actions', self.read(self.now + 1791)[0])
+
+    def test_trail_survives_tail_shift_only_for_matching_project(self):
+        first = event(self.now - 30, 'response_item', type='custom_tool_call', name='exec', call_id='a')
+        second = event(self.now - 20, 'response_item', type='function_call', name='lookup',
+                       namespace='mcp__test', call_id='b')
+        self.file.write_text(self.meta + first)
+        action = self.read()[0]['actions'][0]
+        padding = 'x' * (2 * c._ACTIVITY_TAIL) + '\n'
+        with self.file.open('a') as f:
+            f.write(padding + second)
+        row = self.read()[0]
+        self.assertEqual(row['actions'][0], action)
+        self.assertEqual([a['tool'] for a in row['actions']], ['exec', 'mcp__test__lookup'])
+        self.file.write_text(self.meta.replace('/private-dir', '/other') + padding * 2 + second)
+        self.assertEqual([a['tool'] for a in self.read()[0]['actions']], ['mcp__test__lookup'])
+
+    def test_action_origin_is_not_the_latest_turn(self):
+        meta = event(self.now - 60, 'session_meta', 0, id='child', parent_thread_id='parent',
+                     cwd='/private-dir', subagent_history_start_ordinal=10)
+        calls = ''.join(event(self.now - 40 + n, 'response_item', n, type='function_call',
+                              name='exec', call_id=str(n)) for n in (3, 12, 21))
+        self.file.write_text(meta + calls)
+        db = self.db(self.root / 'thread_history_1.sqlite')
+        db.execute('CREATE TABLE thread_turns(thread_id,turn_id,status,started_at,completed_at,rollout_ordinal)')
+        db.execute("INSERT INTO thread_turns VALUES ('child','b','inProgress',?,NULL,20)", (self.now - 20,))
+        db.commit()
+        self.assertEqual([a['ts'] for a in self.read()[0]['actions']], [self.now - 28, self.now - 19])
+
+    def test_claude_and_hermes_trails(self):
+        path = self.claude / 'projects/test/session.jsonl'
+        path.parent.mkdir(parents=True)
+        block = dict(type='tool_use', id='private-call', name='Bash', input={'command': 'private-text'})
+        path.write_text(line(dict(sessionId='s', timestamp=self.now - 1, type='assistant', message=dict(
+            content=[block, block, dict(type='tool_use', name='Write')]))))
+        db = self.db(self.hermes / 'state.db')
+        db.execute('CREATE TABLE sessions(id, started_at, last_activity_at)')
+        db.execute("INSERT INTO sessions VALUES ('s',?,?)", (self.now - 80, self.now))
+        db.execute('CREATE TABLE messages(session_id,role,tool_name,timestamp,tool_call_uid,tool_call_id)')
+        db.executemany("INSERT INTO messages VALUES ('s','tool','mcp__demo__list',?,?,?)",
+                       [(self.now - 30, 'private-uid', 'private-id'), (self.now - 20, 'private-uid', 'private-id'),
+                        (self.now - 15, None, 'private-id'), (self.now - 10, None, 'private-other'),
+                        (self.now, None, None)])
+        db.commit()
+        by_source = {r['source']: r['actions'] for r in self.read()}
+        self.assertEqual([a['tool'] for a in by_source['claude']], ['Bash'])
+        self.assertEqual([a['ts'] for a in by_source['hermes']], [self.now - 30, self.now - 10])
+        self.assertNotIn('private-', json.dumps([by_source, self.cache]))
+        self.assertEqual(c.activity_snapshot(self.root, None, None, self.now, self.cache), [])
+        self.assertEqual(self.cache['activity'], {})
+
+    @patch.object(c, 'post')
+    def test_post_opt_in_and_old_server_retry(self, post):
+        self.file.write_text(self.meta + event(self.now - 10, 'response_item', type='function_call',
+                                              name='apply_patch', call_id='private-call'))
+        args = SimpleNamespace(agents=True, claude=False)
+        post.side_effect = [OSError('HTTP 422'), {'ok': True}, {'ok': True}]
+        with patch.dict(os.environ, {'HERMES_HOME': str(self.hermes)}):
+            c.send_activity({}, self.root, self.root, args, self.cache)
+            c.send_activity({}, self.root, self.root, args, self.cache)
+        self.assertEqual(post.call_count, 3)
+        first, retry, cached = [call.args[2]['rows'][0] for call in post.call_args_list]
+        self.assertEqual(first['actions'][0]['tool'], 'apply_patch')
+        self.assertEqual(retry, {k: v for k, v in first.items() if k != 'actions'})
+        self.assertEqual(retry, cached)
+        args.agents = False
+        self.cache.pop('activity_legacy_until')
+        post.side_effect = None
+        post.return_value = {'ok': True}
+        c.send_activity({}, self.root, self.root, args, self.cache)
+        private = post.call_args.args[2]['rows'][0]
+        self.assertNotIn('actions', private)
+        self.assertIsNone(private['tool'])
+        self.assertNotIn('apply_patch', json.dumps(self.cache))
 
 
 if __name__ == '__main__':

@@ -110,7 +110,12 @@ stamp = int(time.time())
 item = dict(source='codex', session='b'*24, sub=False, path_id='d'*64,
             state='running', started=stamp-100, ts=stamp, model='demo', tool='read')
 child = dict(item, session='c'*24, parent=item['session'], sub=True)
-live = dict(observed=stamp*1000, rows=[item, child])
+action = dict(id='e'*24, ts=stamp-10, tool='read_file')
+old_action = dict(action, id='f'*24, ts=stamp-2000)
+live = dict(observed=stamp*1000, rows=[dict(item, actions=[action, old_action]), child])
+for actions in ([dict(action, arguments='never')], [action, action], [dict(action, ts=stamp+60)],
+                [dict(action, tool='/private/path')], [action]*25):
+    call('activity', dict(live, rows=[dict(item, actions=actions)]), token, 422)
 call('activity', live, expected=401)
 call('activity', live, devices[0]['token'], 401)
 call('activity', live, token, 403, csrf=False)
@@ -124,10 +129,12 @@ call('activity', dict(live, rows=[], observed=stamp*1000-1), token)
 reports = call('activity')['reports']
 assert len(reports)==1 and reports[0]['device_id']==device_b
 nodes = reports[0]['rows']
+assert 'actions' not in nodes[0]
+assert call('activity?actions=true')['reports'][0]['rows'][0]['actions'] == [action]
 path_key = server.digest(device_b + ':' + 'd'*64)
 assert nodes[1]['parent']==nodes[0]['session'] and nodes[0]['path_id']==path_key
 call('settings', {'projects':{path_key:dict(name='Hidden',group='',hidden=True)}})
-assert not call('activity')['reports'][0]['rows']
+assert not call('activity?actions=true')['reports'][0]['rows']
 call('settings', {'projects':{}})
 call('activity', dict(live, rows=[], observed=stamp*1000+1), token)
 assert not call('activity')['reports'][0]['rows']

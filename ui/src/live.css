@@ -1,0 +1,223 @@
+[data-page='live'] {
+  position: relative;
+}
+.live-count {
+  margin-left: auto;
+  font-size: 11px;
+  line-height: 18px;
+  min-width: 18px;
+  text-align: center;
+  border-radius: 6px;
+  background: var(--signal);
+  color: var(--surface);
+}
+@media (max-width: 1199px) {
+  .live-count {
+    position: absolute;
+    top: 2px;
+    left: calc(50% + 6px);
+    line-height: 15px;
+    min-width: 15px;
+    font-size: 10px;
+  }
+}
+.live-page {
+  min-width: 0;
+}
+.live-time,
+.event-log .log-head,
+.live-page .agent-tabs button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.live-time small {
+  max-width: none;
+  white-space: nowrap;
+}
+.live-page .live-pause,
+.live-page .log-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 8px;
+  min-height: 34px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--ink);
+  font-size: 12px;
+}
+.live-page .log-clear,
+.live-page[data-paused='true'] .live-pause,
+.live-page .live-pause:hover {
+  background: var(--tint);
+  color: var(--signal);
+}
+.live-page[data-paused='true'] :is(.agent-track b, .topo-meta i) {
+  animation-play-state: paused !important;
+}
+.live-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(300px, 24vw, 390px);
+  gap: 20px;
+  align-items: start;
+}
+.live-chart {
+  min-width: 0;
+}
+.live-chart:only-child {
+  grid-column: 1/-1;
+}
+.live-chart .agent-tree {
+  max-height: max(360px, calc(100dvh - 248px));
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.live-page .event-log {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  max-height: max(390px, calc(100dvh - 182px));
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  padding: 0;
+  overflow: hidden;
+  background: var(--surface);
+}
+.event-log .log-head {
+  justify-content: space-between;
+  padding: 9px 15px;
+  min-height: 51px;
+  border-bottom: 1px solid var(--line);
+}
+.live-page .event-log h2 {
+  margin: 0;
+  font-size: 15px;
+  letter-spacing: -0.02em;
+}
+.event-list {
+  overflow: auto;
+  scrollbar-width: thin;
+  overflow-anchor: none;
+}
+.event-log small,
+.event-log footer,
+.event-log time {
+  font-size: 12px;
+  color: var(--muted);
+}
+.live-page .log-entry {
+  display: grid;
+  width: 100%;
+  grid-template-columns: auto 16px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 10px;
+  text-align: left;
+  background: transparent;
+  color: var(--ink);
+  border: 0;
+  border-radius: 0;
+  padding: 10px 15px;
+  font-size: 13px;
+  box-shadow: none;
+}
+.live-page .log-entry + .log-entry {
+  border-top: 1px solid var(--line);
+}
+.live-page .log-entry:hover {
+  background: var(--field);
+}
+.live-page .log-entry:focus-visible {
+  outline-offset: -3px;
+}
+.log-entry svg {
+  align-self: start;
+  margin-top: 1px;
+  color: var(--muted);
+}
+.log-entry[data-type='call'] svg {
+  color: var(--signal);
+}
+.log-entry[data-type='start'] svg {
+  color: var(--blue);
+}
+.log-entry :is(b, small) {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.log-entry b {
+  font-weight: 550;
+}
+.log-entry small {
+  margin-top: 3px;
+}
+.event-log footer {
+  padding: 10px 15px;
+  line-height: 1.45;
+  border-top: 1px solid var(--line);
+}
+@media (max-width: 1050px) {
+  .live-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .live-chart .agent-tree {
+    max-height: 47dvh;
+  }
+  .live-page .event-log {
+    max-height: 65dvh;
+  }
+}
+@media (max-width: 500px) {
+  .live-page .agent-tabs button {
+    padding: 7px;
+    min-height: 34px;
+  }
+  .live-page .agent-feed-head {
+    gap: 6px;
+  }
+  .live-page .live-time {
+    gap: 4px;
+  }
+  .live-page .live-time small {
+    white-space: normal;
+    max-width: 90px;
+    justify-content: flex-end;
+  }
+  .live-page .live-pause {
+    min-width: 35px;
+  }
+  .live-page .log-entry {
+    padding: 11px;
+  }
+  .live-page .log-clear {
+    font-size: 11px;
+  }
+}
+
+@media (min-width: 1051px) {
+  .live-page .agent-tabs .show-log {
+    display: none;
+  }
+}
+@media (max-width: 1050px) {
+  .live-page[data-log='true'] .event-log {
+    grid-row: 1;
+  }
+  .live-page[data-log='true'] .live-chart {
+    grid-row: 2;
+  }
+  .live-page .agent-tabs button {
+    padding-inline: 8px;
+    gap: 4px;
+  }
+}
+@media (max-width: 374px) {
+  .live-page .agent-views button svg {
+    display: none;
+  }
+}

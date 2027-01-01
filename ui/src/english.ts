@@ -1,5 +1,15 @@
 // German is the source language. Only UI copy and known server messages belong here.
 export const english = {
+  'Live-Ansicht anhalten': 'Pause live view',
+  'Live-Ansicht fortsetzen': 'Resume live view',
+  'Pausiert seit': 'Paused at',
+  Protokoll: 'Event log',
+  'Sitzung verfolgen': 'Follow session',
+  'Beginn gemeldet': 'Start reported',
+  'Letzter Stand': 'Last reading',
+  'Die letzten 30 Minuten. Je Sitzung bis zu 24 gemeldete Werkzeugaufrufe.':
+    'Last 30 minutes. Up to 24 reported tool calls per session.',
+  'Zuletzt gemeldetes Werkzeug': 'Last reported tool',
   Agentenansicht: 'Agent view',
   Topologie: 'Topology',
   Zeitachse: 'Timeline',
@@ -19,7 +29,6 @@ export const english = {
   Beendet: 'Finished',
   Abgebrochen: 'Stopped',
   'Stand unklar': 'Unconfirmed',
-  'Agenten live': 'Live agents',
   'Keine Live-Verbindung': 'No live connection',
   Agenten: 'Agents',
   Beginn: 'Started',

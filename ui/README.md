@@ -4,7 +4,7 @@ Deutsch · [English](README.en.md)
 
 ## Bedienung
 
-Auf dem Desktop findest du alle Bereiche links. Auf dem Handy zeigt die untere Leiste „Heute“, „Limits“, „Hermes“, „MCP“ und „Mehr“. Die übrigen Seiten findest du unter „Mehr“.
+Auf dem Desktop findest du alle 13 Seiten links. Auf dem Handy zeigt die untere Leiste „Heute“, „Live“, „Limits“, „Hermes“, „MCP“ und „Mehr“. Die übrigen Seiten findest du unter „Mehr“.
 
 Der Strich auf beiden Ringen zeigt den verbleibenden Zeitanteil zum Messzeitpunkt. Der farbige Bogen zeigt das freie Kontingent. Unter „Limits und Resets“ stehen Verbrauch und verstrichene Zeit nebeneinander. Der Wochenplan berücksichtigt weiterhin die eingestellten Pausen und die Reserve.
 
@@ -45,13 +45,19 @@ Das Stiftsymbol neben dem Namen öffnet ein eigenes Theme zum Bearbeiten, Umbene
 
 ### Agenten live
 
-Das Pulssymbol **Agenten live** im Seitenkopf öffnet den Sitzungsbaum der letzten 30 Minuten für die ausgewählten Geräte. Tippe auf eine Zeile für Zeitangaben und, soweit gemeldet, Werkzeugname, Modell und Tokens. Die Ansicht zeigt keine Chattexte.
+Öffne **Live** direkt unter **Übersicht**, auf dem Handy an zweiter Stelle in der unteren Leiste. Für ein Lesezeichen ergänze die Dashboard-Adresse um `#live`. Die Zahl am Menüpunkt zeigt aktive Agenten der ausgewählten Geräte an.
+
+Wechsle zwischen **Zeitachse** und **Topologie**. Daneben steht das **Protokoll**, auf schmalen Geräten darunter. Tippe dort auf **Protokoll**, um die Liste über die Grafik zu holen. Wähle einen Agenten oder ein Ereignis aus, um das Protokoll auf die zugehörige Sitzung zu begrenzen. **×** hebt die Auswahl auf. **Live-Ansicht anhalten** friert die Anzeige ein, während der Collector weiterarbeitet. Mit **Live-Ansicht fortsetzen** siehst du wieder den aktuellen Stand.
+
+Die Ansicht umfasst die letzten 30 Minuten und zeigt, soweit gemeldet, Zeiten, Modell, Tokens und bis zu 24 Werkzeugmeldungen pro Sitzung. Chattexte, Argumente und Ausgaben bleiben privat. Das [Protokoll](../DATENQUELLEN.md#agenten-live) kann Lücken enthalten.
+
+![Live-Seite mit Zeitachse und Protokoll, Beispieldaten](../docs/agents-de.png)
 
 Der Browser fragt den Status bei geöffneter Ansicht etwa alle 5 Sekunden ab, sonst alle 15 Sekunden. Bleibt die Collector-Meldung 20 Sekunden oder das letzte Sitzungsereignis 120 Sekunden aus, zählt die Sitzung nicht mehr als laufend. Das belegt keinen Abschluss. Für Codex-Werkzeugnamen, Hermes und Claude Code siehe [Collector einrichten](../COLLECTOR-SETUP.md#agenten-live).
 
 #### Agententopologie
 
-Wähle unter **Agenten live** die Ansicht **Topologie**. Sie zeigt Geräte, Sitzungen und Unteragenten. Gestrichelte Linien führen zum letzten gemeldeten Werkzeug und bei Hermes zur zuletzt erfassten API.
+Wähle unter **Live** die Ansicht **Topologie**. Sie zeigt Geräte, Sitzungen und Unteragenten. Gestrichelte Linien führen zum letzten gemeldeten Werkzeug und bei Hermes zur zuletzt erfassten API.
 
 Wähle einen Agenten oder ein Werkzeug aus, um den Pfad und die Messwerte zu sehen. Der Filter **Läuft** behält übergeordnete Sitzungen zur Orientierung bei. Fehlt der Hauptagent im Zeitfenster, erscheint der Unteragent direkt am Gerät. Gleiche Sitzungskennungen auf verschiedenen Geräten bleiben getrennt. Über Plus und Minus änderst du die Größe, über die Prozentanzeige setzt du die Ansicht zurück. Ziehe die freie Fläche oder wische auf dem Handy, um den Ausschnitt zu verschieben. Der Browser merkt sich die zuletzt verwendete Ansicht.
 

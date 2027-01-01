@@ -1,6 +1,11 @@
 import { useEffect, useState } from 'react'
 import {
   Activity,
+  Cable,
+  Terminal,
+  Pause,
+  Play,
+  X,
   Bot,
   ChevronDown,
   ChevronRight,
@@ -16,6 +21,7 @@ import './activity.css'
 import { Topology } from './Topology'
 
 type Signal = {
+  actions?: { id: string; ts: number; tool: string }[]
   source: 'codex' | 'hermes' | 'claude'
   session: string
   parent: string | null
@@ -63,7 +69,10 @@ export function useActivity(enabled: boolean, expanded: boolean, device?: string
       controller = request
       const timeout = window.setTimeout(() => request.abort(), 7500)
       try {
-        const response = await fetch('/api/activity', { signal: request.signal, cache: 'no-store' })
+        const response = await fetch(expanded ? '/api/activity?actions=true' : '/api/activity', {
+          signal: request.signal,
+          cache: 'no-store',
+        })
         if (!response.ok) throw new Error()
         const current: Snapshot = await response.json()
         if (!Array.isArray(current.reports) || !Number.isFinite(current.now)) throw new Error()
@@ -116,25 +125,6 @@ export function useActivity(enabled: boolean, expanded: boolean, device?: string
   }
 }
 type Feed = ReturnType<typeof useActivity>
-export function ActivityButton({ feed, open }: { feed: Feed; open: () => void }) {
-  const label = tr('Agenten live')
-  return (
-    <button
-      type="button"
-      className="activity-button"
-      aria-label={label}
-      aria-haspopup="dialog"
-      title={label + ' · ' + (feed.connected ? feed.count + ' ' + tr('aktiv') : tr('Keine Live-Verbindung'))}
-      data-running={feed.count > 0}
-      onClick={open}
-    >
-      <Activity size={17} />
-      <span>{tr('Agenten')}</span>
-      {feed.connected > 0 && <b>{feed.count}</b>}
-    </button>
-  )
-}
-
 // A session is local to both a device and a provider. Preserve ancestors of
 // active children, even when the parent has stopped. Bound malformed cycles.
 function branches(rows: Entry[], onlyActive: boolean) {
@@ -178,16 +168,19 @@ function Timeline({ row, at }: { row: Entry; at: number }) {
   )
 }
 
-function visibleTool(row: Entry, data: Data) {
-  if (!row.tool?.startsWith('mcp__') || localStorage.getItem('hideDisabledTools') === 'no') return row.tool
-  const report = data.agents?.find((r) => r.device_id === row.device)
-  const tools =
-    row.source === 'hermes'
-      ? report?.hermes.flatMap((h) => h.tools)
-      : row.source === 'codex'
-        ? report?.codex
-        : undefined
-  return tools?.some((t) => t.disabled && 'mcp__' + t.server + '__' + t.tool === row.tool) ? null : row.tool
+function toolFilter(data: Data) {
+  const hidden = new Set<string>()
+  if (localStorage.getItem('hideDisabledTools') !== 'no') {
+    for (const device of data.agents ?? []) {
+      for (const call of device.codex ?? [])
+        if (call.disabled) hidden.add(device.device_id + '/codex/mcp__' + call.server + '__' + call.tool)
+      for (const profile of device.hermes ?? [])
+        for (const call of profile.tools)
+          if (call.disabled) hidden.add(device.device_id + '/hermes/mcp__' + call.server + '__' + call.tool)
+    }
+  }
+  return (row: Entry, tool = row.tool) =>
+    tool && hidden.has(row.device + '/' + row.source + '/' + tool) ? null : tool
 }
 
 function apiFor(row: Entry, data: Data) {
@@ -269,21 +262,137 @@ function Details({ row, data, at }: { row: Entry; data: Data; at: number }) {
     </dl>
   )
 }
-export function AgentTree({ feed, data }: { feed: Feed; data: Data }) {
+function EventLog({
+  rows,
+  current,
+  at,
+  toggle,
+  visibleTool,
+  projects,
+  devices,
+}: {
+  rows: Entry[]
+  current?: Entry
+  at: number
+  toggle: (id: string) => void
+  visibleTool: ReturnType<typeof toolFilter>
+  projects: Map<string, string>
+  devices: Map<string, string>
+}) {
+  const events = rows
+    .flatMap((row) => {
+      const calls = (row.actions ?? []).filter((a) => at - a.ts <= 1800 && visibleTool(row, a.tool))
+      const result = calls.map((a) => ({
+        row,
+        id: a.id,
+        ts: a.ts,
+        label: a.tool,
+        meta: '',
+        Icon: a.tool.startsWith('mcp__') ? Cable : Terminal,
+      }))
+      if (!calls.some((a) => a.ts === row.ts) || !active(row)) {
+        const last = !row.actions?.length && visibleTool(row)
+        result.push({
+          row,
+          id: 'state',
+          ts: row.ts,
+          label: states[row.status],
+          meta: last ? tr('Zuletzt gemeldetes Werkzeug') + ' · ' + last : tr('Letzter Stand'),
+          Icon: Activity,
+        })
+      }
+      if (row.started != null && at - row.started <= 1800 && row.started !== row.ts)
+        result.push({ row, id: 'start', ts: row.started, label: tr('Beginn gemeldet'), meta: '', Icon: Bot })
+      return result.reverse()
+    })
+    .sort((a, b) => b.ts - a.ts)
+  const help = tr('Die letzten 30 Minuten. Je Sitzung bis zu 24 gemeldete Werkzeugaufrufe.')
+  const name = (row: Entry) =>
+    (row.sub ? tr('Subagent') : providers[row.source]) + ' · ' + row.session.slice(0, 6)
+  return (
+    <section className="event-log" aria-label={tr('Protokoll')}>
+      <div className="log-head">
+        <h2>{tr('Protokoll')}</h2>
+        {current ? (
+          <button
+            className="log-clear"
+            title={tr('Auswahl aufheben')}
+            aria-label={tr('Auswahl aufheben')}
+            onClick={() => toggle(current.id)}
+          >
+            {name(current)} <X size={14} />
+          </button>
+        ) : (
+          <small title={help}>30 min</small>
+        )}
+      </div>
+      <div key={current?.id ?? 'all'} className="event-list">
+        {events.map(({ row, id, ts, label, meta, Icon }) => {
+          const project = row.path_id && projects.get(row.path_id)
+          const context = project && project !== 'Ohne Projekt' ? project : devices.get(row.device)
+          const info = [name(row), context].filter(Boolean).join(' · ')
+          const text = label.replace(/^mcp__/, '').replaceAll('__', ' / ')
+          return (
+            <button
+              type="button"
+              className="log-entry"
+              data-type={id === 'state' ? 'status' : id === 'start' ? 'start' : 'call'}
+              key={row.id + '/' + id}
+              title={[text, meta, info, current ? tr('Auswahl aufheben') : tr('Sitzung verfolgen')]
+                .filter(Boolean)
+                .join(' · ')}
+              onClick={() => toggle(row.id)}
+            >
+              <time>{preciseTime(ts)}</time>
+              <Icon size={15} />
+              <span>
+                <b>{text}</b>
+                <small>{info}</small>
+              </span>
+            </button>
+          )
+        })}
+      </div>
+      <footer>{help}</footer>
+    </section>
+  )
+}
+
+export function LivePage({ feed: latest, data }: { feed: Feed; data: Data }) {
+  const [snapshot, freeze] = useState<Feed | null>(null)
+  // Stop showing paused data if a device or a project disappears from the authorised feed.
+  const allowed = new Set(latest.rows.map((r) => r.id))
+  const paused = snapshot && !latest.failed && snapshot.rows.every((r) => allowed.has(r.id)) ? snapshot : null
+  useEffect(() => {
+    if (snapshot && !paused) freeze(null)
+  }, [snapshot, paused])
+  const feed = paused ?? latest
+  const visibleTool = toolFilter(data)
   const [selected, select] = useState('')
   const [onlyActive, filter] = useState(false)
   const [graph, setGraph] = useState(() => localStorage.getItem('agentView') === 'topology')
+  const [logFirst, showLog] = useState(false)
+  useEffect(() => {
+    const desktop = matchMedia('(min-width: 1051px)')
+    const reset = () => {
+      if (desktop.matches) showLog(false)
+    }
+    desktop.addEventListener('change', reset)
+    return () => desktop.removeEventListener('change', reset)
+  }, [])
   function view(topology: boolean) {
+    showLog(false)
     setGraph(topology)
     localStorage.setItem('agentView', topology ? 'topology' : 'timeline')
   }
   const groups = branches(feed.rows, onlyActive)
+  const focusLog = logFirst && groups.length > 0
   const current = groups.flatMap((g) => g.lines).find((line) => line.row.id === selected)?.row
   const toggle = (id: string) => select(selected === id ? '' : id)
   const projects = new Map(data.projects.map((p) => [p.path_id, p.display]))
   const devices = new Map(data.devices.map((d) => [d.id, d.name]))
   return (
-    <section className="agent-feed" data-topology={graph}>
+    <div className="agent-feed live-page" data-paused={!!paused} data-log={focusLog}>
       <div className="agent-feed-head">
         <div className="agent-tabs">
           <button aria-pressed={!onlyActive} onClick={() => filter(false)}>
@@ -294,129 +403,173 @@ export function AgentTree({ feed, data }: { feed: Feed; data: Data }) {
           </button>
         </div>
         <div className="agent-tabs agent-views" role="group" aria-label={tr('Agentenansicht')}>
-          <button aria-pressed={!graph} onClick={() => view(false)}>
+          <button aria-pressed={!graph && !focusLog} onClick={() => view(false)}>
             <ChartGantt size={15} />
             {tr('Zeitachse')}
           </button>
-          <button aria-pressed={graph} onClick={() => view(true)}>
+          <button aria-pressed={graph && !focusLog} onClick={() => view(true)}>
             <Workflow size={15} />
             {tr('Topologie')}
           </button>
+          {!!groups.length && (
+            <button className="show-log" aria-pressed={focusLog} onClick={() => showLog(true)}>
+              <Terminal size={15} />
+              {tr('Protokoll')}
+            </button>
+          )}
         </div>
-        <small data-online={!!feed.connected}>
-          <Radio size={14} />
-          {feed.connected
-            ? preciseTime(feed.at)
-            : feed.loading
-              ? tr('Verbinde …')
-              : tr('Keine Live-Verbindung')}
-        </small>
+        <div className="live-time">
+          <small data-online={!!feed.connected}>
+            {paused ? (
+              <>
+                {tr('Pausiert seit')} {preciseTime(feed.at)}
+              </>
+            ) : (
+              <>
+                <Radio size={14} />
+                {feed.connected
+                  ? preciseTime(feed.at)
+                  : feed.loading
+                    ? tr('Verbinde …')
+                    : tr('Keine Live-Verbindung')}
+              </>
+            )}
+          </small>
+          {(feed.sources > 0 || paused) && (
+            <button
+              className="live-pause"
+              aria-label={paused ? tr('Live-Ansicht fortsetzen') : tr('Live-Ansicht anhalten')}
+              title={paused ? tr('Live-Ansicht fortsetzen') : tr('Live-Ansicht anhalten')}
+              onClick={() => freeze(paused ? null : feed)}
+            >
+              {paused ? <Play size={16} /> : <Pause size={16} />}
+            </button>
+          )}
+        </div>
       </div>
-      {feed.failed ? (
-        <p role="status">{tr('Agentenstatus nicht erreichbar. Neuer Versuch folgt.')}</p>
-      ) : !groups.length ? (
-        <div className="agent-empty-state">
-          <Bot size={28} />
-          <b>
-            {feed.loading
-              ? tr('Verbinde …')
-              : !feed.sources
-                ? tr('Noch kein Agentenstatus')
-                : onlyActive
-                  ? tr('Keine bestätigten laufenden Agenten')
-                  : tr('Keine Aktivität in den letzten 30 Minuten')}
-          </b>
-          {!feed.sources && !feed.loading && (
-            <small>{tr('Aktualisiere den Collector und starte ihn mit watch oder activity.')}</small>
+      <div className="live-columns">
+        <div className="live-chart">
+          {feed.failed ? (
+            <p role="status">{tr('Agentenstatus nicht erreichbar. Neuer Versuch folgt.')}</p>
+          ) : !groups.length ? (
+            <div className="agent-empty-state">
+              <Bot size={28} />
+              <b>
+                {feed.loading
+                  ? tr('Verbinde …')
+                  : !feed.sources
+                    ? tr('Noch kein Agentenstatus')
+                    : onlyActive
+                      ? tr('Keine bestätigten laufenden Agenten')
+                      : tr('Keine Aktivität in den letzten 30 Minuten')}
+              </b>
+              {!feed.sources && !feed.loading && (
+                <small>{tr('Aktualisiere den Collector und starte ihn mit watch oder activity.')}</small>
+              )}
+            </div>
+          ) : graph ? (
+            <Topology
+              lines={groups.flatMap((g) => g.lines)}
+              devices={devices}
+              selected={current?.id}
+              toggle={toggle}
+              describe={(row) => {
+                const project = row.path_id && projects.get(row.path_id)
+                const { provider } = row.source === 'hermes' ? apiFor(row, data) : {}
+                return {
+                  name: providers[row.source],
+                  project: project && project !== 'Ohne Projekt' ? project : null,
+                  status: states[row.status],
+                  tool: visibleTool(row),
+                  provider: provider && provider.provider !== 'unknown' ? provider.provider : null,
+                }
+              }}
+            >
+              {current && (
+                <Details row={{ ...current, tool: visibleTool(current) }} data={data} at={feed.at} />
+              )}
+            </Topology>
+          ) : (
+            <>
+              <div className="agent-axis">
+                <span>
+                  <Timer size={14} />
+                  {tr('Letzte 30 Minuten')}
+                </span>
+                <span>−30</span>
+                <span>−15</span>
+                <span>{tr('Jetzt')}</span>
+              </div>
+              <div className="agent-tree">
+                {groups.map(({ lines }) => (
+                  <div className="agent-run" key={lines[0].row.id}>
+                    {lines.map(({ row: signal, depth }) => {
+                      const row = { ...signal, tool: visibleTool(signal) }
+                      const project = row.path_id && projects.get(row.path_id)
+                      const name =
+                        project && project !== 'Ohne Projekt' ? project : row.model || row.session.slice(0, 8)
+                      const detail = [
+                        devices.get(row.device),
+                        project && project !== 'Ohne Projekt' ? row.model : null,
+                        row.tool?.replace(/^mcp__/, '').replaceAll('__', ' / '),
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')
+                      const expanded = selected === row.id
+                      return (
+                        <div key={row.id} data-state={row.status} className="agent-entry">
+                          <button type="button" aria-expanded={expanded} onClick={() => toggle(row.id)}>
+                            <span
+                              className="agent-ident"
+                              style={{ paddingInlineStart: Math.min(3, depth) * 12 }}
+                            >
+                              {depth > 0 ? <CornerDownRight size={14} /> : <Bot size={16} />}
+                              <span>
+                                <b title={name}>
+                                  {row.sub ? tr('Subagent') : providers[row.source]} · {name}
+                                </b>
+                                <small title={detail}>
+                                  {row.sub ? providers[row.source] + ' · ' : ''}
+                                  {detail}
+                                </small>
+                              </span>
+                            </span>
+                            <span className="agent-status">
+                              <i />
+                              {states[row.status]}
+                            </span>
+                            <Timeline row={row} at={feed.at} />
+                            {expanded ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+                          </button>
+                          {expanded && <Details row={row} data={data} at={feed.at} />}
+                        </div>
+                      )
+                    })}
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+          {!graph && !!feed.sources && (
+            <small className="agent-caption">
+              {tr(
+                'Laufend nur mit aktuellem Status. Punkte zeigen einzelne Signale, Balken den beobachteten Zeitraum.',
+              )}
+            </small>
           )}
         </div>
-      ) : graph ? (
-        <Topology
-          lines={groups.flatMap((g) => g.lines)}
-          devices={devices}
-          selected={current?.id}
-          toggle={toggle}
-          describe={(row) => {
-            const project = row.path_id && projects.get(row.path_id)
-            const { provider } = row.source === 'hermes' ? apiFor(row, data) : {}
-            return {
-              name: providers[row.source],
-              project: project && project !== 'Ohne Projekt' ? project : null,
-              status: states[row.status],
-              tool: visibleTool(row, data),
-              provider: provider && provider.provider !== 'unknown' ? provider.provider : null,
-            }
-          }}
-        >
-          {current && (
-            <Details row={{ ...current, tool: visibleTool(current, data) }} data={data} at={feed.at} />
-          )}
-        </Topology>
-      ) : (
-        <>
-          <div className="agent-axis">
-            <span>
-              <Timer size={14} />
-              {tr('Letzte 30 Minuten')}
-            </span>
-            <span>−30</span>
-            <span>−15</span>
-            <span>{tr('Jetzt')}</span>
-          </div>
-          <div className="agent-tree">
-            {groups.map(({ lines }) => (
-              <div className="agent-run" key={lines[0].row.id}>
-                {lines.map(({ row: signal, depth }) => {
-                  const row = { ...signal, tool: visibleTool(signal, data) }
-                  const project = row.path_id && projects.get(row.path_id)
-                  const name =
-                    project && project !== 'Ohne Projekt' ? project : row.model || row.session.slice(0, 8)
-                  const detail = [
-                    devices.get(row.device),
-                    project && project !== 'Ohne Projekt' ? row.model : null,
-                    row.tool?.replace(/^mcp__/, '').replaceAll('__', ' / '),
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')
-                  const expanded = selected === row.id
-                  return (
-                    <div key={row.id} data-state={row.status} className="agent-entry">
-                      <button type="button" aria-expanded={expanded} onClick={() => toggle(row.id)}>
-                        <span className="agent-ident" style={{ paddingInlineStart: Math.min(3, depth) * 12 }}>
-                          {depth > 0 ? <CornerDownRight size={14} /> : <Bot size={16} />}
-                          <span>
-                            <b title={name}>
-                              {row.sub ? tr('Subagent') : providers[row.source]} · {name}
-                            </b>
-                            <small title={detail}>
-                              {row.sub ? providers[row.source] + ' · ' : ''}
-                              {detail}
-                            </small>
-                          </span>
-                        </span>
-                        <span className="agent-status">
-                          <i />
-                          {states[row.status]}
-                        </span>
-                        <Timeline row={row} at={feed.at} />
-                        {expanded ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
-                      </button>
-                      {expanded && <Details row={row} data={data} at={feed.at} />}
-                    </div>
-                  )
-                })}
-              </div>
-            ))}
-          </div>
-        </>
-      )}
-      {!graph && !!feed.sources && (
-        <small className="agent-caption">
-          {tr(
-            'Laufend nur mit aktuellem Status. Punkte zeigen einzelne Signale, Balken den beobachteten Zeitraum.',
-          )}
-        </small>
-      )}
-    </section>
+        {!!groups.length && (
+          <EventLog
+            rows={current ? [current] : groups.flatMap((g) => g.lines.map((l) => l.row))}
+            current={current}
+            at={feed.at}
+            visibleTool={visibleTool}
+            toggle={toggle}
+            projects={projects}
+            devices={devices}
+          />
+        )}
+      </div>
+    </div>
   )
 }

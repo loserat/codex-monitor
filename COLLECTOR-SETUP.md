@@ -25,12 +25,12 @@ Bei fehlenden Rechten oder ohne systemd kann der erste Import erfolgreich sein, 
 
 ### Agenten live
 
-`watch` prüft die Sitzungsaktivität etwa alle 5 Sekunden. Der Verbrauchsabgleich läuft unabhängig davon alle 90 Sekunden, mit `--live` alle 300 Sekunden. Die zusätzliche Limitabfrage ist für **Agenten live** nicht nötig.
+`watch` prüft die Sitzungsaktivität etwa alle 5 Sekunden. Der Verbrauchsabgleich läuft unabhängig davon alle 90 Sekunden, mit `--live` alle 300 Sekunden. Die Seite **Live** (`#live`) funktioniert ohne die zusätzliche Limitabfrage.
 
 - **macOS.** Bei Neuinstallation und beim Collector-Update per Schnellstart verwendet der LaunchAgent `watch`. Bei älteren ZIP- und manuellen Installationen den [Agenten anhalten](#automatik-anhalten-oder-aktualisieren), die installierte `main.py` durch die geprüfte neue Fassung ersetzen und den [LaunchAgent neu erstellen](#autostart-manuell-einrichten). Die Kopplung bleibt erhalten.
 - **Linux und Windows.** Ein geplanter `sync` sendet eine Momentaufnahme pro Lauf. Für laufende Aktualisierungen parallel zum Timer `python3 -I ~/.codex-monitor/main.py activity` starten. In PowerShell lautet der Befehl `py -3 -I "$HOME\.codex-monitor\main.py" activity`. Alternativ den Timer deaktivieren und `watch` für Aktivität und Verbrauch zusammen verwenden.
 
-Codex ist standardmäßig aktiv. Für Codex-Werkzeugnamen und Hermes ergänze `--agents`, für lokale Claude-Code-Projekte `--claude`. Beide Optionen lassen sich nach `sync`, `watch` oder `activity` kombinieren. Für den LaunchAgent verwende statt dieser Schalter leere Dateien namens `agents.enabled` bzw. `claude.enabled` neben `device.json`. Entferne die jeweilige Datei zum Abschalten. [Datenquellen und Grenzen](DATENQUELLEN.md#agenten-live)
+Codex ist standardmäßig aktiv. Für Werkzeugmeldungen von Codex und die Hermes-Erfassung ergänze `--agents`, für lokale Claude-Code-Projekte einschließlich Werkzeugmeldungen `--claude`. Für ein eigenes Werkzeugereignis benötigt der Collector eine Aufrufkennung und einen Zeitstempel. Beide Optionen lassen sich nach `sync`, `watch` oder `activity` kombinieren. Für den LaunchAgent verwende statt dieser Schalter leere Dateien namens `agents.enabled` bzw. `claude.enabled` neben `device.json`. Entferne die jeweilige Datei zum Abschalten. [Datenquellen und Grenzen](DATENQUELLEN.md#agenten-live)
 
 ### Collector aktualisieren
 

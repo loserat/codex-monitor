@@ -807,6 +807,29 @@ def _activity_row(source, session, parent=None, sub=False, path_id=None):
                 state='recent', ts=0, started=None, model=None, tool=None, total=None)
 
 
+def _activity_call(row, call, ts, tool):
+    """Keep only allowlisted, directly recorded calls. Never invent IDs from timestamps."""
+    if tool and ts and isinstance(call, str) and 0 < len(call) <= 512 and call.strip():
+        key = digest('activity', row['source'], row['session'], call)[:24]
+        row.setdefault('actions', []).append(dict(id=key, ts=ts, tool=tool))
+
+
+def _activity_trail(row, now, earlier=None):
+    # Keep the first observation of each ID, including across overlapping tail reads.
+    calls = {}
+    for snapshot in (earlier, row):
+        if snapshot:
+            for call in snapshot.get('actions', ()):
+                if now - 1800 <= call['ts'] <= min(now, row['ts']):
+                    prior = calls.get(call['id'])
+                    if not prior or call['ts'] < prior['ts']:
+                        calls[call['id']] = call
+    if calls:
+        row['actions'] = sorted(calls.values(), key=lambda call: call['ts'])[-24:]
+    else:
+        row.pop('actions', None)
+
+
 def _activity_base(folder):
     return (not any(p.is_symlink() for p in (*reversed(folder.absolute().parents), folder))
             and folder.is_dir())
@@ -866,7 +889,7 @@ def _activity_lines(path, codex):
         yield from data.splitlines()
 
 
-def _activity_codex(path, db, now):
+def _activity_codex(path, db, now, tools=True):
     row = None
     turn = cutoff = born = None
     terminal = None
@@ -897,8 +920,9 @@ def _activity_codex(path, db, now):
                 sub = agent is not None or p.get('thread_source') in ('subagent', 'guardian_review')
                 row = _activity_row('codex', digest(sid)[:24], digest(parent)[:24] if parent else None,
                                     sub, digest(cwd))
-                cutoff = integer(p.get('subagent_history_start_ordinal'))
+                origin = cutoff = integer(p.get('subagent_history_start_ordinal'))
                 born = _activity_time(p.get('timestamp')) if parent else None
+                created = born or _activity_time(message.get('timestamp'))
                 if db is not None:
                     try:
                         latest = db.execute("""
@@ -925,10 +949,22 @@ def _activity_codex(path, db, now):
                 continue
             ts = _activity_time(message.get('timestamp'))
             ordinal = integer(message.get('ordinal'))
-            if (not ts or (born and ts < born)
-                    or (cutoff and ordinal is not None and ordinal < cutoff)):
+            if not ts or (born and ts < born) or (origin and ordinal is not None and ordinal < origin):
                 continue
             event = p.get('type')
+            is_call = kind == 'response_item' and event in ('function_call', 'custom_tool_call')
+            if is_call:
+                # The DB cutoff is the latest turn. The independent rollout origin
+                # excludes inherited calls while allowing earlier turns of this thread.
+                if (parent or sub) and not (p.get('thread_id') == sid
+                        or (origin is not None and ordinal is not None and ordinal >= origin)
+                        or (origin is None and created and ts > created)):
+                    continue
+                tool = _activity_tool(p.get('name'), p.get('namespace'))
+                if tools:
+                    _activity_call(row, p.get('call_id'), ts, tool)
+            if cutoff and ordinal is not None and ordinal < cutoff:
+                continue
             if kind == 'event_msg' and event in ('task_started', 'turn_started'):
                 turn, turn_total = p.get('turn_id'), False
                 if terminal and terminal[0] != turn:
@@ -952,9 +988,9 @@ def _activity_codex(path, db, now):
                 if not turn_total:
                     usage = (p.get('info') or {}).get('last_token_usage') or {}
                     row['total'] = integer(usage.get('total_tokens'))
-            elif kind == 'response_item' and event in ('function_call', 'custom_tool_call'):
-                row['tool'] = _activity_tool(p.get('name'), p.get('namespace'))
-                if row['tool'] == 'request_user_input':
+            elif is_call:
+                row['tool'] = tool if tools else None
+                if tool == 'request_user_input':
                     row['state'] = 'waiting'
             elif kind == 'event_msg' and event in ('request_user_input', 'exec_approval_request',
                                                    'apply_patch_approval_request'):
@@ -1012,6 +1048,9 @@ def _activity_claude(path):
                     for block in blocks:
                         if isinstance(block, dict) and block.get('type') == 'tool_use':
                             row['tool'] = _activity_tool(block.get('name'))
+                            if (not event.get('isReplay') and event.get('agentId') == agent
+                                    and (agent or not (row['sub'] or event.get('isSidechain')))):
+                                _activity_call(row, block.get('id'), ts, row['tool'])
                 if msg.get('stop_reason') in ('end_turn', 'stop_sequence', 'max_tokens'):
                     row['state'] = 'finished'
                 elif row['tool'] == 'AskUserQuestion':
@@ -1053,6 +1092,8 @@ def _activity_hermes(path, profile, now):
             WHERE max({latest}) >= ? ORDER BY activity DESC LIMIT 64
         """, (now - 1800,))
         messages = {r[1] for r in db.execute('PRAGMA table_info(messages)')}
+        uid = 'tool_call_uid' if 'tool_call_uid' in messages else 'NULL'
+        call_id = 'tool_call_id' if 'tool_call_id' in messages else 'NULL'
         result = []
         for sid, source, parent, model, start, end, last, reason, stamp in rows:
             ts = _activity_time(stamp)
@@ -1065,10 +1106,19 @@ def _activity_hermes(path, profile, now):
                 row['state'] = ('aborted' if reason in ('aborted', 'interrupted', 'cancelled', 'failed', 'error')
                                 else 'finished')
             if {'tool_name', 'role', 'timestamp', 'session_id'} <= messages:
-                item = db.execute("""SELECT tool_name FROM messages WHERE session_id=? AND role='tool'
-                                     AND timestamp>=? ORDER BY timestamp DESC LIMIT 1""", (sid, now - 1800)).fetchone()
-                if item:
-                    row['tool'] = _activity_tool(item[0])
+                # Hermes records tool result metadata. Read identifiers and time only.
+                items = db.execute(f"""SELECT tool_name, timestamp, {uid}, {call_id} FROM messages
+                                        WHERE session_id=? AND role='tool' AND timestamp>=? AND timestamp<?
+                                        ORDER BY timestamp DESC LIMIT 96""",
+                                   (sid, max(now - 1800, number(start) or 0), ts + 1)).fetchall()
+                if items:
+                    row['tool'] = _activity_tool(items[0][0])
+                if not (parent or row['sub']) or row['started']:
+                    # A compacted copy can lack the UID but retain its original call ID.
+                    aliases = {original: unique for _, _, unique, original in items if unique and original}
+                    for name, when, unique, original in reversed(items):
+                        ref = unique or aliases.get(original, original)
+                        _activity_call(row, ref, _activity_time(when), _activity_tool(name))
             result.append(row)
         return result
 
@@ -1093,7 +1143,7 @@ def _activity_files(base, now, depth=0):
         return
 
 
-def activity_snapshot(root: Path, hermes, claude, now: int, cache: dict) -> list[dict]:
+def activity_snapshot(root: Path, hermes, claude, now: int, cache: dict, codex_tools=True) -> list[dict]:
     """Collect recent signals for one poll. The caller owns a process-local metadata cache."""
     from contextlib import ExitStack
     import heapq
@@ -1110,10 +1160,25 @@ def activity_snapshot(root: Path, hermes, claude, now: int, cache: dict) -> list
             return
         current[key] = (stamp, records)
         for row in records:
-            if row and row['ts'] and now - 1800 <= row['ts'] <= now:
+            if not row:
+                continue
+            earlier = None
+            # Only carry over a trail when the same JSONL file is unchanged or grows and both
+            # reads identify the same session, parent, project and opt-in.
+            if prior and source != 'hermes' and prior[1] and prior[1][0]:
+                old_stamp, old_row = prior[0], prior[1][0]
+                same_file = stamp[2] == old_stamp[2] and stamp[4] == old_stamp[4]
+                continuous = stamp[:2] == old_stamp[:2] or (stamp[0] >= old_stamp[0] and stamp[1] > old_stamp[1])
+                if (same_file and continuous and row is not old_row and
+                        all(row[k] == old_row[k] for k in ('session', 'parent', 'sub', 'path_id'))):
+                    earlier = old_row
+            _activity_trail(row, now, earlier)
+            if row['ts'] and now - 1800 <= row['ts'] <= now:
                 identity = (source, row['session'])
                 if identity not in rows or rows[identity]['ts'] < row['ts']:
                     result = row.copy()
+                    if 'actions' in result:
+                        result['actions'] = [item.copy() for item in row['actions']]
                     if result['parent'] == result['session']:
                         result['parent'] = None
                     if result['started'] is not None and result['started'] > result['ts']:
@@ -1133,8 +1198,9 @@ def activity_snapshot(root: Path, hermes, claude, now: int, cache: dict) -> list
                 except (sqlite3.Error, OSError):
                     db_stamp = None
             for mtime, path, size, inode in heapq.nlargest(64, _activity_files(folder / name, now)):
-                add(source, path, (mtime, size, inode, db_stamp),
-                    lambda: [_activity_codex(path, db, now) if source == 'codex' else _activity_claude(path)])
+                add(source, path, (mtime, size, inode, db_stamp, codex_tools if source == 'codex' else True),
+                    lambda: [_activity_codex(path, db, now, codex_tools)
+                             if source == 'codex' else _activity_claude(path)])
 
     if hermes is not None and _activity_base(hermes):
         profiles = hermes / 'profiles'
@@ -1185,12 +1251,25 @@ def send_activity(cfg, root, state, args, cache):
         root,
         Path(os.environ.get('HERMES_HOME', '~/.hermes')).expanduser() if agents else None,
         Path(os.environ.get('CLAUDE_CONFIG_DIR', '~/.claude')).expanduser() if claude else None,
-        stamp // 1000, cache)
+        stamp // 1000, cache, codex_tools=agents)
     if not agents:
         for row in rows:
             if row['source'] == 'codex':
                 row['tool'] = None
-    if post(cfg, 'activity', dict(observed=stamp, rows=rows)).get('ok') is not True:
+                row.pop('actions', None)
+    has_actions = any('actions' in row for row in rows)
+    plain = [{k: v for k, v in row.items() if k != 'actions'} for row in rows] if has_actions else rows
+    legacy = has_actions and cache.get('activity_legacy_until', 0) > stamp
+    try:
+        response = post(cfg, 'activity', dict(observed=stamp, rows=plain if legacy else rows))
+    except OSError as exc:
+        if str(exc) != 'HTTP 422' or not has_actions or legacy:
+            raise
+        # Older servers reject unknown fields. Retry once with the original contract.
+        response = post(cfg, 'activity', dict(observed=stamp, rows=plain))
+        if response.get('ok') is True:
+            cache['activity_legacy_until'] = stamp + 300_000
+    if response.get('ok') is not True:
         raise OSError('Keine Bestätigung')
 
 

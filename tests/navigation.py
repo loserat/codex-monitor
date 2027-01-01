@@ -1,7 +1,7 @@
 """Navigate through the visible UI. Primary pages must always be one click away."""
 def navigate(page, title):
     nav = page.locator('.rail nav:visible, .dock:visible')
-    if page.locator('.dock').is_visible() and title not in ('Übersicht','Limits und Resets','Hermes','MCP-Nutzung'):
+    if page.locator('.dock').is_visible() and title not in ('Übersicht','Live','Limits und Resets','Hermes','MCP-Nutzung'):
         page.get_by_role('button', name='Menü', exact=True).click()
         nav = page.locator('dialog nav')
     nav.get_by_role('button', name=title, exact=True).click()
