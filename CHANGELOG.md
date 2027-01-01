@@ -1,3 +1,5 @@
+Deutsch · [English](CHANGELOG.en.md)
+
 # 0.1.0 · 30.12.2026
 
 Erste lokale Version mit reduzierter Einseitenübersicht, acht Detailbereichen, zwei Farbschemata und Systemmodus. Unterstützt JSONL und Zstandard, inkrementelle Synchronisierung, kontoweite Limits, Projektkorrekturen, Vergleichskosten, interne Hinweise und News. Enthält Docker Compose, versionierte Datenbank, TLS, optionalen macOS-Collector und getestete Wiederherstellung.
@@ -96,3 +98,9 @@ Gemessene Stunden lassen sich per Klick oder Tastatur öffnen. „Ganzer Tag“ 
 - Der Schnellstart lädt den Quellstand von GitHub und baut die Oberfläche im Container. Mit `--local` koppelt sich der erste Rechner beim Start. Der Server lauscht standardmäßig nur auf dem lokalen Rechner.
 - Ein Versionswechsel prüft die Sicherung in einer temporären Datenbank. Die vorherige Konfiguration und die Gerätezugänge bleiben erhalten.
 - Unter „Geräte“ stehen kopierbare Installationsbefehle für macOS, Linux und Windows. Der Einmalcode wird im Terminal abgefragt.
+
+## Deutsche und englische Oberfläche und Dokumentation
+
+- Unter „Einstellungen → Darstellung → Sprache“ stehen Deutsch und Englisch zur Auswahl. Deutsch ist voreingestellt. Jeder Browser speichert die Auswahl für die jeweilige Adresse.
+- Die Zeitzone bleibt `Europe/Berlin`. Die gewählte Währung bleibt erhalten. Externe Nachrichten und Daten erscheinen in der Originalsprache.
+- Die Dokumentation enthält direkte Links zwischen der deutschen und der englischen Fassung.

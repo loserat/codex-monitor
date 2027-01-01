@@ -1,3 +1,5 @@
+Deutsch · [English](TESTBERICHT.en.md)
+
 # Tests und Abnahme
 
 Alle Befehle beginnen im Projektordner. Die schnellen Tests benötigen weder eine laufende Installation noch echte Codex-Sitzungen.
@@ -34,6 +36,7 @@ python3 -m venv .venv
 .venv/bin/python -m pip install playwright
 .venv/bin/python -m playwright install chromium
 .venv/bin/python tests/browser.py
+.venv/bin/python tests/language_browser.py
 .venv/bin/python tests/themes_browser.py
 .venv/bin/python tests/custom_browser.py
 ```
@@ -44,7 +47,7 @@ python3 -m venv .venv
 | Kalender und Limits | `calendar_browser.py`, `quota_browser.py`, `reset_browser.py` |
 | Quellen und Auswertungen | `devices_browser.py`, `agents_browser.py`, `models_browser.py`, `costs_browser.py`, `news_browser.py` |
 | Anmeldung und Betrieb | `passkey_browser.py`, `network_browser.py`, `settings_browser.py` |
-| Darstellung | `themes_browser.py`, `custom_browser.py`, `motion_browser.py` |
+| Darstellung | `language_browser.py`, `themes_browser.py`, `custom_browser.py`, `motion_browser.py` |
 
 `SHOTS` kann für unterstützte Tests auf ein lokales, privates Ausgabeverzeichnis zeigen. Ein Browser mit simulierter Fenstergröße ersetzt keine Abnahme auf physischer Hardware.
 

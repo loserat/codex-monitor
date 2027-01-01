@@ -1,3 +1,4 @@
+import { modelName, tr, locale } from './i18n'
 import { Choices, Suggest } from './Choices'
 import './forms.css'
 import { useState, useMemo, type ReactNode } from 'react'
@@ -36,7 +37,7 @@ import { Card, Empty, Trend, Bars } from './charts'
 export type Save = (patch: Partial<Settings>) => Promise<boolean>
 export type Open = (mode: string, id: string) => void
 const unique = (rows: Usage[], by: (r: Usage) => string) => [...new Set(rows.map(by).filter(Boolean))]
-const model = (e: Usage) => e.model || 'Modell unbekannt'
+const model = (e: Usage) => modelName(e.model || tr('Modell unbekannt'))
 const groupOf = (data: Data) => new Map(data.projects.map((p) => [p.path_id, p.group]))
 const project = (e: Usage) => e.project
 const chat = (e: Usage) => e.chat
@@ -95,10 +96,10 @@ type Summary = ReturnType<typeof summarize>[number]
 const columns = {
   total: { title: 'Tokens', display: (r: Summary) => fmt(r.total, true) },
   cache: { title: 'Cache', display: (r: Summary) => pct(r.cache) },
-  chats: { title: 'Chats', display: (r: Summary) => fmt(r.chats) },
-  children: { title: 'Subagenten', display: (r: Summary) => fmt(r.children) },
-  cost: { title: 'API-Vergleich', display: (r: Summary) => money(r.cost, 'EUR') },
-  ts: { title: 'Letzte Aktivität', display: (r: Summary) => moment(r.ts) },
+  chats: { title: tr('Chats'), display: (r: Summary) => fmt(r.chats) },
+  children: { title: tr('Subagenten'), display: (r: Summary) => fmt(r.children) },
+  cost: { title: tr('API-Vergleich'), display: (r: Summary) => money(r.cost, 'EUR') },
+  ts: { title: tr('Letzte Aktivität'), display: (r: Summary) => moment(r.ts) },
 }
 type Column = keyof typeof columns
 export function Browse({
@@ -142,7 +143,7 @@ export function Browse({
     const x = a[which],
       y = b[which]
     if (x == null || y == null) return Number(x == null) - Number(y == null)
-    const cmp = typeof x === 'number' ? x - Number(y) : x.localeCompare(String(y), 'de')
+    const cmp = typeof x === 'number' ? x - Number(y) : x.localeCompare(String(y), locale)
     return asc ? cmp : -cmp
   })
   const cols = (Object.keys(columns) as Column[]).filter((k) => !chatMode || k !== 'chats')
@@ -159,7 +160,9 @@ export function Browse({
         type="button"
         className="link sort-heading"
         aria-pressed={active}
-        aria-label={label + (active ? (asc ? ' · aufsteigend' : ' · absteigend') : ' · sortieren')}
+        aria-label={
+          label + (active ? (asc ? tr(' · aufsteigend') : tr(' · absteigend')) : tr(' · sortieren'))
+        }
         onClick={() => {
           flip(active ? !asc : column === 'title')
           sort(column)
@@ -172,12 +175,12 @@ export function Browse({
   }
   return (
     <Card
-      name={fmt(list.length) + (chatMode ? ' Sitzungen' : ' Projekte')}
+      name={fmt(list.length) + (chatMode ? tr(' Sitzungen') : tr(' Projekte'))}
       action={
         !chatMode ? (
           <button className="link" onClick={edit}>
             <Pencil size={15} />
-            Zuordnung
+            {tr('Zuordnung')}
           </button>
         ) : null
       }
@@ -186,16 +189,16 @@ export function Browse({
         <label className="search">
           <Search size={16} />
           <input
-            aria-label="Suche"
+            aria-label={tr('Suche')}
             type="search"
             value={query}
             onChange={(e) => search(e.target.value)}
-            placeholder={chatMode ? 'Titel, Projekt, Modell, Gerät …' : 'Projekt, Gruppe, Gerät …'}
+            placeholder={chatMode ? tr('Titel, Projekt, Modell, Gerät …') : tr('Projekt, Gruppe, Gerät …')}
           />
         </label>
         <button
           className="icon"
-          aria-label="Spalten anpassen"
+          aria-label={tr('Spalten anpassen')}
           aria-expanded={tune}
           onClick={() => tuning(!tune)}
         >
@@ -205,11 +208,11 @@ export function Browse({
       {(filterOptions.length > 0 || type) && (
         <Choices
           className="browse-types"
-          label={chatMode ? 'Sitzungstyp' : 'Projektgruppe'}
+          label={chatMode ? tr('Sitzungstyp') : tr('Projektgruppe')}
           value={type}
           onChange={filter}
           searchable={filterOptions.length > 8}
-          options={[['', chatMode ? 'Alle Typen' : 'Alle Gruppen'], ...filterOptions]}
+          options={[['', chatMode ? tr('Alle Typen') : tr('Alle Gruppen')], ...filterOptions]}
         />
       )}
       {tune && (
@@ -245,8 +248,8 @@ export function Browse({
             ' 17px',
         }}
       >
-        <div className="tablehead browse-sort" role="group" aria-label="Sortieren">
-          {sortHeading('title', 'Name')}
+        <div className="tablehead browse-sort" role="group" aria-label={tr('Sortieren')}>
+          {sortHeading('title', tr('Name'))}
           {shown.map((column) => sortHeading(column, columns[column].title))}
           <span />
         </div>
@@ -262,7 +265,7 @@ export function Browse({
                   {chatMode
                     ? [
                         kind[e.last.kind],
-                        e.total == null ? 'Verbrauch unbekannt' : '',
+                        e.total == null ? tr('Verbrauch unbekannt') : '',
                         e.last.project,
                         ...e.models,
                         e.last.effort,
@@ -286,7 +289,7 @@ export function Browse({
       </div>
       {more < list.length && (
         <button className="wide" onClick={() => setMore(more + 40)}>
-          Weitere anzeigen
+          {tr('Weitere anzeigen')}
         </button>
       )}
       {!list.length && <Empty />}
@@ -336,7 +339,7 @@ export function Detail({
         action={
           !chatMode ? (
             <button className="link" onClick={edit}>
-              Zuordnung
+              {tr('Zuordnung')}
             </button>
           ) : null
         }
@@ -347,19 +350,19 @@ export function Detail({
             : unique(items, (r) => r.device).join(', ')}
         </p>
         <p>
-          {amount == null && 'Verbrauch unbekannt · Sitzungsbeginn '}
+          {amount == null && tr('Verbrauch unbekannt · Sitzungsbeginn ')}
           {moment(items[0].ts)} – {moment(last.ts)}
         </p>
         {chatMode && (
           <p>
             {unique(items, model).join(', ')} · Reasoning{' '}
-            {unique(items, (r) => r.effort || '').join(', ') || 'unbekannt'} ·{' '}
+            {unique(items, (r) => r.effort || '').join(', ') || tr('unbekannt')} ·{' '}
             {unique(items, (r) => r.device).join(', ')}
           </p>
         )}
         {last.parent && (
           <p>
-            Übergeordnet ·{' '}
+            {tr('Übergeordnet ·')}{' '}
             {rows.some((r) => r.chat === last.parent) ? (
               <button className="link" onClick={() => open('chat', last.parent!)}>
                 {last.parent}
@@ -372,34 +375,35 @@ export function Detail({
         <Facts
           items={[
             [fields.total, fmt(amount)],
-            ['Anteil', pct(ratio(amount, sum(rows)))],
-            ['Vorperiodenvergleich', pct(change)],
+            [tr('Anteil'), pct(ratio(amount, sum(rows)))],
+            [tr('Vorperiodenvergleich'), pct(change)],
             [fields.input, fmt(sum(items, 'input'))],
             [fields.cached, fmt(sum(items, 'cached'))],
-            ['Cache-Anteil', pct(ratio(sum(items, 'cached'), sum(items, 'input')))],
+            [tr('Cache-Anteil'), pct(ratio(sum(items, 'cached'), sum(items, 'input')))],
             [fields.write, fmt(sum(items, 'write'))],
             [fields.output, fmt(sum(items, 'output'))],
             [fields.reasoning, fmt(sum(items, 'reasoning'))],
-            ['Aufgaben', fmt(count(items, 'task') || null)],
-            ['Subagenten', fmt(count(chatMode ? sub : items.filter((r) => r.kind === 'agent'), 'chat'))],
-            ['Benutzerchats', fmt(chats)],
-            ['Ø pro Benutzerchat', fmt(chats && sum(normal) != null ? sum(normal)! / chats : null)],
+            [tr('Aufgaben'), fmt(count(items, 'task') || null)],
+            [tr('Subagenten'), fmt(count(chatMode ? sub : items.filter((r) => r.kind === 'agent'), 'chat'))],
+            [tr('Benutzerchats'), fmt(chats)],
+            [tr('Ø pro Benutzerchat'), fmt(chats && sum(normal) != null ? sum(normal)! / chats : null)],
             [fields.eur, money(sum(items, 'eur'), 'EUR')],
             [fields.usd, money(sum(items, 'usd'), 'USD')],
           ]}
         />
         <small>
-          Nur bekannte Werte im gewählten Zeitraum. Cache und Reasoning sind Teilmengen. Der API-Vergleich
-          beruht auf den hinterlegten Modellpreisen.
+          {tr(
+            'Nur bekannte Werte im gewählten Zeitraum. Cache und Reasoning sind Teilmengen. Der API-Vergleich beruht auf den hinterlegten Modellpreisen.',
+          )}
         </small>
       </Card>
       <Trend rows={items} prev={prev.filter((r) => by(r) === id)} fine={chatMode} />
       {!chatMode && unique(items, (r) => r.device_id).length > 1 && (
-        <Bars rows={items} by={(r) => r.device} name="Geräte" />
+        <Bars rows={items} by={(r) => r.device} name={tr('Geräte')} />
       )}
-      {!chatMode && <Bars rows={items} by={model} name="Modelle" />}
+      {!chatMode && <Bars rows={items} by={model} name={tr('Modelle')} />}
       {(!chatMode || sub.length > 0) && (
-        <Card name={chatMode ? 'Direkte Subagenten' : 'Zugehörige Sitzungen'}>
+        <Card name={chatMode ? tr('Direkte Subagenten') : tr('Zugehörige Sitzungen')}>
           {ranking(chatMode ? sub : items, chat).map((e) => (
             <button key={e.name} className="row listline w-full" onClick={() => open('chat', e.name)}>
               <span>{chatName(e.items[0])}</span>
@@ -431,19 +435,24 @@ export function Assign({ data, save }: { data: Data; save: Save }) {
       }}
     >
       <p>
-        Gleichnamige Ordner auf verschiedenen Geräten bleiben getrennt. Vergib für beide Verzeichnisse
-        denselben Projektnamen, um sie zusammenzuführen. Gruppen lassen sich in der Projektliste filtern.
-        Leere Namen verwenden den Originalnamen.
+        {tr(
+          'Gleichnamige Ordner auf verschiedenen Geräten bleiben getrennt. Vergib für beide Verzeichnisse denselben Projektnamen, um sie zusammenzuführen. Gruppen lassen sich in der Projektliste filtern. Leere Namen verwenden den Originalnamen.',
+        )}
       </p>
-      <input type="search" placeholder="Verzeichnis suchen" value={q} onChange={(e) => set(e.target.value)} />
+      <input
+        type="search"
+        placeholder={tr('Verzeichnis suchen')}
+        value={q}
+        onChange={(e) => set(e.target.value)}
+      />
       <button className="primary sticky top-0">
         {ok ? (
           <>
             <Check size={16} />
-            Gespeichert
+            {tr('Gespeichert')}
           </>
         ) : (
-          'Zuordnungen speichern'
+          tr('Zuordnungen speichern')
         )}
       </button>
       {data.projects
@@ -475,16 +484,16 @@ export function Assign({ data, save }: { data: Data; save: Save }) {
               <div className="assignment-fields">
                 <div onFocus={() => setSuggestFor(p.path_id)}>
                   <Suggest
-                    label="Projektname"
-                    placeholder="Projektname"
+                    label={tr('Projektname')}
+                    placeholder={tr('Projektname')}
                     options={suggestFor === p.path_id ? names : []}
                     value={v.name}
                     onChange={(name) => change({ name })}
                   />
                 </div>
                 <input
-                  placeholder="Gruppe"
-                  aria-label="Gruppe"
+                  placeholder={tr('Gruppe')}
+                  aria-label={tr('Gruppe')}
                   onFocus={() => setSuggestFor('')}
                   value={v.group}
                   onChange={(e) => change({ group: e.target.value })}
@@ -495,7 +504,7 @@ export function Assign({ data, save }: { data: Data; save: Save }) {
                     checked={v.hidden}
                     onChange={(e) => change({ hidden: e.target.checked })}
                   />
-                  Ausblenden
+                  {tr('Ausblenden')}
                 </label>
               </div>
             </section>
@@ -513,28 +522,29 @@ export function UsagePage({ rows, prev, period }: { rows: Usage[]; prev: Usage[]
   return (
     <>
       <Trend rows={rows} prev={prev} period={period} />
-      <Card name="Aufschlüsselung">
+      <Card name={tr('Aufschlüsselung')}>
         <Facts
           items={[
-            ['Ø pro Kalendertag', fmt(total == null ? null : total / days)],
-            ['Ø pro Stunde (24 h)', fmt(total == null ? null : total / (days * 24))],
-            ['Ø pro Projekt', fmt(total == null || !projects ? null : total / projects)],
-            ['Eingabe', fmt(sum(rows, 'input'))],
-            ['Davon Cache', fmt(sum(rows, 'cached'))],
-            ['Cache Write', fmt(sum(rows, 'write'))],
-            ['Ausgabe', fmt(sum(rows, 'output'))],
-            ['Davon Reasoning', fmt(sum(rows, 'reasoning'))],
-            ['Messungen', fmt(rows.length)],
+            [tr('Ø pro Kalendertag'), fmt(total == null ? null : total / days)],
+            [tr('Ø pro Stunde (24 h)'), fmt(total == null ? null : total / (days * 24))],
+            [tr('Ø pro Projekt'), fmt(total == null || !projects ? null : total / projects)],
+            [tr('Eingabe'), fmt(sum(rows, 'input'))],
+            [tr('Davon Cache'), fmt(sum(rows, 'cached'))],
+            [tr('Cache Write'), fmt(sum(rows, 'write'))],
+            [tr('Ausgabe'), fmt(sum(rows, 'output'))],
+            [tr('Davon Reasoning'), fmt(sum(rows, 'reasoning'))],
+            [tr('Messungen'), fmt(rows.length)],
           ]}
         />
         <small>
-          Mittelwerte verteilen die erfassten Tokens auf den kompletten Auswahlzeitraum, einschließlich
-          angebrochener Tage. Tokens sind kein Maß für das Restkontingent.
+          {tr(
+            'Mittelwerte verteilen die erfassten Tokens auf den kompletten Auswahlzeitraum, einschließlich angebrochener Tage. Tokens sind kein Maß für das Restkontingent.',
+          )}
         </small>
       </Card>
       <div className="grid2">
-        <Bars rows={rows} by={(r) => kind[r.kind]} name="Sitzungstypen" />
-        <Bars rows={rows} by={(r) => r.project} name="Projekte" />
+        <Bars rows={rows} by={(r) => kind[r.kind]} name={tr('Sitzungstypen')} />
+        <Bars rows={rows} by={(r) => r.project} name={tr('Projekte')} />
       </div>
     </>
   )

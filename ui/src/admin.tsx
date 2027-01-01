@@ -1,3 +1,5 @@
+import { LanguageSwitch } from './LanguageSwitch'
+import { modelName, tr, locale, known } from './i18n'
 import { ThemeGallery, type Appearance } from './Themes'
 import { Choices, Suggest } from './Choices'
 import { setMotion } from './motion'
@@ -39,20 +41,20 @@ import { Facts, type Save } from './browse'
 import { DeviceIcon } from './Sources'
 
 const categories: Record<string, string> = {
-  monthly: 'Monatsabo',
-  yearly: 'Jahresabo',
-  api: 'API-Rechnung',
-  credits: 'Zusatzcredits',
-  other: 'Sonstige Kosten',
+  monthly: tr('Monatsabo'),
+  yearly: tr('Jahresabo'),
+  api: tr('API-Rechnung'),
+  credits: tr('Zusatzcredits'),
+  other: tr('Sonstige Kosten'),
 }
-const lists = { prices: 'Modellpreise', rates: 'Wechselkurse', bookings: 'Rechnungen & Abos' }
+const lists = { prices: tr('Modellpreise'), rates: tr('Wechselkurse'), bookings: tr('Rechnungen & Abos') }
 type List = keyof typeof lists
 type Entry = Settings[List][number]
 const priceFields = {
-  input: 'Eingabe',
+  input: tr('Eingabe'),
   cached: 'Cache',
-  write: 'Cache Write (optional)',
-  output: 'Ausgabe',
+  write: tr('Cache Write (optional)'),
+  output: tr('Ausgabe'),
 }
 function describe(entry: Entry) {
   if ('model' in entry)
@@ -80,7 +82,7 @@ function describe(entry: Entry) {
         </p>
       </>
     )
-  return <b>1 USD = {entry.eur_per_usd.toLocaleString('de-DE', { maximumFractionDigits: 8 })} EUR</b>
+  return <b>1 USD = {entry.eur_per_usd.toLocaleString(locale, { maximumFractionDigits: 8 })} EUR</b>
 }
 function Ledger({ data, save }: { data: Data; save: Save }) {
   const [list, switchList] = useState<List>('prices')
@@ -104,7 +106,7 @@ function Ledger({ data, save }: { data: Data; save: Save }) {
       list !== 'bookings' &&
       rest.some((r) => r.date === values.date && (!('model' in r) || r.model === values.model))
     ) {
-      warn('Ein Eintrag mit diesem Gültigkeitsdatum existiert bereits. Bitte bearbeite ihn direkt.')
+      warn(tr('Ein Eintrag mit diesem Gültigkeitsdatum existiert bereits. Bitte bearbeite ihn direkt.'))
       return
     }
     if (await save({ [list]: [...rest, values] })) {
@@ -116,10 +118,10 @@ function Ledger({ data, save }: { data: Data; save: Save }) {
   const booking = item && 'kind' in item ? item : null
   return (
     <Card
-      name="Eigene Einträge"
+      name={tr('Eigene Einträge')}
       action={
         <Choices
-          label="Kostenbereich"
+          label={tr('Kostenbereich')}
           value={list}
           options={Object.entries(lists)}
           onChange={(value) => {
@@ -133,33 +135,35 @@ function Ledger({ data, save }: { data: Data; save: Save }) {
     >
       {list === 'prices' ? (
         <p>
-          Eigene Preise je Million Tokens ersetzen ab dem gewählten Datum den Standardtarif für den exakten
-          Modellnamen. Sie gelten für alle Kontextlängen.
+          {tr(
+            'Eigene Preise je Million Tokens ersetzen ab dem gewählten Datum den Standardtarif für den exakten Modellnamen. Sie gelten für alle Kontextlängen.',
+          )}
         </p>
       ) : list === 'rates' ? (
-        <p>Der letzte zum Messtag gültige Kurs rechnet Vergleichswerte in die zweite Währung um.</p>
+        <p>{tr('Der letzte zum Messtag gültige Kurs rechnet Vergleichswerte in die zweite Währung um.')}</p>
       ) : (
         <p>
-          Jede tatsächlich gezahlte Rechnung einmal erfassen. Abos werden nicht automatisch fortgeschrieben.
-          Alle Einträge bleiben unabhängig vom Zeitraum sichtbar.
+          {tr(
+            'Jede tatsächlich gezahlte Rechnung einmal erfassen. Abos werden nicht automatisch fortgeschrieben. Alle Einträge bleiben unabhängig vom Zeitraum sichtbar.',
+          )}
         </p>
       )}
       {editing === null ? (
         <button className="primary mt-3" onClick={() => edit(-1)}>
           <Plus />
-          Eintrag hinzufügen
+          {tr('Eintrag hinzufügen')}
         </button>
       ) : (
         <form className="editor ledger-editor" key={editing} onSubmit={submit}>
           <label>
-            {list === 'bookings' ? 'Rechnungsdatum' : 'Gültig ab'}
+            {list === 'bookings' ? tr('Rechnungsdatum') : tr('Gültig ab')}
             <input type="date" name="date" defaultValue={item?.date || day()} required />
           </label>
           {list !== 'rates' && (
             <div className="ledger-choice">
-              <span>Währung</span>
+              <span>{tr('Währung')}</span>
               <Choices
-                label="Währung"
+                label={tr('Währung')}
                 name="currency"
                 defaultValue={item && 'currency' in item ? item.currency : 'USD'}
                 options={[
@@ -173,7 +177,7 @@ function Ledger({ data, save }: { data: Data; save: Save }) {
             <>
               <div className="ledger-wide">
                 <Suggest
-                  label="Modell"
+                  label={tr('Modell')}
                   name="model"
                   defaultValue={price?.model}
                   required
@@ -196,7 +200,7 @@ function Ledger({ data, save }: { data: Data; save: Save }) {
             </>
           ) : list === 'rates' ? (
             <label>
-              EUR pro USD
+              {tr('EUR pro USD')}
               <input
                 name="eur_per_usd"
                 type="number"
@@ -209,20 +213,20 @@ function Ledger({ data, save }: { data: Data; save: Save }) {
           ) : (
             <>
               <div className="ledger-choice ledger-wide">
-                <span>Kategorie</span>
+                <span>{tr('Kategorie')}</span>
                 <Choices
-                  label="Kategorie"
+                  label={tr('Kategorie')}
                   name="kind"
                   defaultValue={booking?.kind ?? 'monthly'}
                   options={Object.entries(categories)}
                 />
               </div>
               <label>
-                Bezeichnung
+                {tr('Bezeichnung')}
                 <input name="label" required defaultValue={booking?.label} />
               </label>
               <label>
-                Betrag
+                {tr('Betrag')}
                 <input
                   name="amount"
                   type="number"
@@ -236,7 +240,7 @@ function Ledger({ data, save }: { data: Data; save: Save }) {
           )}
           {error && <p role="alert">{error}</p>}
           <div className="tools">
-            <button className="primary">Speichern</button>
+            <button className="primary">{tr('Speichern')}</button>
             <button
               type="button"
               onClick={() => {
@@ -244,12 +248,12 @@ function Ledger({ data, save }: { data: Data; save: Save }) {
                 warn('')
               }}
             >
-              Abbrechen
+              {tr('Abbrechen')}
             </button>
           </div>
         </form>
       )}
-      {!entries.length && editing === null && <Empty>Noch keine Einträge</Empty>}
+      {!entries.length && editing === null && <Empty>{tr('Noch keine Einträge')}</Empty>}
       {entries
         .map((r, i) => ({ r, i }))
         .sort((a, b) => b.r.date.localeCompare(a.r.date))
@@ -260,14 +264,15 @@ function Ledger({ data, save }: { data: Data; save: Save }) {
               <div>{describe(r)}</div>
             </div>
             <button disabled={editing != null} onClick={() => edit(i)}>
-              Ändern
+              {tr('Ändern')}
             </button>
             <button
               disabled={editing != null}
-              aria-label="Eintrag löschen"
+              aria-label={tr('Eintrag löschen')}
               className="icon danger"
               onClick={() =>
-                confirm('Eintrag dauerhaft löschen?') && save({ [list]: entries.filter((_, j) => j !== i) })
+                confirm(tr('Eintrag dauerhaft löschen?')) &&
+                save({ [list]: entries.filter((_, j) => j !== i) })
               }
             >
               <Trash2 />
@@ -324,7 +329,7 @@ export function Costs({
         setCurrency={set}
       />
       {actual.length > 0 && (
-        <Card name="Gebuchte Beträge · gesamtes Konto">
+        <Card name={tr('Gebuchte Beträge · gesamtes Konto')}>
           <Facts items={actual} />
         </Card>
       )}
@@ -334,11 +339,16 @@ export function Costs({
           <div className="grid2">
             <Bars
               rows={measured}
-              name="API-Schätzung nach Modell"
-              by={(r) => r.model || 'Unbekannt'}
+              name={tr('API-Schätzung nach Modell')}
+              by={(r) => modelName(r.model || tr('Unbekannt'))}
               field={currency}
             />
-            <Bars rows={measured} name="API-Schätzung nach Projekt" by={(r) => r.project} field={currency} />
+            <Bars
+              rows={measured}
+              name={tr('API-Schätzung nach Projekt')}
+              by={(r) => r.project}
+              field={currency}
+            />
           </div>
         </>
       )}
@@ -352,7 +362,7 @@ function CollectorCommand({ data }: { data: Data }) {
   const url = data.collector_origin
   const pin = data.ca_sha256?.replaceAll(':', '')
   if (!url || !/^https:\/\/[0-9.]+:[0-9]{1,5}$/.test(url) || !pin || !/^[a-fA-F0-9]{64}$/.test(pin))
-    return <p>Serveradresse oder Fingerabdruck fehlt. Bitte die Konfiguration prüfen.</p>
+    return <p>{tr('Serveradresse oder Fingerabdruck fehlt. Bitte die Konfiguration prüfen.')}</p>
   const windows = os === 'windows'
   const command =
     (windows ? 'curl.exe' : 'curl') +
@@ -366,14 +376,14 @@ function CollectorCommand({ data }: { data: Data }) {
   const local = url.startsWith('https://127.')
   return (
     <>
-      <b>Installationsbefehl</b>
+      <b>{tr('Installationsbefehl')}</b>
       <p>
         {local
-          ? 'Nur auf diesem Rechner erreichbar. Für weitere Geräte ist eine LAN-Adresse nötig.'
-          : 'Auf dem neuen Rechner mit Python ab 3.11 ausführen. Docker ist dort nicht nötig.'}
+          ? tr('Nur auf diesem Rechner erreichbar. Für weitere Geräte ist eine LAN-Adresse nötig.')
+          : tr('Auf dem neuen Rechner mit Python ab 3.11 ausführen. Docker ist dort nicht nötig.')}
       </p>
       <Choices
-        label="Zielsystem"
+        label={tr('Zielsystem')}
         options={[
           ['unix', 'Mac / Linux'],
           ['windows', 'Windows'],
@@ -396,10 +406,10 @@ function CollectorCommand({ data }: { data: Data }) {
         }}
       >
         {state === 'ok' ? <Check /> : <Copy />}
-        {state === 'ok' ? 'Befehl kopiert' : 'Befehl kopieren'}
+        {state === 'ok' ? tr('Befehl kopiert') : tr('Befehl kopieren')}
       </button>
       <details open={state === 'manual' || undefined}>
-        <summary>Befehl anzeigen</summary>
+        <summary>{tr('Befehl anzeigen')}</summary>
         <code>{command}</code>
       </details>
     </>
@@ -429,33 +439,34 @@ export function Devices({
               <div className="device-time">
                 <i className={'dot ' + (!d.revoked && d.last && now() - d.last < 300 ? 'good' : 'idle')} />
                 {d.revoked
-                  ? 'Gesperrt'
+                  ? tr('Gesperrt')
                   : d.last
-                    ? 'Letzter Sync · ' + moment(d.last)
-                    : 'Warte auf ersten Import'}
+                    ? tr('Letzter Sync · ') + moment(d.last)
+                    : tr('Warte auf ersten Import')}
               </div>
               <div className="device-numbers">
                 <span>
                   <b>{d.stats.projects}</b>
-                  {d.stats.projects === 1 ? 'Projekt' : 'Projekte'}
+                  {d.stats.projects === 1 ? tr('Projekt') : tr('Projekte')}
                 </span>
                 <span>
                   <b>{d.stats.chats}</b>
-                  {d.stats.chats === 1 ? 'Chat' : 'Chats'}
+                  {d.stats.chats === 1 ? tr('Chat') : tr('Chats')}
                 </span>
                 <span>
-                  <b>{fmt(d.stats.today, true)}</b>Tokens heute
+                  <b>{fmt(d.stats.today, true)}</b>
+                  {tr('Tokens heute')}
                 </span>
               </div>
               <div className="device-actions">
                 <button className="link" onClick={() => viewProjects(d.id)}>
-                  <FolderClosed size={15} /> Projekte ansehen
+                  <FolderClosed size={15} /> {tr('Projekte ansehen')}
                 </button>
                 <details>
-                  <summary>Sync-Details</summary>
+                  <summary>{tr('Sync-Details')}</summary>
                   <Facts
                     items={Object.entries(d.quality || {}).map(([k, v]) => [
-                      k,
+                      known(k),
                       k === 'Live' ? moment(v) : fmt(v),
                     ])}
                   />
@@ -463,10 +474,11 @@ export function Devices({
                     <button
                       className="danger mt-4"
                       onClick={() =>
-                        confirm('Gerätezugang für ' + d.name + ' widerrufen?') && run('revoke', { id: d.id })
+                        confirm(tr('Gerätezugang für ') + d.name + tr(' widerrufen?')) &&
+                        run('revoke', { id: d.id })
                       }
                     >
-                      Zugang widerrufen
+                      {tr('Zugang widerrufen')}
                     </button>
                   )}
                 </details>
@@ -475,10 +487,11 @@ export function Devices({
           ))}
         </div>
       )}
-      <Card name="Rechner verbinden" cls="connect-device">
+      <Card name={tr('Rechner verbinden')} cls="connect-device">
         <p>
-          Verwende dasselbe Codex-Konto auf allen Geräten. Der Befehl lädt den Collector von GitHub und
-          richtet den automatischen Abgleich für dein Benutzerkonto ein.
+          {tr(
+            'Verwende dasselbe Codex-Konto auf allen Geräten. Der Befehl lädt den Collector von GitHub und richtet den automatischen Abgleich für dein Benutzerkonto ein.',
+          )}
         </p>
         <ol>
           <li>
@@ -488,25 +501,29 @@ export function Devices({
           </li>
           <li>
             <div>
-              <b>Verbindung prüfen</b>
+              <b>{tr('Verbindung prüfen')}</b>
               <p>
-                Im Terminal oder in PowerShell ausführen. Der Collector prüft das Zertifikat anhand dieses
-                Fingerabdrucks.
+                {tr(
+                  'Im Terminal oder in PowerShell ausführen. Der Collector prüft das Zertifikat anhand dieses Fingerabdrucks.',
+                )}
               </p>
               <strong>{data.collector_origin || location.origin}</strong>
               <small>CA · SHA-256</small>
-              <code>{data.ca_sha256 || 'Fingerabdruck nicht verfügbar'}</code>
+              <code>{data.ca_sha256 || tr('Fingerabdruck nicht verfügbar')}</code>
             </div>
           </li>
           <li>
             <div>
-              <b>Einmalig koppeln</b>
+              <b>{tr('Einmalig koppeln')}</b>
               <p>
-                Erzeuge den Code und gib ihn im Terminal ein. Er gilt zehn Minuten für eine Kopplung. Den
-                letzten Kontakt siehst du oben.
+                {tr(
+                  'Erzeuge den Code und gib ihn im Terminal ein. Er gilt zehn Minuten für eine Kopplung. Den letzten Kontakt siehst du oben.',
+                )}
               </p>
               {added ? (
-                <strong role="status">{added.name} verbunden</strong>
+                <strong role="status">
+                  {added.name} {tr('verbunden')}
+                </strong>
               ) : (
                 <div className="tools">
                   <button
@@ -522,12 +539,12 @@ export function Devices({
                     }}
                   >
                     <KeyRound />
-                    {code ? 'Neuer Code' : 'Einrichtungscode erzeugen'}
+                    {code ? tr('Neuer Code') : tr('Einrichtungscode erzeugen')}
                   </button>
                   {code && code.expires > now() && (
                     <>
                       <button
-                        aria-label="Code kopieren"
+                        aria-label={tr('Code kopieren')}
                         onClick={async () => {
                           try {
                             await navigator.clipboard.writeText(code.code)
@@ -542,9 +559,9 @@ export function Devices({
                         {copied ? <Check /> : <Copy />}
                       </button>
                       <span>
-                        Gültig für <Countdown reset={code.expires} />
+                        {tr('Gültig für')} <Countdown reset={code.expires} />
                       </span>
-                      {copyError && <small>Bitte den Code von Hand eingeben.</small>}
+                      {copyError && <small>{tr('Bitte den Code von Hand eingeben.')}</small>}
                     </>
                   )}
                 </div>
@@ -553,19 +570,19 @@ export function Devices({
           </li>
         </ol>
         <details>
-          <summary>Alternatives macOS-Paket und Datenschutz</summary>
+          <summary>{tr('Alternatives macOS-Paket und Datenschutz')}</summary>
           <p>
-            Auf dem Mac kannst du alternativ das ZIP entpacken und „MacBook einrichten.command“ öffnen. Der
-            Collector überträgt Verbrauchswerte und Projektmetadaten. Chattexte und Quellcode bleiben auf dem
-            jeweiligen Gerät.
+            {tr(
+              'Auf dem Mac kannst du alternativ das ZIP entpacken und „MacBook einrichten.command“ öffnen. Der Collector überträgt Verbrauchswerte und Projektmetadaten. Chattexte und Quellcode bleiben auf dem jeweiligen Gerät.',
+            )}
           </p>
           <a href="/collector.zip" className="link" download>
             <Download size={16} />
-            Einrichtung für macOS
+            {tr('Einrichtung für macOS')}
           </a>
           {' · '}
           <a className="link" href="/ca.crt" download>
-            CA-Zertifikat laden
+            {tr('CA-Zertifikat laden')}
           </a>
         </details>
       </Card>
@@ -575,11 +592,11 @@ export function Devices({
 export type Run = (path: string, args?: object) => Promise<any>
 
 const preferencePages = [
-  { id: 'netzwerk', title: 'Netzwerk', icon: Wifi },
-  { id: 'anmeldung', title: 'Anmeldung', icon: KeyRound },
-  { id: 'darstellung', title: 'Darstellung', icon: Monitor },
-  { id: 'hinweise', title: 'Hinweise', icon: Bell },
-  { id: 'datensicherung', title: 'Datensicherung', icon: Database },
+  { id: 'netzwerk', title: tr('Netzwerk'), icon: Wifi },
+  { id: 'anmeldung', title: tr('Anmeldung'), icon: KeyRound },
+  { id: 'darstellung', title: tr('Darstellung'), icon: Monitor },
+  { id: 'hinweise', title: tr('Hinweise'), icon: Bell },
+  { id: 'datensicherung', title: tr('Datensicherung'), icon: Database },
 ]
 
 function preferenceFromURL() {
@@ -613,10 +630,12 @@ export function Preferences({
 
   async function backup() {
     setSavingBackup(true)
-    setBackupStatus('Sicherung läuft …')
+    setBackupStatus(tr('Sicherung läuft …'))
     try {
       const confirmed = await run('backup')
-      setBackupStatus(confirmed ? 'Sicherung auf dem Server bestätigt.' : 'Sicherung nicht bestätigt.')
+      setBackupStatus(
+        confirmed ? tr('Sicherung auf dem Server bestätigt.') : tr('Sicherung nicht bestätigt.'),
+      )
     } finally {
       setSavingBackup(false)
     }
@@ -633,7 +652,7 @@ export function Preferences({
 
   return (
     <div className="preferences">
-      <nav className="preferences-nav" aria-label="Einstellungsbereiche">
+      <nav className="preferences-nav" aria-label={tr('Einstellungsbereiche')}>
         {preferencePages.map(({ id, title, icon: Icon }) => (
           <a key={id} href={'#einstellungen/' + id} aria-current={active === id ? 'page' : undefined}>
             <Icon size={17} aria-hidden="true" />
@@ -642,50 +661,48 @@ export function Preferences({
         ))}
         <button type="button" onClick={() => run('logout')}>
           <LogOut size={17} aria-hidden="true" />
-          Abmelden
+          {tr('Abmelden')}
         </button>
       </nav>
       <div className="preferences-panel">
         {active === 'netzwerk' && <Network fingerprint={data.ca_sha256} />}
         {active === 'anmeldung' && <PasskeySettings />}
         {active === 'darstellung' && (
-          <Card name="Darstellung">
+          <Card name={tr('Darstellung')}>
+            <LanguageSwitch />
             <ThemeGallery appearance={appearance} />
             <div className="preferences-line">
               <span>
-                Animationen
+                {tr('Animationen')}
                 <small>
-                  Kurze Übergänge in Diagrammen und Menüs. Die Einstellung für reduzierte Bewegung im System
-                  hat Vorrang.
+                  {tr(
+                    'Kurze Übergänge in Diagrammen und Menüs. Die Einstellung für reduzierte Bewegung im System hat Vorrang.',
+                  )}
                 </small>
               </span>
               <Choices
-                label="Animationen"
+                label={tr('Animationen')}
                 defaultValue={document.documentElement.dataset.motion ?? 'system'}
                 options={[
                   ['system', 'System'],
-                  ['off', 'Aus'],
+                  ['off', tr('Aus')],
                 ]}
                 onChange={(value) => setMotion(value !== 'off')}
               />
             </div>
             <div className="preferences-line">
-              <span>Sprache</span>
-              <span>Deutsch</span>
-            </div>
-            <div className="preferences-line">
-              <span>Zeitzone</span>
+              <span>{tr('Zeitzone')}</span>
               <span>Europe/Berlin</span>
             </div>
             <div className="preferences-line">
-              <span>Version</span>
+              <span>{tr('Version')}</span>
               <span>0.1.0</span>
             </div>
           </Card>
         )}
         {active === 'hinweise' && (
-          <Card name="Interne Benachrichtigungen">
-            {['Verbrauchsschwellen', 'Ereignisse'].map((legend, index) => (
+          <Card name={tr('Interne Benachrichtigungen')}>
+            {[tr('Verbrauchsschwellen'), tr('Ereignisse')].map((legend, index) => (
               <fieldset key={legend} className="preferences-notices" disabled={savingNotices}>
                 <legend>{legend}</legend>
                 <div>
@@ -707,23 +724,25 @@ export function Preferences({
           </Card>
         )}
         {active === 'datensicherung' && (
-          <Card name="Datensicherung">
+          <Card name={tr('Datensicherung')}>
             <div className="preferences-line">
               <span>
-                Datenbank
-                <small>Letzte Sicherung · {moment(data.stats.saved)}</small>
-                <small>Der Collector überträgt standardmäßig keine Chattitel.</small>
+                {tr('Datenbank')}
+                <small>
+                  {tr('Letzte Sicherung ·')} {moment(data.stats.saved)}
+                </small>
+                <small>{tr('Der Collector überträgt standardmäßig keine Chattitel.')}</small>
                 {backupStatus && <small role="status">{backupStatus}</small>}
               </span>
               <button onClick={backup} disabled={savingBackup}>
                 <Database />
-                Jetzt sichern
+                {tr('Jetzt sichern')}
               </button>
             </div>
             <div className="preferences-line">
               <span>
-                Einstellungen
-                <small>Die JSON-Datei enthält auch eigene Namen, Modellpreise und Buchungen.</small>
+                {tr('Einstellungen')}
+                <small>{tr('Die JSON-Datei enthält auch eigene Namen, Modellpreise und Buchungen.')}</small>
               </span>
               <a
                 className="btn"
@@ -731,7 +750,7 @@ export function Preferences({
                 download="codex-monitor.json"
               >
                 <Download />
-                Einstellungen exportieren
+                {tr('Einstellungen exportieren')}
               </a>
             </div>
           </Card>

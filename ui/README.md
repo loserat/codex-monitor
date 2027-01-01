@@ -1,8 +1,18 @@
+Deutsch · [English](README.en.md)
+
 # Codex Monitor · Oberfläche 0.1.0
 
 ## Bedienung
 
 Auf dem Desktop findest du alle Bereiche links. Auf dem Handy zeigt die untere Leiste „Heute“, „Limits“, „Hermes“, „MCP“ und „Mehr“. Die übrigen Seiten findest du unter „Mehr“.
+
+### Sprache
+
+Deutsch ist voreingestellt. Öffne **Einstellungen → Darstellung → Sprache** und wähle **Deutsch** oder **English**. Um von Englisch zu Deutsch zu wechseln, öffne **Settings → Appearance → Language → Deutsch**. Auf dem Handy findest du die Einstellungen unter „Mehr“ oder „More“.
+
+Der Browser speichert deine Wahl für jede Kombination aus Protokoll, Hostname und Port getrennt. Wenn du zwischen der IP-Adresse und dem lokalen Servernamen wechselst, kannst du für beide eine eigene Sprache festlegen.
+
+Die Zeitzone bleibt `Europe/Berlin`. Der Sprachwechsel ändert weder die gewählte Währung noch die gespeicherten Beträge. Nachrichten und Daten von Drittanbietern bleiben in ihrer Originalsprache.
 
 ### Themes
 
@@ -71,7 +81,7 @@ Klicke auf ein Ringsegment oder drücke in der Legende die Leertaste, um den Ant
 - **Lesestatus.** Der Punkt kennzeichnet eine ungelesene Meldung. Ein Klick auf den Punkt oder das Häkchen wechselt den Lesestatus. Der Titel öffnet die Originalquelle und markiert die Meldung als gelesen. Die Sammelaktion gilt für alle Treffer des aktuellen Filters, auch für noch nicht eingeblendete. „Rückgängig“ stellt die zuletzt als gelesen markierten Treffer wieder her. „Deine Nutzung“ führt zur lokalen Statistik des genannten Modells.
 - **Geräte.** Je Gerät siehst du den letzten Kontakt, die Anzahl der Projekte und Chats mit Messwerten sowie die Tokens von heute. „Projekte ansehen“ wählt dieses Gerät und den gesamten Zeitraum. Unter „Sync-Details“ kannst du die importierten Daten prüfen und den Gerätezugang widerrufen. Bisherige Messwerte bleiben erhalten. Für Einzelheiten zur Kopplung siehe [COLLECTOR-SETUP.md](../COLLECTOR-SETUP.md).
 - **Passkeys.** In den Einstellungen einen Passkey für den gemeinsamen Monitor-Zugang erstellen. Nach einer frischen Passwortanmeldung genügt ein Klick mit Bestätigung im Passwortmanager. Nach fünf Minuten und bei einer Passkey-Sitzung ist zur Einrichtung wieder das Passwort erforderlich. Eine Anleitung steht unter [Installation](../INSTALLATION.md#passkey-für-den-gemeinsamen-zugang).
-- **Einstellungen.** Darstellung und Tabellenspalten bleiben im jeweiligen Browser. Die übrigen Einstellungen gelten serverweit. Ein JSON-Export enthält die gespeicherten Zuordnungen, Kosten und Lesestände. Für eine vollständige Wiederherstellung wird ein Datenbankbackup benötigt.
+- **Einstellungen.** Sprache, Darstellung und Tabellenspalten bleiben im jeweiligen Browser. Die übrigen Einstellungen gelten serverweit. Ein JSON-Export enthält die gespeicherten Zuordnungen, Kosten und Lesestände. Für eine vollständige Wiederherstellung wird ein Datenbankbackup benötigt.
 
 Der Name „Codex Monitor“ führt zur Übersicht. Bei sichtbarem Dashboard fragt die Oberfläche den Server ungefähr einmal pro Minute nach neuen Daten. Die letzte Synchronisierung bezeichnet die jüngste Übertragung eines aktiven Geräts. Kontingentmessungen und Nachrichten können einen älteren Stand haben.
 

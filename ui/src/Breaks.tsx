@@ -1,3 +1,4 @@
+import { tr, locale } from './i18n'
 import { useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, CalendarDays, Clock3, X } from 'lucide-react'
 import { day, date, shift, fmt, type Limit, now } from './data'
@@ -25,8 +26,16 @@ type Props = {
   close: () => void
   commit: (s: Schedule) => Promise<boolean>
 }
-const dayNames = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag']
-const scopeNames = ['Datum', 'Wochentag', 'Täglich']
+const dayNames = [
+  tr('Montag'),
+  tr('Dienstag'),
+  tr('Mittwoch'),
+  tr('Donnerstag'),
+  tr('Freitag'),
+  tr('Samstag'),
+  tr('Sonntag'),
+]
+const scopeNames = [tr('Datum'), tr('Wochentag'), tr('Täglich')]
 const minutes = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3))
 const noBreak: Break = { minutes: 0 }
 
@@ -66,22 +75,26 @@ export function Breaks({ initialDate, value, samples, busy, close, commit }: Pro
     return () => dialog.close()
   }, [])
   return (
-    <dialog ref={ref} className="calendar breaks" onCancel={close} aria-label="Auszeiten planen">
+    <dialog ref={ref} className="calendar breaks" onCancel={close} aria-label={tr('Auszeiten planen')}>
       <div className="spread">
         <h2>
           <Clock3 size={18} />
-          Auszeiten planen
+          {tr('Auszeiten planen')}
         </h2>
-        <button aria-label="Schließen" onClick={close}>
+        <button aria-label={tr('Schließen')} onClick={close}>
           <X size={16} />
         </button>
       </div>
-      <div className="break-days" role="group" aria-label="Nächste sieben Tage">
+      <div className="break-days" role="group" aria-label={tr('Nächste sieben Tage')}>
         {Array.from({ length: 7 }, (_, i) => {
           const targetDay = shift(today, i)
           const pause = daySelected(draft, targetDay) ? (ruleAt(draft, targetDay)?.minutes ?? 0) : 1440
           const summary =
-            pause === 1440 ? 'Ganzer Tag Pause' : pause ? lengthLabel(pause) + ' Pause' : 'Keine Pause'
+            pause === 1440
+              ? tr('Ganzer Tag Pause')
+              : pause
+                ? lengthLabel(pause) + tr(' Pause')
+                : tr('Keine Pause')
           return (
             <button
               key={targetDay}
@@ -104,14 +117,14 @@ export function Breaks({ initialDate, value, samples, busy, close, commit }: Pro
       <div className="day-step">
         <button
           disabled={invalid || d <= today}
-          aria-label="Voriger Tag"
+          aria-label={tr('Voriger Tag')}
           onClick={() => changeDay(shift(d, -1))}
         >
           <ChevronLeft />
         </button>
         <label>
           <span>
-            {d === today ? 'Heute · ' : ''}
+            {d === today ? tr('Heute · ') : ''}
             {dayNames[w]}
           </span>
           <span className="break-date">
@@ -119,8 +132,8 @@ export function Breaks({ initialDate, value, samples, busy, close, commit }: Pro
               {date(d)} <CalendarDays size={15} />
             </span>
             <input
-              aria-label="Datum der Auszeit"
-              lang="de"
+              aria-label={tr('Datum der Auszeit')}
+              lang={locale}
               type="date"
               min={today}
               value={d}
@@ -131,24 +144,24 @@ export function Breaks({ initialDate, value, samples, busy, close, commit }: Pro
         </label>
         <button
           disabled={invalid || d >= '9999-12-30'}
-          aria-label="Nächster Tag"
+          aria-label={tr('Nächster Tag')}
           onClick={() => changeDay(shift(d, 1))}
         >
           <ChevronRight />
         </button>
       </div>
       <div className="break-scope">
-        <div className="choice-caption">Gültig für</div>
+        <div className="choice-caption">{tr('Gültig für')}</div>
         <Choices
           className="break-scopes"
           disabled={invalid}
-          label="Gültig für"
+          label={tr('Gültig für')}
           value={String(scope)}
           onChange={(v) => setScope(+v)}
           options={[
-            ['0', 'Nur ' + date(d)],
-            ['1', 'Jeden ' + dayNames[w]],
-            ['2', 'Jeden Tag'],
+            ['0', tr('Nur ') + date(d)],
+            ['1', tr('Jeden ') + dayNames[w]],
+            ['2', tr('Jeden Tag')],
           ]}
         />
       </div>
@@ -157,7 +170,7 @@ export function Breaks({ initialDate, value, samples, busy, close, commit }: Pro
           aria-pressed={!timed}
           onClick={() => timed && update({ minutes: Math.round(duration / 15) * 15 })}
         >
-          Dauer
+          {tr('Dauer')}
         </button>
         <button
           aria-pressed={timed}
@@ -165,13 +178,13 @@ export function Breaks({ initialDate, value, samples, busy, close, commit }: Pro
             !timed && update({ start: 0, minutes: duration > 0 && duration < 1440 ? duration : 480 })
           }
         >
-          Von / bis
+          {tr('Von / bis')}
         </button>
       </div>
       {timed ? (
         <div className="break-times">
           <label>
-            Von
+            {tr('Von')}
             <input
               type="time"
               required
@@ -185,7 +198,7 @@ export function Breaks({ initialDate, value, samples, busy, close, commit }: Pro
             />
           </label>
           <label>
-            Bis
+            {tr('Bis')}
             <input
               type="time"
               required
@@ -201,7 +214,7 @@ export function Breaks({ initialDate, value, samples, busy, close, commit }: Pro
       ) : (
         <>
           <label className="duration-label" htmlFor="pause-length">
-            Zeit ohne Codex <b>{lengthLabel(duration)}</b>
+            {tr('Zeit ohne Codex')} <b>{lengthLabel(duration)}</b>
           </label>
           <input
             id="pause-length"
@@ -224,8 +237,12 @@ export function Breaks({ initialDate, value, samples, busy, close, commit }: Pro
       )}
       <div className="break-chart">
         <div className="spread">
-          <b>{lengthLabel(1440 - duration)} eingeplant</b>
-          <small>{lengthLabel(duration)} Pause</small>
+          <b>
+            {lengthLabel(1440 - duration)} {tr('eingeplant')}
+          </b>
+          <small>
+            {lengthLabel(duration)} {tr('Pause')}
+          </small>
         </div>
         <div className="break-scale" aria-hidden="true">
           {intervals.map(([start, end], i) => (
@@ -241,68 +258,70 @@ export function Breaks({ initialDate, value, samples, busy, close, commit }: Pro
         ) : null}
       </div>
       {invalid ? (
-        <p role="alert">Bitte verschiedene Uhrzeiten wählen.</p>
+        <p role="alert">{tr('Bitte verschiedene Uhrzeiten wählen.')}</p>
       ) : (
         <p>
           {timed
             ? intervals.length === 2
-              ? 'Auf diesen Tag verteilt von 00:00 bis ' +
+              ? tr('Auf diesen Tag verteilt von 00:00 bis ') +
                 clock(intervals[0][1]) +
-                ' und von ' +
+                tr(' und von ') +
                 clock(intervals[1][0]) +
-                ' bis 24:00.'
-              : 'Pause von ' +
+                tr(' bis 24:00.')
+              : tr('Pause von ') +
                 clock(rule.start!) +
-                ' bis ' +
+                tr(' bis ') +
                 clock(rule.start! + duration) +
-                ' Uhr · Berliner Zeit.'
-            : 'Für das Budget zählen ' +
+                tr(' Uhr · Berliner Zeit.')
+            : tr('Für das Budget zählen ') +
               fmt((1440 - duration) / 14.4) +
               (scope === 2 && duration < 1440
-                ? ' % der Zeit. Bei gleichem Anteil an allen Tagen bleibt die Verteilung gleich.'
-                : ' % der Tageszeit. Beginn und Reset des Wochenlimits zählen anteilig.')}
+                ? tr(' % der Zeit. Bei gleichem Anteil an allen Tagen bleibt die Verteilung gleich.')
+                : tr(' % der Tageszeit. Beginn und Reset des Wochenlimits zählen anteilig.'))}
         </p>
       )}
       <div className="break-rule">
         <small>
           {spec
-            ? 'Eigene Regel · ' + scopeNames[scope]
+            ? tr('Eigene Regel · ') + scopeNames[scope]
             : scope === 2
-              ? 'Keine tägliche Vorgabe'
+              ? tr('Keine tägliche Vorgabe')
               : scope === 0 && draft.breaks?.[wkey]
-                ? 'Wie jeden ' + dayNames[w]
+                ? tr('Wie jeden ') + dayNames[w]
                 : draft.breaks?.daily
-                  ? 'Tägliche Vorgabe'
-                  : 'Keine Auszeit hinterlegt'}
+                  ? tr('Tägliche Vorgabe')
+                  : tr('Keine Auszeit hinterlegt')}
         </small>
-        {spec && <button onClick={() => update()}>Regel entfernen</button>}
+        {spec && <button onClick={() => update()}>{tr('Regel entfernen')}</button>}
       </div>
       <div className="calendar-preview" aria-live="polite">
-        <b>Vorschau · {date(d)}</b>
-        {blocked && <span>Eine genauere Regel hat für diesen Tag Vorrang.</span>}
+        <b>
+          {tr('Vorschau ·')} {date(d)}
+        </b>
+        {blocked && <span>{tr('Eine genauere Regel hat für diesen Tag Vorrang.')}</span>}
         {invalid ? (
-          <span>Vorschau nach Eingabe der Uhrzeiten.</span>
+          <span>{tr('Vorschau nach Eingabe der Uhrzeiten.')}</span>
         ) : !selected ? (
           <div className="spread">
-            <span>Ganztägige Pause</span>
-            <button onClick={() => setDraft(flip(draft, d))}>Tag aktivieren</button>
+            <span>{tr('Ganztägige Pause')}</span>
+            <button onClick={() => setDraft(flip(draft, d))}>{tr('Tag aktivieren')}</button>
           </div>
         ) : !target ? (
-          <span>Noch kein Wochenlimit für diesen Tag gemessen.</span>
+          <span>{tr('Noch kein Wochenlimit für diesen Tag gemessen.')}</span>
         ) : !target.on ? (
-          <span>Für diesen Tag bleibt bis zum Reset keine Nutzungszeit.</span>
+          <span>{tr('Für diesen Tag bleibt bis zum Reset keine Nutzungszeit.')}</span>
         ) : (
           <span>
-            {d === today ? 'Heute noch ' : 'Tagesbudget '}
-            {fmt(target.amount)} Pkt. · {lengthLabel(Math.round(target.usable / 60))}{' '}
-            {d === today ? 'ab jetzt' : 'bis Tagesende oder Reset'}
+            {d === today ? tr('Heute noch ') : tr('Tagesbudget ')}
+            {fmt(target.amount)} {tr('Pkt. ·')} {lengthLabel(Math.round(target.usable / 60))}{' '}
+            {d === today ? tr('ab jetzt') : tr('bis Tagesende oder Reset')}
           </span>
         )}
       </div>
-      {conflict && <p role="alert">Plan wurde geändert. Bitte Auszeiten neu öffnen.</p>}
-      {error && <p role="alert">Speichern fehlgeschlagen. Bitte erneut versuchen.</p>}
+      {conflict && <p role="alert">{tr('Plan wurde geändert. Bitte Auszeiten neu öffnen.')}</p>}
+      {error && <p role="alert">{tr('Speichern fehlgeschlagen. Bitte erneut versuchen.')}</p>}
       <div className="spread">
-        <button onClick={close}>Abbrechen</button>
+        <button onClick={close}>{tr('Abbrechen')}</button>
         <button
           className="primary"
           disabled={busy || invalid || conflict || sameSchedule(original.current, draft)}
@@ -311,7 +330,7 @@ export function Breaks({ initialDate, value, samples, busy, close, commit }: Pro
             else warn(true)
           }}
         >
-          Speichern
+          {tr('Speichern')}
         </button>
       </div>
     </dialog>

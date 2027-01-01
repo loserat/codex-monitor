@@ -1,3 +1,4 @@
+import { tr } from './i18n'
 import { useEffect, useState, type FormEvent } from 'react'
 import { ArrowUpRight, Fingerprint, KeyRound, Trash2 } from 'lucide-react'
 import { browserSupportsWebAuthn, startAuthentication, startRegistration } from '@simplewebauthn/browser'
@@ -8,17 +9,19 @@ type Entry = { id: number; created: number; last_used: number | null }
 type Info = { origin: string | null; registered: boolean }
 type Account = Info & { keys: Entry[]; current: number | null; fresh_until: number | null }
 function errorText(error: unknown) {
-  if (!(error instanceof Error)) return 'Bitte erneut versuchen.'
+  if (!(error instanceof Error)) return tr('Bitte erneut versuchen.')
   if (error.name === 'NotAllowedError' || error.name === 'AbortError')
-    return 'Vorgang abgebrochen oder Zeit abgelaufen.'
+    return tr('Vorgang abgebrochen oder Zeit abgelaufen.')
   if (error.name === 'InvalidStateError')
-    return 'Dieser Passwortmanager enthält bereits einen Passkey für den Monitor.'
+    return tr('Dieser Passwortmanager enthält bereits einen Passkey für den Monitor.')
   if (error.name === 'SecurityError' || error.name === 'NotSupportedError')
-    return 'Prüfe die lokale Adresse und das HTTPS-Zertifikat im Browser.'
-  if (error.message === '401') return 'Sitzung abgelaufen. Melde dich erneut an.'
+    return tr('Prüfe die lokale Adresse und das HTTPS-Zertifikat im Browser.')
+  if (error.message === '401') return tr('Sitzung abgelaufen. Melde dich erneut an.')
   if (error.message === 'Failed to fetch' || error.message === 'Load failed')
-    return 'Der Monitor ist gerade nicht erreichbar.'
-  return error.name === 'Error' ? error.message : 'Passkey nicht verfügbar. Verwende dein Dashboard-Passwort.'
+    return tr('Der Monitor ist gerade nicht erreichbar.')
+  return error.name === 'Error'
+    ? error.message
+    : tr('Passkey nicht verfügbar. Verwende dein Dashboard-Passwort.')
 }
 const supported = () => window.isSecureContext && browserSupportsWebAuthn()
 function NamedAddress({ info, setup }: { info: Info; setup?: boolean }) {
@@ -30,10 +33,10 @@ function NamedAddress({ info, setup }: { info: Info; setup?: boolean }) {
     >
       <KeyRound size={17} />
       {setup
-        ? 'Passkey-Einstellungen öffnen'
+        ? tr('Passkey-Einstellungen öffnen')
         : info.registered
-          ? 'Zur Passkey-Anmeldung'
-          : 'Passkey einrichten'}{' '}
+          ? tr('Zur Passkey-Anmeldung')
+          : tr('Passkey einrichten')}{' '}
       <ArrowUpRight size={15} />
     </a>
   )
@@ -65,11 +68,12 @@ export function PasskeyLogin({
   }, [])
   if (!info?.origin) return null
   if (info.origin !== location.origin) return <NamedAddress info={info} />
-  if (!supported()) return <p>Passkeys sind in diesem Browser nicht verfügbar. Prüfe die HTTPS-Verbindung.</p>
+  if (!supported())
+    return <p>{tr('Passkeys sind in diesem Browser nicht verfügbar. Prüfe die HTTPS-Verbindung.')}</p>
   if (!info.registered)
     return (
       <p className="first-key">
-        Nach der Anmeldung kannst du unter „Einstellungen“ einen Passkey einrichten.
+        {tr('Nach der Anmeldung kannst du unter „Einstellungen“ einen Passkey einrichten.')}
       </p>
     )
   async function login() {
@@ -90,10 +94,10 @@ export function PasskeyLogin({
     <>
       <button className="primary wide key-login" type="button" disabled={busy || waiting} onClick={login}>
         <Fingerprint />
-        {waiting ? 'Auf Bestätigung warten …' : 'Mit Passkey anmelden'}
+        {waiting ? tr('Auf Bestätigung warten …') : tr('Mit Passkey anmelden')}
       </button>
       {error && <p role="alert">{error}</p>}
-      <div className="key-divider">oder</div>
+      <div className="key-divider">{tr('oder')}</div>
     </>
   )
 }
@@ -143,14 +147,14 @@ export function PasskeySettings() {
           location.reload()
           return
         }
-        notify('Passkey entfernt. Zugehörige Sitzungen wurden beendet.')
+        notify(tr('Passkey entfernt. Zugehörige Sitzungen wurden beendet.'))
         setRemove(undefined)
       } else {
         const optionsJSON = await api('passkeys/register/options', { password })
         const credential = await startRegistration({ optionsJSON })
         await api('passkeys/register/verify', { credential })
         add(false)
-        notify('Passkey eingerichtet. Bei der nächsten Anmeldung kannst du ihn direkt auswählen.')
+        notify(tr('Passkey eingerichtet. Bei der nächsten Anmeldung kannst du ihn direkt auswählen.'))
       }
       await refresh()
     } catch (e) {
@@ -164,20 +168,21 @@ export function PasskeySettings() {
   return (
     <Card name="Passkeys" cls="key-settings">
       {!account ? null : !account.origin ? (
-        <p>Für Passkeys fehlt der lokale Servername.</p>
+        <p>{tr('Für Passkeys fehlt der lokale Servername.')}</p>
       ) : account.origin !== location.origin ? (
         <>
           <p>
-            Passkeys verwenden die lokale Adresse <b>{new URL(account.origin).hostname}</b>. Melde dich dort
-            einmal mit deinem Dashboard-Passwort an.
+            {tr('Passkeys verwenden die lokale Adresse')} <b>{new URL(account.origin).hostname}</b>
+            {tr('. Melde dich dort einmal mit deinem Dashboard-Passwort an.')}
           </p>
           <NamedAddress info={account} setup />
         </>
       ) : (
         <>
           <p>
-            Ein Zugang für den gesamten Monitor. Mit einem synchronisierten Passwortmanager genügt ein Passkey
-            für alle deine Geräte.
+            {tr(
+              'Ein Zugang für den gesamten Monitor. Mit einem synchronisierten Passwortmanager genügt ein Passkey für alle deine Geräte.',
+            )}
           </p>
           {account.keys.map((k) => (
             <div className="saved-key" key={k.id}>
@@ -185,11 +190,11 @@ export function PasskeySettings() {
               <div>
                 <b>
                   Passkey{account.keys.length > 1 ? ' ' + k.id : ''}
-                  {k.id === account.current ? ' · Diese Sitzung' : ''}
+                  {k.id === account.current ? tr(' · Diese Sitzung') : ''}
                 </b>
                 <small>
-                  Erstellt am {moment(k.created)}
-                  {k.last_used ? ' · Zuletzt genutzt am ' + moment(k.last_used) : ''}
+                  {tr('Erstellt am')} {moment(k.created)}
+                  {k.last_used ? tr(' · Zuletzt genutzt am ') + moment(k.last_used) : ''}
                 </small>
               </div>
               <button
@@ -197,15 +202,15 @@ export function PasskeySettings() {
                 className="link"
                 disabled={busy}
                 onClick={() => choose(k)}
-                aria-label={'Passkey ' + k.id + ' entfernen'}
+                aria-label={'Passkey ' + k.id + tr(' entfernen')}
               >
                 <Trash2 />
-                Entfernen
+                {tr('Entfernen')}
               </button>
             </div>
           ))}
           {!remove && !supported() ? (
-            <p>Dieser Browser unterstützt hier keine Passkeys. Prüfe die HTTPS-Verbindung.</p>
+            <p>{tr('Dieser Browser unterstützt hier keine Passkeys. Prüfe die HTTPS-Verbindung.')}</p>
           ) : !remove && account.registered && !adding ? (
             <button
               className="link mt-3"
@@ -214,19 +219,21 @@ export function PasskeySettings() {
                 add(true)
               }}
             >
-              Weiteren Passkey hinzufügen
+              {tr('Weiteren Passkey hinzufügen')}
             </button>
           ) : (
             <form className="key-action" key={remove?.id ?? 'add'} onSubmit={submit}>
               {remove && (
                 <p>
-                  Passkey vom {moment(remove.created)} entfernen? Alle damit gestarteten Sitzungen enden. Der
-                  Eintrag im Passwortmanager bleibt erhalten.
+                  {tr('Passkey vom')} {moment(remove.created)}
+                  {tr(
+                    ' entfernen? Alle damit gestarteten Sitzungen enden. Der Eintrag im Passwortmanager bleibt erhalten.',
+                  )}
                 </p>
               )}
               {(remove || !fresh) && (
                 <label>
-                  Dashboard-Passwort bestätigen
+                  {tr('Dashboard-Passwort bestätigen')}
                   <input
                     required
                     name="password"
@@ -240,16 +247,16 @@ export function PasskeySettings() {
                 <button type="submit" className={remove ? 'danger' : 'primary'} disabled={busy}>
                   {remove ? <Trash2 /> : <Fingerprint />}
                   {busy
-                    ? 'Bestätigung läuft …'
+                    ? tr('Bestätigung läuft …')
                     : remove
-                      ? 'Passkey entfernen'
+                      ? tr('Passkey entfernen')
                       : account.registered
-                        ? 'Weiteren Passkey hinzufügen'
-                        : 'Passkey einrichten'}
+                        ? tr('Weiteren Passkey hinzufügen')
+                        : tr('Passkey einrichten')}
                 </button>
                 {(remove || adding) && (
                   <button type="button" disabled={busy} onClick={() => choose()}>
-                    Abbrechen
+                    {tr('Abbrechen')}
                   </button>
                 )}
               </div>

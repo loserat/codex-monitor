@@ -1,3 +1,4 @@
+import { modelName, tr } from './i18n'
 import { Choices } from './Choices'
 import { revealChart } from './motion'
 import { useState, useMemo, useRef, type ReactNode } from 'react'
@@ -26,6 +27,7 @@ import {
   sum,
   day,
   date,
+  shortDate,
   shift,
   fmt,
   pct,
@@ -82,7 +84,7 @@ function bucket(ts: number, grain: Grain) {
       return day(ts)
   }
 }
-const weekdays = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa']
+const weekdays = [tr('So'), tr('Mo'), tr('Di'), tr('Mi'), tr('Do'), tr('Fr'), tr('Sa')]
 function ActivityBars({
   rows,
   period,
@@ -155,7 +157,7 @@ function ActivityBars({
   const labels = Array.from({ length: Math.max(0, slots) }, (_, i) => label(i))
   const max = Math.max(1, ...Array.from(values.values(), (n) => n || 0))
   const selected = picked && labels.includes(picked) ? picked : undefined
-  const full = (k: string) => (daily ? k + ' Uhr' : grouped ? k.split('-').reverse().join('/') : date(k))
+  const full = (k: string) => (daily ? k + tr(' Uhr') : grouped ? k.split('-').reverse().join('/') : date(k))
   const tick = (k: string) =>
     detail
       ? k
@@ -165,7 +167,7 @@ function ActivityBars({
           ? k.slice(-2) + '/' + k.slice(2, 4)
           : slots === 7
             ? weekdays[new Date(k).getUTCDay()]
-            : date(k).slice(0, 6)
+            : shortDate(k)
   const ticks = slots <= 7 ? slots : daily ? 6 : 5
   const highlight = selected ?? bucket(now(), grain)
   const mark = (a: number, b: number) => {
@@ -173,11 +175,11 @@ function ActivityBars({
       last = labels[Math.max(a, b)]
     const label =
       grain === 'hour'
-        ? first + ' – ' + last.slice(0, 2) + ':59 Uhr'
+        ? first + ' – ' + last.slice(0, 2) + tr(':59 Uhr')
         : a === b
           ? full(first)
           : daily
-            ? first + ' – ' + last + ' Uhr'
+            ? first + ' – ' + last + tr(' Uhr')
             : full(first) + ' – ' + full(last)
     select({ grain, first, last, label })
   }
@@ -189,7 +191,13 @@ function ActivityBars({
   }
   const focusIndex = Math.max(0, labels.indexOf(highlight))
   const [unit, factor] =
-    max >= 1e9 ? ['Mrd.', 1e9] : max >= 1e6 ? ['Mio.', 1e6] : max >= 1000 ? ['Tsd.', 1000] : ['', 1]
+    max >= 1e9
+      ? [tr('Mrd.'), 1e9]
+      : max >= 1e6
+        ? [tr('Mio.'), 1e6]
+        : max >= 1000
+          ? [tr('Tsd.'), 1000]
+          : ['', 1]
   const scale = (Math.ceil((max / factor) * 2) / 2) * factor
   const value = selected ? values.get(selected) : null
   return (
@@ -203,23 +211,23 @@ function ActivityBars({
           >
             {detail ? (
               <>
-                <ArrowLeft size={14} /> Ganzer Tag
+                <ArrowLeft size={14} /> {tr('Ganzer Tag')}
               </>
             ) : (
               <>
-                Letzte aktive Stunde <ChevronRight size={14} />
+                {tr('Letzte aktive Stunde')} <ChevronRight size={14} />
               </>
             )}
           </button>
           {detail ? (
             <>
               <small className="hour-total">{fmt(sum(selectedHour ?? []), true)} Tokens</small>
-              <div className="hour-step" role="group" aria-label="Stunde anzeigen">
+              <div className="hour-step" role="group" aria-label={tr('Stunde anzeigen')}>
                 <button
                   type="button"
                   disabled={!before}
-                  title="Vorherige aktive Stunde"
-                  aria-label="Vorherige aktive Stunde"
+                  title={tr('Vorherige aktive Stunde')}
+                  aria-label={tr('Vorherige aktive Stunde')}
                   onClick={() => changeHour(before)}
                 >
                   <ChevronLeft size={16} />
@@ -230,8 +238,8 @@ function ActivityBars({
                 <button
                   type="button"
                   disabled={!after}
-                  title="Nächste aktive Stunde"
-                  aria-label="Nächste aktive Stunde"
+                  title={tr('Nächste aktive Stunde')}
+                  aria-label={tr('Nächste aktive Stunde')}
                   onClick={() => changeHour(after)}
                 >
                   <ChevronRight size={16} />
@@ -239,7 +247,7 @@ function ActivityBars({
               </div>
             </>
           ) : (
-            <small>Stundenbalken anklicken</small>
+            <small>{tr('Stundenbalken anklicken')}</small>
           )}
         </div>
       )}
@@ -257,8 +265,10 @@ function ActivityBars({
             ref={revealChart}
             key={detail ?? 'range'}
             role="group"
-            aria-label="Tokenverbrauch nach Zeit"
-            aria-description="Zum Markieren ziehen oder Umschalt und Pfeiltasten verwenden. Escape hebt die Auswahl auf."
+            aria-label={tr('Tokenverbrauch nach Zeit')}
+            aria-description={tr(
+              'Zum Markieren ziehen oder Umschalt und Pfeiltasten verwenden. Escape hebt die Auswahl auf.',
+            )}
             onPointerMove={(e) => {
               const d = drag.current
               if (!d || d.id !== e.pointerId) return
@@ -341,8 +351,8 @@ function ActivityBars({
                   aria-label={
                     full(k) +
                     ', ' +
-                    (v == null ? 'keine Messung' : fmt(v) + ' Tokens') +
-                    (drill ? ', Minuten anzeigen' : '')
+                    (v == null ? tr('keine Messung') : fmt(v) + ' Tokens') +
+                    (drill ? tr(', Minuten anzeigen') : '')
                   }
                 >
                   <span
@@ -366,7 +376,7 @@ function ActivityBars({
                 left: Math.min(76, Math.max(24, ((labels.indexOf(selected) + 0.5) / slots) * 100)) + '%',
               }}
             >
-              {full(selected)} · {value != null ? fmt(value) + ' Tokens' : 'Keine Messung'}
+              {full(selected)} · {value != null ? fmt(value) + ' Tokens' : tr('Keine Messung')}
               {slice && value != null && (
                 <small>
                   {slice.name} · {fmt(parts?.get(selected) ?? 0)}
@@ -414,7 +424,7 @@ function UsageChart({
   const change = useMemo(() => delta(total, sum(prev)), [total, prev])
   const start = period[0] || day(rows[0]?.ts)
   const selectionTitle = [
-    span?.label ?? (selected === 0 ? 'Heute' : selected === 1 ? 'Gestern' : 'Zeitraum'),
+    span?.label ?? (selected === 0 ? tr('Heute') : selected === 1 ? tr('Gestern') : tr('Zeitraum')),
     slice?.name,
   ]
     .filter(Boolean)
@@ -432,13 +442,13 @@ function UsageChart({
       <div className="chart-head">
         <h2>
           <Activity />
-          Tokenverbrauch
+          {tr('Tokenverbrauch')}
         </h2>
         <div className="chart-actions">
           <button
             className="plain"
-            aria-label={exact ? 'Kurzform' : 'Exakte Werte'}
-            title={exact ? 'Kurzform' : 'Exakte Werte'}
+            aria-label={exact ? tr('Kurzform') : tr('Exakte Werte')}
+            title={exact ? tr('Kurzform') : tr('Exakte Werte')}
             onClick={() => show(!exact)}
           >
             {exact ? <Minimize2 /> : <Maximize2 />}
@@ -447,13 +457,15 @@ function UsageChart({
         </div>
       </div>
       <div className={'time-totals' + (exact ? ' exact' : '')}>
-        {['Heute', 'Gestern', 'Diese Woche', 'Dieser Monat'].map((title, i) => (
+        {[tr('Heute'), tr('Gestern'), tr('Diese Woche'), tr('Dieser Monat')].map((title, i) => (
           <button key={title} aria-pressed={selected === ids[i]} onClick={() => choose(ids[i])}>
             <small>{title}</small>
             <b>{fmt(values[i], !exact)}</b>
             <small
               className="api-inline"
-              title={estimates[i].partial ? 'API-Schätzung für den bepreisten Anteil' : 'API-Schätzung'}
+              title={
+                estimates[i].partial ? tr('API-Schätzung für den bepreisten Anteil') : tr('API-Schätzung')
+              }
             >
               API {estimates[i].eur == null ? '–' : '≈ ' + money(estimates[i].eur, 'EUR')}
               {estimates[i].partial && estimates[i].eur != null ? '*' : ''}
@@ -462,11 +474,11 @@ function UsageChart({
         ))}
       </div>
       {estimates.some((e) => e.partial && e.eur != null) && (
-        <small className="api-partial">* Teilbetrag für berechenbare Tokens</small>
+        <small className="api-partial">{tr('* Teilbetrag für berechenbare Tokens')}</small>
       )}
       {selected === 9 && (
         <button className="link" onClick={() => open('range', '')}>
-          {date(start)} – {date(period[1])} ändern
+          {date(start)} – {date(period[1])} {tr('ändern')}
         </button>
       )}
       {pending ? (
@@ -476,7 +488,7 @@ function UsageChart({
       ) : rows.length ? (
         <ActivityBars key={start + period[1]} rows={rows} period={period} interaction={interaction} />
       ) : (
-        <p className="empty-chart">Keine Messungen im gewählten Zeitraum.</p>
+        <p className="empty-chart">{tr('Keine Messungen im gewählten Zeitraum.')}</p>
       )}
       {!pending &&
         (span || slice ? (
@@ -484,14 +496,21 @@ function UsageChart({
             <span className="selection-label" title={selectionTitle}>
               {selectionTitle}
             </span>
-            <b aria-live="polite">{subset.length ? fmt(sum(subset), !exact) + ' Tokens' : 'Keine Messung'}</b>
+            <b aria-live="polite">
+              {subset.length ? fmt(sum(subset), !exact) + ' Tokens' : tr('Keine Messung')}
+            </b>
             {cost != null && (
               <small>
                 ≈ {money(cost, 'EUR')}
                 {subset.some((e) => e.eur == null) ? '*' : ''}
               </small>
             )}
-            <button className="plain" aria-label="Auswahl aufheben" title="Auswahl aufheben" onClick={clear}>
+            <button
+              className="plain"
+              aria-label={tr('Auswahl aufheben')}
+              title={tr('Auswahl aufheben')}
+              onClick={clear}
+            >
               <X />
             </button>
           </div>
@@ -501,11 +520,11 @@ function UsageChart({
               <b>{fmt(total, !exact)} Tokens</b>
               <ArrowUpRight />
             </button>
-            <small className="drag-tip">Ziehen zum Markieren</small>
+            <small className="drag-tip">{tr('Ziehen zum Markieren')}</small>
             {change != null && (
               <small>
                 {change > 0 ? '+' : ''}
-                {pct(change)} zur Vorperiode
+                {pct(change)} {tr('zur Vorperiode')}
               </small>
             )}
           </div>
@@ -517,11 +536,11 @@ function UsageChart({
 const segments = ['var(--signal)', 'var(--series2)', 'var(--series3)', 'var(--series4)', 'var(--series5)']
 const by = [
   (e: Usage) => e.project,
-  (e: Usage) => e.model || 'Unbekannt',
+  (e: Usage) => modelName(e.model || tr('Unbekannt')),
   (e: Usage) => kind[e.kind],
   (e: Usage) => e.device,
 ]
-const labels = ['Projekte', 'Modelle', 'Sitzungstypen', 'Geräte', 'Modelle · Gesamt']
+const labels = [tr('Projekte'), tr('Modelle'), tr('Sitzungstypen'), tr('Geräte'), tr('Modelle · Gesamt')]
 
 const distributionOptions = [FolderClosed, Cpu, MessagesSquare, MonitorSmartphone, History].map(
   (Icon, i): [string, string, ReactNode] => [String(i), labels[i], <Icon size={15} aria-hidden="true" />],
@@ -559,7 +578,7 @@ function LinkedCharts(props: Props) {
     [scoped, mode, report],
   )
   const combined = all.slice(4).reduce((sum, m) => sum + (m.value ?? 0), 0)
-  const top = all.length > 5 ? [...all.slice(0, 4), { name: 'Weitere', value: combined }] : all
+  const top = all.length > 5 ? [...all.slice(0, 4), { name: tr('Weitere'), value: combined }] : all
   const focus = over ?? pinned
   const active = top.find((t) => t.name === focus)
   const selectedIndex = top.findIndex((t) => t.name === pinned)
@@ -594,10 +613,10 @@ function LinkedCharts(props: Props) {
         <div className="chart-head">
           <h2>
             <ChartPie />
-            Verteilung
+            {tr('Verteilung')}
           </h2>
           <Choices
-            label="Verteilung nach"
+            label={tr('Verteilung nach')}
             className="distribution-tabs"
             value={String(mode)}
             options={distributionOptions}
@@ -613,7 +632,7 @@ function LinkedCharts(props: Props) {
         {pending && mode !== 4 ? (
           <div className="loading-range">{pending}</div>
         ) : !total ? (
-          <p className="empty-chart">Keine Messungen im gewählten Zeitraum.</p>
+          <p className="empty-chart">{tr('Keine Messungen im gewählten Zeitraum.')}</p>
         ) : (
           <div className="composition" key={mode} ref={revealChart} onMouseLeave={() => hover(undefined)}>
             <div className="donut">
@@ -623,7 +642,7 @@ function LinkedCharts(props: Props) {
                 strokeWidth="13"
                 transform="rotate(-90)"
                 role="img"
-                aria-label={'Tokenanteile nach ' + labels[mode]}
+                aria-label={tr('Tokenanteile nach ') + labels[mode]}
               >
                 {top.map(({ name, value }, i) => {
                   const percent = ((value ?? 0) / total) * 100
@@ -646,14 +665,16 @@ function LinkedCharts(props: Props) {
                       onMouseEnter={() => hover(name)}
                       onClick={() => toggle(name)}
                     >
-                      <title>{name} · Im Verbrauch hervorheben</title>
+                      <title>
+                        {name} {tr('· Im Verbrauch hervorheben')}
+                      </title>
                     </circle>
                   )
                 })}
               </svg>
               <span>
                 <b>{active ? pct(ratio(active.value, total)) : mode === 4 ? report.count : all.length}</b>
-                <small>{active ? 'Anteil' : mode === 4 ? 'Modelle' : labels[mode]}</small>
+                <small>{active ? tr('Anteil') : mode === 4 ? tr('Modelle') : labels[mode]}</small>
               </span>
             </div>
             <div className="legend-list">
@@ -662,7 +683,7 @@ function LinkedCharts(props: Props) {
                   key={i}
                   data-focus={name === focus}
                   data-pinned={name === pinned}
-                  title="Leertaste zum Hervorheben im Verbrauch"
+                  title={tr('Leertaste zum Hervorheben im Verbrauch')}
                   onKeyDown={(e) => {
                     if (e.key === ' ') {
                       e.preventDefault()
@@ -683,8 +704,8 @@ function LinkedCharts(props: Props) {
                   }
                 >
                   <span className="legend-dot" style={{ background: segments[i] }} />
-                  <span className="truncate" title={name}>
-                    {name}
+                  <span className="truncate" title={mode === 4 ? modelName(name) : name}>
+                    {mode === 4 ? modelName(name) : name}
                   </span>
                   <b>{pct(ratio(value, total))}</b>
                   <span className="mini-track">
@@ -705,15 +726,15 @@ function LinkedCharts(props: Props) {
         {(!pending || mode === 4) && (
           <div className="chart-footer">
             <small>
-              {fmt(total, true)} Tokens{mode === 4 ? ' gesamt' : span ? ' · Auswahl' : ''}
+              {fmt(total, true)} Tokens{mode === 4 ? tr(' gesamt') : span ? tr(' · Auswahl') : ''}
             </small>
             {span ? (
               <button className="plain" onClick={clear}>
-                Zurücksetzen <X />
+                {tr('Zurücksetzen')} <X />
               </button>
             ) : (
               <button className="plain" onClick={() => go([1, 9, 2, 7, 9][mode])}>
-                {mode === 1 ? 'Modelle gesamt' : 'Alle anzeigen'} <ArrowUpRight />
+                {mode === 1 ? tr('Modelle gesamt') : tr('Alle anzeigen')} <ArrowUpRight />
               </button>
             )}
           </div>
@@ -734,7 +755,7 @@ export function Overview(props: Props) {
   const activity = activityTotals(data.agents ?? [])
   const totals = [
     {
-      label: 'Modelle',
+      label: tr('Modelle'),
       icon: Cpu,
       value: history.summary ? fmt(history.count) : '–',
       info: fmt(history.summary?.total ?? null, true) + ' Tokens',
@@ -744,34 +765,39 @@ export function Overview(props: Props) {
       label: 'Hermes',
       icon: Bot,
       value: fmt(activity.api),
-      info: 'API-Aufrufe · ' + activity.profiles + (activity.profiles === 1 ? ' Profil' : ' Profile'),
+      info:
+        tr('API-Aufrufe · ') + activity.profiles + (activity.profiles === 1 ? tr(' Profil') : tr(' Profile')),
       page: 10,
     },
     {
       label: 'MCP',
       icon: Unplug,
       value: fmt(activity.mcp),
-      info: 'Aufrufe · ' + activity.servers + (activity.servers === 1 ? ' Dienst' : ' Dienste'),
+      info: tr('Aufrufe · ') + activity.servers + (activity.servers === 1 ? tr(' Dienst') : tr(' Dienste')),
       page: 11,
     },
   ]
   return (
     <div className="brief">
       <Planner data={data} busy={busy} save={save} go={go} />
-      <div className="all-activity" role="group" aria-label="Gesamter Zeitraum">
-        <small>Gesamt</small>
+      <div className="all-activity" role="group" aria-label={tr('Gesamter Zeitraum')}>
+        <small>{tr('Gesamt')}</small>
         {totals.map(({ label, icon: Icon, value, info, page }) => (
           <button
             key={label}
             onClick={() => go(page)}
-            title={page === 11 && activity.hide ? 'Gesamt ohne deaktivierte Werkzeuge' : 'Gesamter Zeitraum'}
+            title={
+              page === 11 && activity.hide
+                ? tr('Gesamt ohne deaktivierte Werkzeuge')
+                : tr('Gesamter Zeitraum')
+            }
           >
             <Icon />
             <span>
               <span>
                 {label} <b>{value}</b>
               </span>
-              <small>{value === '–' ? 'Noch keine Daten' : info}</small>
+              <small>{value === '–' ? tr('Noch keine Daten') : info}</small>
             </span>
             <ArrowUpRight />
           </button>
@@ -782,7 +808,7 @@ export function Overview(props: Props) {
         <div className="bottomline">
           <button onClick={() => go(2)}>
             <MessagesSquare />
-            {chats.length} {chats.length === 1 ? 'Chat' : 'Chats'}
+            {chats.length} {chats.length === 1 ? tr('Chat') : tr('Chats')}
           </button>
           <button onClick={() => go(3)}>
             <Database />
@@ -790,13 +816,14 @@ export function Overview(props: Props) {
           </button>
           {chats.length > 0 && (
             <button onClick={() => open('chat', chats[0].name)}>
-              Größter Chat · {chatName(chats[0].items[0])} · {fmt(chats[0].value, true)} <ChevronRight />
+              {tr('Größter Chat ·')} {chatName(chats[0].items[0])} · {fmt(chats[0].value, true)}{' '}
+              <ChevronRight />
             </button>
           )}
           <button onClick={() => go(4, 'selected')}>
             {cost == null
-              ? 'API-Preise ansehen'
-              : 'API ≈ ' + money(cost, 'EUR') + (rows.some((r) => r.eur == null) ? ' · Teilbetrag' : '')}
+              ? tr('API-Preise ansehen')
+              : 'API ≈ ' + money(cost, 'EUR') + (rows.some((r) => r.eur == null) ? tr(' · Teilbetrag') : '')}
             <ArrowUpRight />
           </button>
         </div>

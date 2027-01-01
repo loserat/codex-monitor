@@ -1,3 +1,4 @@
+import { tr } from './i18n'
 import { useEffect, useState, type FormEvent } from 'react'
 import {
   ArrowUpRight,
@@ -30,17 +31,18 @@ type State = {
   active: Policy | null
 }
 const choices = [
-  { id: 'local', title: 'Nur Server', info: 'Nur auf dem Mac mini', icon: Monitor },
-  { id: 'list', title: 'Ausgewählte Geräte', info: 'Nach IP-Adresse', icon: Laptop },
-  { id: 'lan', title: 'Heimnetz', info: '', icon: Wifi },
+  { id: 'local', title: tr('Nur Server'), info: tr('Nur auf dem Mac mini'), icon: Monitor },
+  { id: 'list', title: tr('Ausgewählte Geräte'), info: tr('Nach IP-Adresse'), icon: Laptop },
+  { id: 'lan', title: tr('Heimnetz'), info: '', icon: Wifi },
 ] as const
 const url = (host: string, port: number) => 'https://' + host + (port === 443 ? '' : ':' + port)
 const tokens = (s: string) => [...new Set(s.split(/[\s,;]+/).filter(Boolean))]
 const errorText = (e: unknown) => {
-  if (e instanceof Error && e.message === '401') return 'Die Sitzung ist abgelaufen. Bitte erneut anmelden.'
+  if (e instanceof Error && e.message === '401')
+    return tr('Die Sitzung ist abgelaufen. Bitte erneut anmelden.')
   return e instanceof Error && !(e instanceof TypeError)
     ? e.message
-    : 'Verbindung unterbrochen. Prüfe den Stand auf dem Mac mini.'
+    : tr('Verbindung unterbrochen. Prüfe den Stand auf dem Mac mini.')
 }
 function Address({ link, named }: { link: string; named: boolean }) {
   const [copied, mark] = useState(false)
@@ -65,21 +67,21 @@ function Address({ link, named }: { link: string; named: boolean }) {
     <div className="network-address">
       <Icon size={20} />
       <div>
-        <small>{named ? 'Lokaler Name · Passkey & Passwort' : 'IP-Adresse · Passwort'}</small>
+        <small>{named ? tr('Lokaler Name · Passkey & Passwort') : tr('IP-Adresse · Passwort')}</small>
         <a href={link} target="_blank" rel="noreferrer">
           {link}
           <ArrowUpRight size={14} />
         </a>
-        {failed && <small role="alert">Zum Kopieren die Adresse markieren.</small>}
+        {failed && <small role="alert">{tr('Zum Kopieren die Adresse markieren.')}</small>}
       </div>
       <button
         className="link"
-        aria-label={(named ? 'Servername' : 'IP-Adresse') + ' kopieren'}
+        aria-label={(named ? tr('Servername') : tr('IP-Adresse')) + tr(' kopieren')}
         onClick={copy}
-        title="Adresse kopieren"
+        title={tr('Adresse kopieren')}
       >
         {copied ? <Check size={16} /> : <Copy size={16} />}{' '}
-        <span aria-live="polite">{copied ? 'Kopiert' : 'Kopieren'}</span>
+        <span aria-live="polite">{copied ? tr('Kopiert') : tr('Kopieren')}</span>
       </button>
     </div>
   )
@@ -129,10 +131,10 @@ function Editor({ info, update }: { info: State & { active: Policy }; update: (s
     }
   }
   return (
-    <Card name="Zugriff festlegen" cls="network-editor">
+    <Card name={tr('Zugriff festlegen')} cls="network-editor">
       <form onSubmit={save} onChange={() => warn('')}>
         <fieldset disabled={busy || !info.online}>
-          <legend className="sr-only">Zulässige Verbindungen</legend>
+          <legend className="sr-only">{tr('Zulässige Verbindungen')}</legend>
           <div className="network-choices">
             {choices.map(({ id, title, info: detail, icon: Icon }) => (
               <label key={id} className={id === mode ? 'picked' : ''}>
@@ -153,28 +155,31 @@ function Editor({ info, update }: { info: State & { active: Policy }; update: (s
           </div>
           {mode === 'list' && (
             <label className="network-list">
-              Zugelassene IPv4-Adressen
+              {tr('Zugelassene IPv4-Adressen')}
               <textarea
                 value={allow}
                 rows={2}
-                placeholder="Adressen mit Komma oder Zeilenumbruch trennen"
+                placeholder={tr('Adressen mit Komma oder Zeilenumbruch trennen')}
                 maxLength={700}
                 onChange={(e) => edit(e.target.value)}
               />
               <small>
-                1 bis 32 Adressen aus {subnet}. Der Mac mini hat immer Zugriff. Für andere Geräte möglichst
-                feste IP-Adressen verwenden.
+                {tr('1 bis 32 Adressen aus')} {subnet}
+                {tr(
+                  '. Der Mac mini hat immer Zugriff. Für andere Geräte möglichst feste IP-Adressen verwenden.',
+                )}
               </small>
             </label>
           )}
           <div className="network-port">
             <label htmlFor="access-port">
-              HTTPS-Port<small>Gilt für den lokalen Namen und die IP-Adresse.</small>
+              {tr('HTTPS-Port')}
+              <small>{tr('Gilt für den lokalen Namen und die IP-Adresse.')}</small>
             </label>
             <div>
               {port !== String(base) && (
                 <button type="button" className="link" onClick={() => setPort(String(base))}>
-                  Standard · {base}
+                  {tr('Standard ·')} {base}
                 </button>
               )}
               <input
@@ -194,13 +199,17 @@ function Editor({ info, update }: { info: State & { active: Policy }; update: (s
               <div className="network-warning">
                 <b>
                   {mode === 'local'
-                    ? 'Zugriff nur auf dem Mac mini'
+                    ? tr('Zugriff nur auf dem Mac mini')
                     : mode === 'list'
-                      ? 'Zugriff nur für die gewählten IP-Adressen und den Server'
-                      : 'Alle Geräte im Heimnetz können die Anmeldung öffnen.'}
+                      ? tr('Zugriff nur für die gewählten IP-Adressen und den Server')
+                      : tr('Alle Geräte im Heimnetz können die Anmeldung öffnen.')}
                 </b>
                 {mode !== 'lan' && (
-                  <p>Ausgeschlossene Geräte verlieren die Verbindung. Das betrifft auch ihre Datensammler.</p>
+                  <p>
+                    {tr(
+                      'Ausgeschlossene Geräte verlieren die Verbindung. Das betrifft auch ihre Datensammler.',
+                    )}
+                  </p>
                 )}
                 {portChange && (
                   <p>
@@ -209,19 +218,21 @@ function Editor({ info, update }: { info: State & { active: Policy }; update: (s
                       Number(port) <= 65535 &&
                       Number.isInteger(Number(port)) && (
                         <>
-                          Neue Adresse <b>{url(address, Number(port))}</b>.{' '}
+                          {tr('Neue Adresse')} <b>{url(address, Number(port))}</b>.{' '}
                         </>
                       )}
-                    Nach dem Wechsel die neue Adresse öffnen und den Port auf weiteren Datensammlern anpassen.
+                    {tr(
+                      'Nach dem Wechsel die neue Adresse öffnen und den Port auf weiteren Datensammlern anpassen.',
+                    )}
                   </p>
                 )}
                 <p>
-                  Auf dem Mac mini bleibt <b>{origin}</b> erreichbar.
+                  {tr('Auf dem Mac mini bleibt')} <b>{origin}</b> {tr('erreichbar.')}
                 </p>
               </div>
               <div className="network-save">
                 <label>
-                  Dashboard-Passwort
+                  {tr('Dashboard-Passwort')}
                   <input
                     type="password"
                     autoComplete="current-password"
@@ -232,17 +243,17 @@ function Editor({ info, update }: { info: State & { active: Policy }; update: (s
                 </label>
                 <div className="tools">
                   <button type="button" onClick={cancel}>
-                    Verwerfen
+                    {tr('Verwerfen')}
                   </button>
                   <button className="primary" type="submit" disabled={invalid || busy}>
-                    {busy ? 'Wird geprüft …' : 'Änderungen übernehmen'}
+                    {busy ? tr('Wird geprüft …') : tr('Änderungen übernehmen')}
                   </button>
                 </div>
               </div>
             </div>
           ) : (
             <p className="network-hint">
-              <LockKeyhole size={15} /> Anmeldung und HTTPS bleiben bei jeder Auswahl erforderlich.
+              <LockKeyhole size={15} /> {tr('Anmeldung und HTTPS bleiben bei jeder Auswahl erforderlich.')}
             </p>
           )}
         </fieldset>
@@ -265,7 +276,9 @@ export function Network({ fingerprint }: { fingerprint: string | null }) {
     try {
       const next: State = await api('network')
       set(next)
-      tell('Server antwortet über ' + location.host + ' · ' + Math.round(performance.now() - start) + ' ms')
+      tell(
+        tr('Server antwortet über ') + location.host + ' · ' + Math.round(performance.now() - start) + ' ms',
+      )
     } catch (e) {
       warn(errorText(e))
     } finally {
@@ -281,12 +294,12 @@ export function Network({ fingerprint }: { fingerprint: string | null }) {
   return (
     <div className="network">
       <Card
-        name="Netzwerk"
+        name={tr('Netzwerk')}
         cls="network-card"
         action={
           <span className={'network-state' + (ready ? ' ready' : '')}>
             <i />
-            {busy ? 'Prüfung …' : ready ? (mode?.title ?? 'Verbunden') : 'Bitte prüfen'}
+            {busy ? tr('Prüfung …') : ready ? (mode?.title ?? tr('Verbunden')) : tr('Bitte prüfen')}
           </span>
         }
       >
@@ -305,18 +318,22 @@ export function Network({ fingerprint }: { fingerprint: string | null }) {
           </span>
           <button type="button" disabled={busy} className="link" onClick={check}>
             <RefreshCw size={15} />
-            Verbindung prüfen
+            {tr('Verbindung prüfen')}
           </button>
         </div>
         {error && <p role="alert">{error}</p>}
         {info?.fallback && (
           <p role="alert">
-            Die gespeicherte Freigabe konnte nicht geladen werden. Der Zugriff ist auf den Server beschränkt.
+            {tr(
+              'Die gespeicherte Freigabe konnte nicht geladen werden. Der Zugriff ist auf den Server beschränkt.',
+            )}
           </p>
         )}
         {info?.managed && !info.online && (
           <p role="alert">
-            Die Weiterleitung antwortet nicht. Die zuletzt gemeldete Einstellung ist derzeit nicht bestätigt.
+            {tr(
+              'Die Weiterleitung antwortet nicht. Die zuletzt gemeldete Einstellung ist derzeit nicht bestätigt.',
+            )}
           </p>
         )}
       </Card>
@@ -327,15 +344,16 @@ export function Network({ fingerprint }: { fingerprint: string | null }) {
           update={(s) => {
             set(s)
             warn('')
-            tell('Freigabe übernommen · Port ' + s.active?.port)
+            tell(tr('Freigabe übernommen · Port ') + s.active?.port)
           }}
         />
       )}
       {info && !info.managed && (
-        <Card name="Zugriff">
+        <Card name={tr('Zugriff')}>
           <p>
-            Diese Installation verwaltet die Freigabe direkt am Server. Die Steuerung im Browser benötigt die
-            lokale macOS-Weiterleitung.
+            {tr(
+              'Diese Installation verwaltet die Freigabe direkt am Server. Die Steuerung im Browser benötigt die lokale macOS-Weiterleitung.',
+            )}
           </p>
         </Card>
       )}
@@ -343,19 +361,19 @@ export function Network({ fingerprint }: { fingerprint: string | null }) {
         <details className="network-details">
           <summary>
             <ShieldCheck size={17} />
-            Verbindungsdetails
+            {tr('Verbindungsdetails')}
           </summary>
           <p>
-            Diese Sitzung läuft über <b>{location.origin}</b>. Die Prüfung misst die Verbindung dieses
-            Browsers zum Monitor.
+            {tr('Diese Sitzung läuft über')} <b>{location.origin}</b>
+            {tr('. Die Prüfung misst die Verbindung dieses Browsers zum Monitor.')}
           </p>
           <p>
-            Lokales Netz <b>{info.subnet}</b> · Basisport <b>{info.base}</b>
+            {tr('Lokales Netz')} <b>{info.subnet}</b> {tr('· Basisport')} <b>{info.base}</b>
           </p>
           <p>
-            Der Servername ist an das HTTPS-Zertifikat und die Passkeys gebunden. Vor der Einrichtung auf
-            weiteren Geräten den SHA-256-Fingerabdruck der lokalen Zertifizierungsstelle direkt am Server
-            prüfen.
+            {tr(
+              'Der Servername ist an das HTTPS-Zertifikat und die Passkeys gebunden. Vor der Einrichtung auf weiteren Geräten den SHA-256-Fingerabdruck der lokalen Zertifizierungsstelle direkt am Server prüfen.',
+            )}
           </p>
           {fingerprint && (
             <p>
@@ -363,7 +381,7 @@ export function Network({ fingerprint }: { fingerprint: string | null }) {
             </p>
           )}
           <a className="link" href="/ca.crt" download>
-            Öffentliches CA-Zertifikat laden
+            {tr('Öffentliches CA-Zertifikat laden')}
           </a>
         </details>
       )}

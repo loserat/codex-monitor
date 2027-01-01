@@ -335,6 +335,9 @@
   .agent-action > :nth-child(3)::before {
     content: 'API-Aufrufe';
   }
+  :lang(en) .agent-action > :nth-child(3)::before {
+    content: 'API calls';
+  }
   .agent-action > :nth-child(4)::before {
     content: 'Tokens';
   }
@@ -344,11 +347,20 @@
   .mcp-row > :nth-child(3)::before {
     content: 'Werkzeuge';
   }
+  :lang(en) .mcp-row > :nth-child(3)::before {
+    content: 'Tools';
+  }
   .mcp-row > :nth-child(4)::before {
     content: 'Aufrufe';
   }
+  :lang(en) .mcp-row > :nth-child(4)::before {
+    content: 'Calls';
+  }
   .mcp-row > :nth-child(5)::before {
     content: 'Fehler';
+  }
+  :lang(en) .mcp-row > :nth-child(5)::before {
+    content: 'Errors';
   }
   .agent-table > .agent-scope,
   .mcp-filters {

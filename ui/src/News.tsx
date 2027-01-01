@@ -1,3 +1,4 @@
+import { tr, language, known } from './i18n'
 import { useState } from 'react'
 import {
   ArrowUpRight,
@@ -46,6 +47,7 @@ const modelWords = (s: string) =>
 function heading(n: Story) {
   if (n.version) return 'Codex CLI ' + n.version
   if (n.category === 'Vorabversion') return 'Codex CLI ' + n.title
+  if (language === 'en') return known(n.title)
   return n.title
     .replace(/^Retiring (GPT.+?) in (.+)$/i, 'Einstellung von $1 in $2')
     .replace(/^(Einstellung von .*?) and /g, '$1 und ')
@@ -55,14 +57,14 @@ function heading(n: Story) {
 }
 function excerpt(n: Story) {
   if (n.category === 'Vorabversion' && n.summary === 'Release ' + n.title) return ''
-  return n.summary
+  return known(n.summary)
     .replace(/^New Features\s+/i, '')
     .replace(/^Status:\s*(Resolved|Completed)\s*/i, '')
     .replace(/\s*\(\s*#\d+[\d#,\s]*\)/g, '')
     .replace(/\s+([.,])/g, '$1')
 }
 function dayLabel(key: string) {
-  return key === day() ? 'Heute' : key === shift(day(), -1) ? 'Gestern' : date(key)
+  return key === day() ? tr('Heute') : key === shift(day(), -1) ? tr('Gestern') : date(key)
 }
 function Context({ data, limits }: { data: Data; limits: () => void }) {
   const feed = data.codex_reset
@@ -72,12 +74,12 @@ function Context({ data, limits }: { data: Data; limits: () => void }) {
   return (
     <section className="news-context">
       <h2>
-        <Radio size={16} /> Codex-Status
+        <Radio size={16} /> {tr('Codex-Status')}
       </h2>
       <Service state={valid(feed?.status) ? feed?.status?.state : undefined} />
       {release && (
         <a href={release.url} target="_blank" rel="noopener noreferrer">
-          <small>Letzte gemeldete CLI-Version</small>
+          <small>{tr('Letzte gemeldete CLI-Version')}</small>
           <span>
             {release.version} <ArrowUpRight size={14} />
           </span>
@@ -85,7 +87,7 @@ function Context({ data, limits }: { data: Data; limits: () => void }) {
       )}
       {last && (
         <button className="link" onClick={limits}>
-          <small>Letzte globale Reset-Meldung</small>
+          <small>{tr('Letzte globale Reset-Meldung')}</small>
           <span>
             {moment(last.ts)} <ChevronRight size={14} />
           </span>
@@ -93,7 +95,7 @@ function Context({ data, limits }: { data: Data; limits: () => void }) {
       )}
       {feed && (
         <small>
-          Status und Resets von <Attribution />
+          {tr('Status und Resets von')} <Attribution />
         </small>
       )}
     </section>
@@ -137,7 +139,8 @@ export function News({
       (!unread || !read.has(n.id)) &&
       (!source || source === n.source) &&
       (!topic || topics[topic].includes(n.category)) &&
-      (!text || normalize([n.title, heading(n), n.summary, n.category, n.source].join(' ')).includes(text)),
+      (!text ||
+        normalize([n.title, heading(n), excerpt(n), known(n.category), n.source].join(' ')).includes(text)),
   )
   const unreadIds = list.filter((n) => !read.has(n.id)).map((n) => n.id)
   const count = freshCount(data)
@@ -168,10 +171,15 @@ export function News({
         <div className="news-top">
           <div className="news-tabs">
             <button aria-pressed={focused} onClick={() => reset()}>
-              Im Fokus {count > 0 && <b title="Ungelesen in den letzten sieben Tagen">{count} neu</b>}
+              {tr('Im Fokus')}{' '}
+              {count > 0 && (
+                <b title={tr('Ungelesen in den letzten sieben Tagen')}>
+                  {count} {tr('neu')}
+                </b>
+              )}
             </button>
             <button aria-pressed={!focused} onClick={() => reset(true)}>
-              Alle <span>{data.news.length}</span>
+              {tr('Alle')} <span>{data.news.length}</span>
             </button>
           </div>
           <button
@@ -179,16 +187,17 @@ export function News({
             disabled={busy || !unreadIds.length}
             onClick={() => mark(unreadIds, true)}
           >
-            <CheckCheck size={16} /> {unreadIds.length ? unreadIds.length + ' als gelesen' : 'Alles gelesen'}
+            <CheckCheck size={16} />{' '}
+            {unreadIds.length ? unreadIds.length + tr(' als gelesen') : tr('Alles gelesen')}
           </button>
         </div>
         <div className="news-filters">
           <label className="news-search">
             <Search size={16} />
             <input
-              aria-label="Alle Meldungen durchsuchen"
+              aria-label={tr('Alle Meldungen durchsuchen')}
               type="search"
-              placeholder="Meldungen suchen"
+              placeholder={tr('Meldungen suchen')}
               value={query}
               onChange={(e) => {
                 search(e.target.value)
@@ -205,47 +214,51 @@ export function News({
                 more(12)
               }}
             />
-            Ungelesen
+            {tr('Ungelesen')}
           </label>
           <Choices
-            label="Meldungen"
+            label={tr('Meldungen')}
             className="news-topics"
             value={topic}
             onChange={(v) => {
               filterTopic(v)
               more(12)
             }}
-            options={[['', 'Alle Themen'], ...Object.keys(topics).map((k): [string, string] => [k, k])]}
+            options={[
+              ['', tr('Alle Themen')],
+              ...Object.keys(topics).map((k): [string, string] => [k, known(k)]),
+            ]}
           />
           <Choices
-            label="Nach Quelle filtern"
+            label={tr('Nach Quelle filtern')}
             className="news-sources"
             searchable
             value={source}
             onChange={chooseSource}
-            options={[['', 'Alle Quellen'], ...sources.map((s): [string, string] => [s, s])]}
+            options={[['', tr('Alle Quellen')], ...sources.map((s): [string, string] => [s, s])]}
           />
         </div>
         <div className="news-results" aria-live="polite">
           <small>
-            {list.length} {list.length === 1 ? 'Meldung' : 'Meldungen'}
-            {focused ? ' · letzte 30 Tage' : ''}
+            {list.length} {list.length === 1 ? tr('Meldung') : tr('Meldungen')}
+            {focused ? tr(' · letzte 30 Tage') : ''}
             {source ? ' · ' + source : ''}
           </small>
           {(narrowed || unread) && (
             <button className="link" onClick={() => reset(all)}>
-              <X size={14} /> Filter löschen
+              <X size={14} /> {tr('Filter löschen')}
             </button>
           )}
           {undo.length > 0 && (
             <button className="link" disabled={busy} onClick={() => mark(undo, false)}>
-              <Undo2 size={14} /> Rückgängig
+              <Undo2 size={14} /> {tr('Rückgängig')}
             </button>
           )}
         </div>
         {failed.length > 0 && (
           <p className="news-warning">
-            Abruf fehlgeschlagen · {failed.join(', ')}. Gespeicherte Meldungen bleiben sichtbar.
+            {tr('Abruf fehlgeschlagen ·')} {failed.join(', ')}
+            {tr('. Gespeicherte Meldungen bleiben sichtbar.')}
           </p>
         )}
         {!!list.length ? (
@@ -254,13 +267,13 @@ export function News({
               {key === 'resets' ? (
                 <>
                   <div className="bulletin-heading">
-                    <h3>Globale Sonderresets</h3>
+                    <h3>{tr('Globale Sonderresets')}</h3>
                     <Attribution />
                   </div>
                   <p>
-                    Öffentliche Meldungen.{' '}
+                    {tr('Öffentliche Meldungen.')}{' '}
                     <button className="link" onClick={limits}>
-                      Eigenes Kontingent prüfen <ChevronRight size={13} />
+                      {tr('Eigenes Kontingent prüfen')} <ChevronRight size={13} />
                     </button>
                   </p>
                 </>
@@ -273,8 +286,8 @@ export function News({
                 const isRead = read.has(n.id)
                 const words = modelWords(n.title + ' ' + n.summary)
                 const mentioned = models.filter((m) => words.includes(modelWords(m.name)))
-                const title = key === 'resets' ? moment(n.ts) + ' Uhr' : heading(n)
-                const action = isRead ? 'Als ungelesen markieren' : 'Als gelesen markieren'
+                const title = key === 'resets' ? moment(n.ts) + tr(' Uhr') : heading(n)
+                const action = isRead ? tr('Als ungelesen markieren') : tr('Als gelesen markieren')
                 return (
                   <article key={n.id} data-read={isRead} data-topic={n.category}>
                     <button
@@ -289,7 +302,7 @@ export function News({
                     <div className="story">
                       {key !== 'resets' && (
                         <div className="story-info">
-                          <span>{n.category}</span>
+                          <span>{known(n.category)}</span>
                           {n.source === resetSource ? <Attribution /> : <small>{n.source}</small>}
                           {n.source !== 'OpenAI Help Center' && (
                             <time dateTime={new Date(n.ts * 1000).toISOString()}>
@@ -304,7 +317,7 @@ export function News({
                           href={n.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          title={n.title}
+                          title={known(n.title)}
                           onClick={() => {
                             if (!isRead && !busy) mark([n.id], true)
                           }}
@@ -316,7 +329,7 @@ export function News({
                       {key !== 'resets' && excerpt(n) && <p>{excerpt(n)}</p>}
                       {mentioned.map((m) => (
                         <button key={m.name} className="link story-model" onClick={() => model(m.name)}>
-                          Deine Nutzung · {m.name} <ChevronRight size={14} />
+                          {tr('Deine Nutzung ·')} {m.name} <ChevronRight size={14} />
                         </button>
                       ))}
                     </div>
@@ -327,39 +340,44 @@ export function News({
           ))
         ) : (
           <div className="news-empty">
-            <h3>{unread ? 'Keine ungelesenen Treffer' : 'Keine passenden Meldungen'}</h3>
+            <h3>{unread ? tr('Keine ungelesenen Treffer') : tr('Keine passenden Meldungen')}</h3>
             <button className="link" onClick={() => reset(true)}>
-              Alle Meldungen anzeigen
+              {tr('Alle Meldungen anzeigen')}
             </button>
           </div>
         )}
         {list.length > limit && (
           <button className="news-more" onClick={() => more(limit + 12)}>
-            <ChevronDown size={16} /> Weitere Meldungen ({list.length - limit})
+            <ChevronDown size={16} /> {tr('Weitere Meldungen (')}
+            {list.length - limit})
           </button>
         )}
-        <small className="news-stamp">Offizielle Quellen · Letzter Abruf {moment(data.stats.news_ts)}</small>
+        <small className="news-stamp">
+          {tr('Offizielle Quellen · Letzter Abruf')} {moment(data.stats.news_ts)}
+        </small>
       </section>
       <div className="news-side">
         <Context data={data} limits={limits} />
-        <section className="source-panel" aria-label="Nach Quelle filtern">
-          <h2>Quellen</h2>
+        <section className="source-panel" aria-label={tr('Nach Quelle filtern')}>
+          <h2>{tr('Quellen')}</h2>
           {sources.length > 7 && (
             <input
-              aria-label="Quellen durchsuchen"
+              aria-label={tr('Quellen durchsuchen')}
               type="search"
-              placeholder="Quelle suchen"
+              placeholder={tr('Quelle suchen')}
               value={sourceQuery}
               onChange={(e) => searchSources(e.target.value)}
             />
           )}
           {['', ...visibleSources].map((s) => (
             <button key={s} aria-pressed={s === source} onClick={() => chooseSource(s === source ? '' : s)}>
-              <span>{s || 'Alle Quellen'}</span>
+              <span>{s || tr('Alle Quellen')}</span>
               <b>{s ? data.news.filter((n) => n.source === s).length : data.news.length}</b>
             </button>
           ))}
-          <small>Letzter Abruf · {moment(data.stats.news_ts)}</small>
+          <small>
+            {tr('Letzter Abruf ·')} {moment(data.stats.news_ts)}
+          </small>
         </section>
       </div>
     </div>

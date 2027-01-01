@@ -1,3 +1,4 @@
+import { tr, locale, language } from './i18n'
 import { revealChart } from './motion'
 import { useEffect, useRef, useState } from 'react'
 import {
@@ -22,6 +23,7 @@ import {
   shift,
   now,
   date,
+  shortDate,
   fmt,
   preciseTime,
   preciseMoment,
@@ -35,7 +37,6 @@ import {
   sameSchedule,
   withBreak,
   ruleAt,
-  strategies,
   lengthLabel,
   allocate,
   defaults,
@@ -54,7 +55,7 @@ import { ResetStrip } from './GlobalResets'
 import { RecentUsage } from './RecentUsage'
 import { Countdown, useLimitExpiry } from './charts'
 import { quotaState } from './quota'
-const names = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
+const names = [tr('Mo'), tr('Di'), tr('Mi'), tr('Do'), tr('Fr'), tr('Sa'), tr('So')]
 
 function BudgetShape({ strategy }: { strategy: string }) {
   const slope = strategy === 'early' ? -1 : strategy === 'late' ? 1 : 0
@@ -100,24 +101,24 @@ function Calendar({
     return () => dialog.close()
   }, [])
   return (
-    <dialog className="calendar" ref={ref} onCancel={close} aria-label="Nutzungstage planen">
+    <dialog className="calendar" ref={ref} onCancel={close} aria-label={tr('Nutzungstage planen')}>
       <div className="spread">
-        <h2>Nutzungstage planen</h2>
-        <button aria-label="Schließen" onClick={close}>
+        <h2>{tr('Nutzungstage planen')}</h2>
+        <button aria-label={tr('Schließen')} onClick={close}>
           <X size={17} />
         </button>
       </div>
       <div className="calendar-tabs">
         <button aria-pressed={!budget} onClick={() => showBudget(false)}>
-          Nutzungstage
+          {tr('Nutzungstage')}
         </button>
         <button aria-pressed={budget} onClick={() => showBudget(true)}>
-          Budget &amp; Reserve
+          {tr('Budget & Reserve')}
         </button>
       </div>
       {!budget ? (
         <>
-          <p>Regelmäßige Nutzungstage</p>
+          <p>{tr('Regelmäßige Nutzungstage')}</p>
           <div className="seven">
             {names.map((n, i) => (
               <button
@@ -137,26 +138,26 @@ function Calendar({
             ))}
           </div>
           <div className="presets">
-            <button onClick={() => set({ ...draft, weekdays: [5, 6] })}>Mo – Fr</button>
-            <button onClick={() => set({ ...draft, weekdays: [] })}>Jeden Tag</button>
-            <button onClick={() => set({ ...draft, exceptions: {} })}>Ausnahmen löschen</button>
+            <button onClick={() => set({ ...draft, weekdays: [5, 6] })}>{tr('Mo – Fr')}</button>
+            <button onClick={() => set({ ...draft, weekdays: [] })}>{tr('Jeden Tag')}</button>
+            <button onClick={() => set({ ...draft, exceptions: {} })}>{tr('Ausnahmen löschen')}</button>
           </div>
           <div className="spread monthbar">
             <button
               disabled={month === current}
-              aria-label="Voriger Monat"
+              aria-label={tr('Voriger Monat')}
               onClick={() => move(shift(month, -1).slice(0, 7) + '-01')}
             >
               <ChevronLeft size={16} />
             </button>
             <b>
-              {new Date(month).toLocaleDateString('de-DE', {
+              {new Date(month).toLocaleDateString(locale, {
                 month: 'long',
                 year: 'numeric',
                 timeZone: 'UTC',
               })}
             </b>
-            <button aria-label="Nächster Monat" onClick={() => move(next)}>
+            <button aria-label={tr('Nächster Monat')} onClick={() => move(next)}>
               <ChevronRight size={16} />
             </button>
           </div>
@@ -181,14 +182,14 @@ function Calendar({
               )
             })}
           </div>
-          <p>Gestrichene Tage sind Pausen. Eingerahmte Termine haben Vorrang vor der Wochenregel.</p>
+          <p>{tr('Gestrichene Tage sind Pausen. Eingerahmte Termine haben Vorrang vor der Wochenregel.')}</p>
         </>
       ) : (
         <div className="plan-settings">
-          <div className="choice-caption">Verteilung bis zum Reset</div>
+          <div className="choice-caption">{tr('Verteilung bis zum Reset')}</div>
           <Choices
             className="budget-strategies"
-            label="Budgetverteilung"
+            label={tr('Budgetverteilung')}
             value={draft.strategy ?? 'even'}
             onChange={(v) => set({ ...draft, strategy: v as Schedule['strategy'] })}
             options={Object.entries(strategies).map(
@@ -196,10 +197,10 @@ function Calendar({
             )}
           />
           <label className="reserve-amount" htmlFor="reserve-range">
-            Reserve vom Wochenlimit <b>{draft.reserve ?? 0} %</b>
+            {tr('Reserve vom Wochenlimit')} <b>{draft.reserve ?? 0} %</b>
           </label>
           <input
-            aria-label="Wochenreserve"
+            aria-label={tr('Wochenreserve')}
             type="range"
             min="0"
             max="30"
@@ -210,12 +211,15 @@ function Calendar({
           />
           <small>
             {plan
-              ? fmt(plan.spendable) + ' Pkt. für den Plan · ' + fmt(plan.reserve) + ' Pkt. zurückgelegt.'
-              : 'Die Reserve bleibt aus dem Tagesplan herausgerechnet.'}{' '}
-            Das Kontolimit bleibt gleich.
+              ? fmt(plan.spendable) +
+                tr(' Pkt. für den Plan · ') +
+                fmt(plan.reserve) +
+                tr(' Pkt. zurückgelegt.')
+              : tr('Die Reserve bleibt aus dem Tagesplan herausgerechnet.')}{' '}
+            {tr('Das Kontolimit bleibt gleich.')}
           </small>
           {plan && (
-            <div className="share-preview" aria-label="Vorschau der Tagesbudgets">
+            <div className="share-preview" aria-label={tr('Vorschau der Tagesbudgets')}>
               {plan.days.map((d, i) => (
                 <span key={d.date} data-enabled={d.on}>
                   <small>{d.on ? fmt(d.amount) : '–'}</small>
@@ -228,32 +232,33 @@ function Calendar({
                         ) + 'px',
                     }}
                   />
-                  <small>{i === 0 ? 'Heute' : names[weekday(d.date)]}</small>
+                  <small>{i === 0 ? tr('Heute') : names[weekday(d.date)]}</small>
                 </span>
               ))}
             </div>
           )}
-          {plan && <small>Restbudget je Tag in Prozentpunkten bis zum Reset.</small>}
+          {plan && <small>{tr('Restbudget je Tag in Prozentpunkten bis zum Reset.')}</small>}
         </div>
       )}
       {plan && (
         <div className="calendar-preview" aria-live="polite">
-          <b>Vorschau bis zum Reset</b>
+          <b>{tr('Vorschau bis zum Reset')}</b>
           <span>
-            {plan.days[0].on ? 'Heute noch ' + fmt(plan.days[0].amount) + ' Pkt.' : 'Heute Pause'} ·{' '}
+            {plan.days[0].on ? tr('Heute noch ') + fmt(plan.days[0].amount) + tr(' Pkt.') : tr('Heute Pause')}{' '}
+            ·{' '}
             {nextActive
               ? names[weekday(nextActive.date)] +
                 ' ' +
-                date(nextActive.date).slice(0, 6) +
+                shortDate(nextActive.date) +
                 ' ' +
                 fmt(nextActive.amount) +
-                ' Pkt.'
-              : 'Keine weiteren Nutzungstage'}
+                tr(' Pkt.')
+              : tr('Keine weiteren Nutzungstage')}
           </span>
         </div>
       )}
       <div className="spread">
-        <button onClick={close}>Abbrechen</button>
+        <button onClick={close}>{tr('Abbrechen')}</button>
         <button
           className="primary"
           disabled={busy || conflict}
@@ -262,23 +267,23 @@ function Calendar({
             else warn(true)
           }}
         >
-          Speichern
+          {tr('Speichern')}
         </button>
       </div>
-      {conflict && <p role="alert">Plan zwischenzeitlich geändert. Bitte Kalender neu öffnen.</p>}
-      {error && <p role="alert">Speichern fehlgeschlagen. Bitte erneut versuchen.</p>}
+      {conflict && <p role="alert">{tr('Plan zwischenzeitlich geändert. Bitte Kalender neu öffnen.')}</p>}
+      {error && <p role="alert">{tr('Speichern fehlgeschlagen. Bitte erneut versuchen.')}</p>}
     </dialog>
   )
 }
 
-const fullDay = new Intl.DateTimeFormat('de-DE', {
+const fullDay = new Intl.DateTimeFormat(locale, {
   timeZone: 'UTC',
   weekday: 'long',
   day: 'numeric',
   month: 'long',
 })
 const named = (d: string) => fullDay.format(new Date(d))
-const shortDay = (d: string) => names[weekday(d)] + ', ' + date(d).slice(0, 6)
+const shortDay = (d: string) => names[weekday(d)] + ', ' + shortDate(d)
 
 function Dial({ value }: { value: number | null }) {
   return (
@@ -313,7 +318,7 @@ function Dial({ value }: { value: number | null }) {
               {fmt(value)}
               <em>%</em>
             </b>
-            <small>frei</small>
+            <small>{tr('frei')}</small>
           </>
         )}
       </span>
@@ -334,7 +339,7 @@ function LimitReading({
 }) {
   const time = now()
   const status = quotaState(sample, time)
-  const name = minutes === 300 ? '5-Stunden-Limit' : 'Wochenlimit'
+  const name = minutes === 300 ? tr('5-Stunden-Limit') : tr('Wochenlimit')
   const current =
     (status === 'active' || status === 'old') &&
     sample &&
@@ -346,26 +351,26 @@ function LimitReading({
   const free = current ? 100 - current.used! : null
   const measured = sample && sample.ts <= time + 60 ? sample.ts : null
   const stamp = measured ? (day(measured) === day() ? preciseTime(measured) : preciseMoment(measured)) : null
-  const source = live && measured && time - measured < 360 ? 'Live-Abruf' : 'Stand'
-  const unavailable = status === 'undated' ? 'Reset unbekannt' : 'Kein aktueller Wert'
+  const source = live && measured && time - measured < 360 ? tr('Live-Abruf') : tr('Stand')
+  const unavailable = status === 'undated' ? tr('Reset unbekannt') : tr('Kein aktueller Wert')
   const summary = current
     ? name +
       ', ' +
       pct(free) +
-      ' frei, ' +
+      tr(' frei, ') +
       pct(current.used) +
-      ' verbraucht. Reset ' +
+      tr(' verbraucht. Reset ') +
       preciseMoment(current.reset!) +
       '. ' +
       source +
       ' ' +
       stamp
-    : name + ', ' + unavailable + (stamp ? '. Letzte Messung ' + stamp : '')
+    : name + ', ' + unavailable + (stamp ? tr('. Letzte Messung ') + stamp : '')
   return (
     <button
       className={'limit-reading ' + (minutes === 300 ? 'five-hour' : 'weekly')}
       data-state={status}
-      aria-label={summary + '. Limits und Resets öffnen'}
+      aria-label={summary + tr('. Limits und Resets öffnen')}
       onClick={open}
     >
       <Dial value={free} />
@@ -375,9 +380,11 @@ function LimitReading({
       </span>
       {current ? (
         <span className="limit-metrics">
-          <b className={free! <= 10 ? 'amber' : undefined}>{pct(current.used)} verbraucht</b>
+          <b className={free! <= 10 ? 'amber' : undefined}>
+            {pct(current.used)} {tr('verbraucht')}
+          </b>
           <span className="until-reset">
-            <span>Reset in</span>{' '}
+            <span>{tr('Reset in')}</span>{' '}
             <strong>
               <Countdown reset={current.reset} />
             </strong>
@@ -386,7 +393,7 @@ function LimitReading({
             {shortDay(day(current.reset!))} · {preciseTime(current.reset!)}
           </small>
           <small className={'limit-stamp' + (status === 'old' ? ' amber' : '')}>
-            {status === 'old' ? 'Älterer Stand' : source} {stamp}
+            {status === 'old' ? tr('Älterer Stand') : source} {stamp}
           </small>
         </span>
       ) : (
@@ -394,13 +401,13 @@ function LimitReading({
           <b>{unavailable}</b>
           {stamp ? (
             <>
-              <small>Letzte Messung</small>
+              <small>{tr('Letzte Messung')}</small>
               <small>{stamp}</small>
             </>
           ) : (
-            <small>Keine Messung vorhanden</small>
+            <small>{tr('Keine Messung vorhanden')}</small>
           )}
-          <span className="limit-link">{sample ? 'Verlauf ansehen' : 'Zu den Limits'}</span>
+          <span className="limit-link">{sample ? tr('Verlauf ansehen') : tr('Zu den Limits')}</span>
         </span>
       )}
     </button>
@@ -415,22 +422,22 @@ function Today({ plan }: { plan: Plan }) {
   const exhausted = remaining <= 0
   const warning = active && over >= 0.005
   const caption = exhausted
-    ? 'Wochenlimit erreicht'
+    ? tr('Wochenlimit erreicht')
     : plan.spendable === 0
-      ? 'Reserve erreicht'
+      ? tr('Reserve erreicht')
       : !active
         ? days[0].selected
-          ? 'Keine Zeit mehr eingeplant'
-          : 'Pause geplant'
+          ? tr('Keine Zeit mehr eingeplant')
+          : tr('Pause geplant')
         : warning
-          ? 'über Plan'
+          ? tr('über Plan')
           : days[0].amount < 0.005
-            ? 'Tagesbudget genutzt'
-            : 'noch verfügbar'
+            ? tr('Tagesbudget genutzt')
+            : tr('noch verfügbar')
   return (
     <div className="today-block">
       <div className="kicker">
-        Heute <span>·</span> {named(days[0].date)}
+        {tr('Heute')} <span>·</span> {named(days[0].date)}
         <button
           className="to-charts plain"
           onClick={() => {
@@ -439,14 +446,16 @@ function Today({ plan }: { plan: Plan }) {
             charts?.scrollIntoView({ block: 'start' })
           }}
         >
-          Verbrauch <ArrowDown />
+          {tr('Verbrauch')} <ArrowDown />
         </button>
       </div>
       <div className={'readout' + (warning ? ' amber' : '')} aria-live="polite">
         {active && plan.spendable > 0 && (warning || days[0].amount >= 0.005) ? (
           <>
             <strong>{fmt(warning ? over : days[0].amount)}</strong>
-            <span>Pkt. {caption}</span>
+            <span>
+              {tr('Pkt.')} {caption}
+            </span>
           </>
         ) : (
           <b>{caption}</b>
@@ -456,7 +465,7 @@ function Today({ plan }: { plan: Plan }) {
         <div
           className="target-bar"
           role="img"
-          aria-label={fmt(spent) + ' Punkte genutzt, ' + fmt(target) + ' Punkte geplant'}
+          aria-label={fmt(spent) + tr(' Punkte genutzt, ') + fmt(target) + tr(' Punkte geplant')}
         >
           <div style={{ width: (100 * Math.min(spent, target)) / meterMax + '%' }} />
           <div className="excess" style={{ width: (100 * over) / meterMax + '%' }} />
@@ -466,14 +475,20 @@ function Today({ plan }: { plan: Plan }) {
       <div className="target-caption">
         {spent != null ? (
           <span>
-            Genutzt <b>{fmt(spent)} Pkt.</b>
+            {tr('Genutzt')}{' '}
+            <b>
+              {fmt(spent)} {tr('Pkt.')}
+            </b>
           </span>
         ) : (
-          <span>Vorläufig · Tagesanfang unbekannt</span>
+          <span>{tr('Vorläufig · Tagesanfang unbekannt')}</span>
         )}
         {active && (
           <span>
-            {spent != null ? 'Geplant' : 'Restanteil'} <b>{fmt(target)} Pkt.</b>
+            {spent != null ? tr('Geplant') : tr('Restanteil')}{' '}
+            <b>
+              {fmt(target)} {tr('Pkt.')}
+            </b>
           </span>
         )}
       </div>
@@ -499,7 +514,10 @@ function Simulator({
     <div className="simulate">
       <div>
         <label htmlFor="scenario">
-          Heute zusätzlich verbrauchen <b>{fmt(extra)} Pkt.</b>
+          {tr('Heute zusätzlich verbrauchen')}{' '}
+          <b>
+            {fmt(extra)} {tr('Pkt.')}
+          </b>
         </label>
         <input
           id="scenario"
@@ -515,35 +533,42 @@ function Simulator({
             .filter((n) => n <= plan.remaining)
             .map((n) => (
               <button key={n} aria-pressed={extra === n} onClick={() => setExtra(n)}>
-                {n === 0 ? 'Stopp für heute' : '+' + n + ' Pkt.'}
+                {n === 0 ? tr('Stopp für heute') : '+' + n + tr(' Pkt.')}
               </button>
             ))}
         </div>
       </div>
       <div aria-live="polite">
-        <b>{fmt(plan.remaining - extra)} % Wochenrest</b>
+        <b>
+          {fmt(plan.remaining - extra)} {tr('% Wochenrest')}
+        </b>
         {plan.reserve > 0 && (
           <small>
             {' '}
             ·{' '}
             {extra > plan.spendable
-              ? fmt(extra - plan.spendable) + ' Pkt. aus Reserve'
-              : fmt(plan.reserve) + ' Pkt. Reserve'}
+              ? fmt(extra - plan.spendable) + tr(' Pkt. aus Reserve')
+              : fmt(plan.reserve) + tr(' Pkt. Reserve')}
           </small>
         )}
         <p>
           {future.next ? (
             <>
-              Am {shortDay(future.next.date)} bleiben <b>{fmt(future.next.amount)} Punkte</b>
-              {Math.abs(diff) >= 0.005 ? ' (' + (diff > 0 ? '+' : '') + fmt(diff) + ' zum Plan)' : ''}.
+              {language === 'en'
+                ? 'Remaining on ' + shortDay(future.next.date) + ' · '
+                : 'Am ' + shortDay(future.next.date) + ' bleiben '}
+              <b>
+                {fmt(future.next.amount)} {tr('Punkte')}
+              </b>
+              {Math.abs(diff) >= 0.005 ? ' (' + (diff > 0 ? '+' : '') + fmt(diff) + tr(' zum Plan)') : ''}.
             </>
           ) : (
-            'Kein weiterer Nutzungstag bis zum Reset.'
+            tr('Kein weiterer Nutzungstag bis zum Reset.')
           )}
         </p>
-        <small>Vorschau · keine Änderung am gespeicherten Plan</small>
+        <small>{tr('Vorschau · keine Änderung am gespeicherten Plan')}</small>
       </div>
-      <button aria-label="Simulation schließen" onClick={close}>
+      <button aria-label={tr('Simulation schließen')} onClick={close}>
         <X size={16} />
       </button>
     </div>
@@ -613,11 +638,13 @@ export function Planner({
           <Today plan={plan} />
         ) : (
           <div className="today-block">
-            <div className="kicker">Heute · {named(day())}</div>
-            <div className="readout">
-              <b>Tagesbudget offen</b>
+            <div className="kicker">
+              {tr('Heute ·')} {named(day())}
             </div>
-            <small>Berechnung mit der nächsten gültigen Wochenmessung.</small>
+            <div className="readout">
+              <b>{tr('Tagesbudget offen')}</b>
+            </div>
+            <small>{tr('Berechnung mit der nächsten gültigen Wochenmessung.')}</small>
           </div>
         )}
         {useHistory ? (
@@ -638,13 +665,16 @@ export function Planner({
         />
       </div>
       {plan && weeklyState === 'old' && (
-        <div className="staleplan">Letzter Wochenstand vom {moment(last!.ts)} Uhr. Planung vorläufig.</div>
+        <div className="staleplan">
+          {tr('Letzter Wochenstand vom')} {moment(last!.ts)}
+          {tr(' Uhr. Planung vorläufig.')}
+        </div>
       )}
       {other.length > 0 && (
         <div className="other">
           {other.map((l) => (
             <button key={l.key} onClick={() => go(5, l.key)}>
-              {limitName(l)} · {l.key} · {l.used == null ? '–' : pct(100 - l.used)} frei · Reset{' '}
+              {limitName(l)} · {l.key} · {l.used == null ? '–' : pct(100 - l.used)} {tr('frei · Reset')}{' '}
               {moment(l.reset)}
             </button>
           ))}
@@ -653,10 +683,10 @@ export function Planner({
       <ResetStrip feed={data.codex_reset} open={() => go(5, 'global')} />
       <div className="week-head">
         <div className="titlepair">
-          <h2>Wochenplan</h2>
+          <h2>{tr('Wochenplan')}</h2>
           <button
             className="plain"
-            aria-label="Budgetberechnung"
+            aria-label={tr('Budgetberechnung')}
             aria-expanded={info}
             onClick={() => explain(!info)}
           >
@@ -672,7 +702,7 @@ export function Planner({
               onClick={() => setExtra(extra == null ? Math.min(plan.remaining, 5) : null)}
             >
               <SlidersHorizontal size={15} />
-              Simulieren
+              {tr('Simulieren')}
             </button>
           )}
           <button
@@ -681,7 +711,7 @@ export function Planner({
             disabled={busy || !!quick || scenario != null}
           >
             <Clock3 size={15} />
-            Auszeiten
+            {tr('Auszeiten')}
           </button>
           <button
             className="control"
@@ -689,24 +719,21 @@ export function Planner({
             onClick={() => show(true)}
           >
             <CalendarDays size={15} />
-            Kalender
+            {tr('Kalender')}
           </button>
         </div>
       </div>
       {!!(schedule.reserve || (schedule.strategy && schedule.strategy !== 'even')) && (
         <div className="plan-note">
-          {strategies[schedule.strategy ?? 'even']} · {schedule.reserve ?? 0} % Reserve
-          {plan ? ' · ' + fmt(plan.spendable) + ' Pkt. verplanbar' : ''}
+          {strategies[schedule.strategy ?? 'even']} · {schedule.reserve ?? 0} {tr('% Reserve')}
+          {plan ? ' · ' + fmt(plan.spendable) + tr(' Pkt. verplanbar') : ''}
         </div>
       )}
       {info && (
         <div className="explain">
-          Ein Punkt entspricht einem Prozent des Wochenlimits. Im Kalender kannst du eine Reserve zurücklegen
-          und die Verteilung ändern. Der Plan berücksichtigt die nutzbare Zeit deiner aktiven Tage. Das
-          Pausensymbol zeigt die Auszeit. Start- und Resettag zählen anteilig nach Berliner Zeit. Liegt ein
-          Anfangsstand vor, ist der Verbrauch seit dem letzten Stand vor Mitternacht oder dem Reset abgezogen.
-          „Wochenstand“ zeigt, wie viel insgesamt bis zum jeweiligen Abend oder Reset verbraucht sein darf, um
-          im Plan zu bleiben. Diese Empfehlungen sperren Codex nicht.
+          {tr(
+            'Ein Punkt entspricht einem Prozent des Wochenlimits. Im Kalender kannst du eine Reserve zurücklegen und die Verteilung ändern. Der Plan berücksichtigt die nutzbare Zeit deiner aktiven Tage. Das Pausensymbol zeigt die Auszeit. Start- und Resettag zählen anteilig nach Berliner Zeit. Liegt ein Anfangsstand vor, ist der Verbrauch seit dem letzten Stand vor Mitternacht oder dem Reset abgezogen. „Wochenstand“ zeigt, wie viel insgesamt bis zum jeweiligen Abend oder Reset verbraucht sein darf, um im Plan zu bleiben. Diese Empfehlungen sperren Codex nicht.',
+          )}
         </div>
       )}
       {plan && scenario != null && (
@@ -716,14 +743,16 @@ export function Planner({
         <div
           className="daily-pause"
           role="group"
-          aria-label="Auszeit anpassen"
+          aria-label={tr('Auszeit anpassen')}
           onKeyDown={(e) => {
             if (e.key === 'Escape' && !busy) finishQuick()
           }}
         >
           <label htmlFor="day-pause">
             <b>{shortDay(quick.date)}</b>
-            <span>{lengthLabel(quick.minutes)} Pause</span>
+            <span>
+              {lengthLabel(quick.minutes)} {tr('Pause')}
+            </span>
           </label>
           <input
             type="range"
@@ -739,19 +768,19 @@ export function Planner({
           />
           <div className="pause-impact" aria-live="polite">
             {conflict
-              ? 'Plan geändert. Bitte Auszeit erneut öffnen.'
+              ? tr('Plan geändert. Bitte Auszeit erneut öffnen.')
               : preview && (
                   <>
-                    <small>Vorschau · Heute verfügbar</small>
+                    <small>{tr('Vorschau · Heute verfügbar')}</small>
                     <b>
-                      {fmt(plan.days[0].amount)} → {fmt(preview.days[0].amount)} Pkt.
+                      {fmt(plan.days[0].amount)} → {fmt(preview.days[0].amount)} {tr('Pkt.')}
                     </b>
                   </>
                 )}
           </div>
           <div className="pause-actions">
             <button className="plain" disabled={busy} onClick={finishQuick}>
-              Abbrechen
+              {tr('Abbrechen')}
             </button>
             <button
               className="primary"
@@ -762,7 +791,7 @@ export function Planner({
                 if (edited && (await commit(edited))) finishQuick()
               }}
             >
-              Übernehmen
+              {tr('Übernehmen')}
             </button>
           </div>
         </div>
@@ -774,11 +803,11 @@ export function Planner({
             style={{ '--n': result.days.length } as React.CSSProperties}
           >
             <div className="legend">
-              <span>{scenario != null || quick ? 'Vorschau' : 'Nutzungstag'}</span>
+              <span>{scenario != null || quick ? tr('Vorschau') : tr('Nutzungstag')}</span>
               <span>
-                {scenario != null ? 'Simuliert' : 'Restbudget'} <small>in Pkt.</small>
+                {scenario != null ? tr('Simuliert') : tr('Restbudget')} <small>{tr('in Pkt.')}</small>
               </span>
-              <span>Wochenstand</span>
+              <span>{tr('Wochenstand')}</span>
             </div>
             {result.days.map((d, i) => {
               const active = d.on || (i === 0 && scenario != null)
@@ -786,33 +815,37 @@ export function Planner({
               const hint = !reduced
                 ? ''
                 : d.pause!.start == null
-                  ? lengthLabel(d.pause!.minutes) + ' Pause'
-                  : 'Pause von ' +
+                  ? lengthLabel(d.pause!.minutes) + tr(' Pause')
+                  : tr('Pause von ') +
                     clock(d.pause!.start) +
-                    ' bis ' +
+                    tr(' bis ') +
                     clock(d.pause!.start + d.pause!.minutes) +
-                    ' Uhr'
+                    tr(' Uhr')
               return (
                 <div className="week-cell" key={d.date} data-editing={quick?.date === d.date}>
                   <button
                     className={'slot' + (i === 0 ? ' today' : '')}
                     disabled={busy || !!quick || scenario != null || !!pending}
-                    aria-label={'Nutzung am ' + date(d.date)}
+                    aria-label={tr('Nutzung am ') + date(d.date)}
                     aria-pressed={d.selected}
-                    title={[d.selected ? 'Tag pausieren' : 'Tag einplanen', hint].filter(Boolean).join(' · ')}
+                    title={[d.selected ? tr('Tag pausieren') : tr('Tag einplanen'), hint]
+                      .filter(Boolean)
+                      .join(' · ')}
                     onClick={() => commit(flip(schedule, d.date))}
                     aria-description={
-                      active ? fmt(d.amount) + ' Punkte, Wochenstand ' + pct(d.ceiling) + ' ' + hint : 'Pause'
+                      active
+                        ? fmt(d.amount) + tr(' Punkte, Wochenstand ') + pct(d.ceiling) + ' ' + hint
+                        : tr('Pause')
                     }
                   >
                     <span className="day-label">
                       <span>
-                        {i === 0 ? 'Heute' : names[weekday(d.date)]} <small>{date(d.date).slice(0, 6)}</small>
+                        {i === 0 ? tr('Heute') : names[weekday(d.date)]} <small>{shortDate(d.date)}</small>
                         {reduced && (
                           <span className="paused-hours">
                             <Pause />
                             {lengthLabel(d.pause!.minutes)}
-                            <span>Pause</span>
+                            <span>{tr('Pause')}</span>
                           </span>
                         )}
                       </span>
@@ -824,7 +857,7 @@ export function Planner({
                       ) : (
                         <em>
                           <Pause size={12} />
-                          {d.selected ? 'Vorbei' : 'Pause'}
+                          {d.selected ? tr('Vorbei') : tr('Pause')}
                         </em>
                       )}
                       <span className="day-meter">
@@ -843,8 +876,8 @@ export function Planner({
                     <button
                       className="day-clock plain"
                       disabled={!!pending || busy || !!quick}
-                      aria-label={'Auszeit am ' + date(d.date) + ' bearbeiten'}
-                      title="Auszeit für diesen Tag bearbeiten"
+                      aria-label={tr('Auszeit am ') + date(d.date) + tr(' bearbeiten')}
+                      title={tr('Auszeit für diesen Tag bearbeiten')}
                       onClick={(e) => {
                         if (!d.selected || d.pause?.start != null) {
                           setBreaks(d.date)
@@ -864,36 +897,36 @@ export function Planner({
           <div className="plan-footer">
             <div aria-live="polite">
               {scenario != null ? (
-                'Simulation aktiv. Zum Bearbeiten der Tage die Vorschau schließen.'
+                tr('Simulation aktiv. Zum Bearbeiten der Tage die Vorschau schließen.')
               ) : !plan.active ? (
-                'Keine Nutzungszeit bis zum Reset. Prüfe Tage und Auszeiten.'
+                tr('Keine Nutzungszeit bis zum Reset. Prüfe Tage und Auszeiten.')
               ) : result.next ? (
                 <>
-                  <span>Nächster Nutzungstag </span>
+                  <span>{tr('Nächster Nutzungstag')} </span>
                   <b>
-                    {shortDay(result.next.date)} · {fmt(result.next.amount)} Pkt.
+                    {shortDay(result.next.date)} · {fmt(result.next.amount)} {tr('Pkt.')}
                   </b>
                 </>
               ) : result.unallocated > 0 ? (
-                'Restbudget ohne weiteren Nutzungstag.'
+                tr('Restbudget ohne weiteren Nutzungstag.')
               ) : (
-                'Heute ist der letzte geplante Nutzungstag.'
+                tr('Heute ist der letzte geplante Nutzungstag.')
               )}
             </div>
             <div className="foot-controls">
               {scenario == null && (
                 <button className="plain" aria-expanded={curve} onClick={() => toggleCurve(!curve)}>
                   <ChartSpline />
-                  {curve ? 'Verlauf ausblenden' : 'Planverlauf'}
+                  {curve ? tr('Verlauf ausblenden') : tr('Planverlauf')}
                 </button>
               )}
               {undo && !quick && scenario == null && sameSchedule(saved, undo.after) ? (
                 <button className="plain" disabled={busy} onClick={() => commit(undo.before, true)}>
                   <Undo2 size={14} />
-                  Rückgängig
+                  {tr('Rückgängig')}
                 </button>
               ) : (
-                scenario == null && !quick && <small>Tag pausieren · Uhr für Auszeit</small>
+                scenario == null && !quick && <small>{tr('Tag pausieren · Uhr für Auszeit')}</small>
               )}
             </div>
           </div>
@@ -950,11 +983,11 @@ function PlanCurve({
   return (
     <div className="plan-curve">
       <div className="curve-head">
-        <b>Wochenverbrauch</b>
-        <span>Gemessen</span>
-        <span>{test ? 'Simulation' : 'Plan'}</span>
+        <b>{tr('Wochenverbrauch')}</b>
+        <span>{tr('Gemessen')}</span>
+        <span>{test ? tr('Simulation') : tr('Plan')}</span>
         <small>
-          {planned ? 'Ziel' : 'Stand'} {moment(marker.ts)} · {pct(marker.used)}
+          {planned ? tr('Ziel') : tr('Stand')} {moment(marker.ts)} · {pct(marker.used)}
         </small>
       </div>
       <div className="curve-plot" ref={revealChart}>
@@ -975,7 +1008,7 @@ function PlanCurve({
             const box = e.currentTarget.getBoundingClientRect()
             setPoint((1000 * (e.clientX - box.left)) / box.width)
           }}
-          aria-label="Gemessener Verbrauch und geplante Tagesendstände bis zum Reset"
+          aria-label={tr('Gemessener Verbrauch und geplante Tagesendstände bis zum Reset')}
           role="img"
         >
           {[0, 75, 150].map((h) => (
@@ -1013,10 +1046,12 @@ function PlanCurve({
         <i className="curve-now" style={{ left: x(marker.ts) / 10 + '%', bottom: marker.used + '%' }} />
         {Array.from({ length: 8 }, (_, i) => (
           <small className="curve-label" key={i} style={{ left: (i / 7) * 100 + '%' }}>
-            {date(day(start + i * 86400)).slice(0, 6)}
+            {shortDate(day(start + i * 86400))}
           </small>
         ))}
       </div>
     </div>
   )
 }
+
+const strategies = { even: tr('Gleichmäßig'), early: tr('Mehr am Anfang'), late: tr('Mehr am Ende') }

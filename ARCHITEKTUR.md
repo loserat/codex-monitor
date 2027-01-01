@@ -1,3 +1,5 @@
+Deutsch · [English](ARCHITEKTUR.en.md)
+
 # Architektur
 
 Pro Installation gibt es einen gemeinsamen Monitor-Zugang für ein Codex-Konto. Jedes Gerät mit lokalen Sitzungen benötigt einen eigenen Collector. Die [Datenquellen](DATENQUELLEN.md) beschreiben die Zähler und die Grenzen der Zuordnung.

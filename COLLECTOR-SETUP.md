@@ -1,4 +1,8 @@
+Deutsch · [English](COLLECTOR-SETUP.en.md)
+
 # Collector einrichten
+
+Unter **Einstellungen → Darstellung → Sprache** kannst du das Dashboard auf **Deutsch** oder **English** stellen. Die englische Menüfolge lautet **Settings → Appearance → Language**. Die Sprache der Befehlszeile bleibt unverändert. Bei der Einrichtung per Doppelklick bestätigst du den Zertifikatsvergleich in beiden Fällen mit `ja`.
 
 ## Schnellstart von GitHub
 
@@ -72,7 +76,7 @@ shasum -a 256 collector.zip
 openssl x509 -in .local/ca.crt -noout -fingerprint -sha256
 ```
 
-Das Paket enthält ausschließlich `MacBook einrichten.command`, `setup_mac.py`, `main.py`, `server.txt`, das öffentliche Zertifikat `ca.crt` und diese Anleitung. Behalte `.env`, sämtliche privaten Schlüssel und die Gerätekonfiguration auf ihrem jeweiligen Gerät.
+Das Paket enthält ausschließlich `MacBook einrichten.command`, `setup_mac.py`, `main.py`, `server.txt`, das öffentliche Zertifikat `ca.crt` und diese Anleitung auf Deutsch und Englisch. Behalte `.env`, sämtliche privaten Schlüssel und die Gerätekonfiguration auf ihrem jeweiligen Gerät.
 
 ## Manuelle Einrichtung als Alternative
 

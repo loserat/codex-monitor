@@ -1,4 +1,8 @@
+Deutsch · [English](INSTALLATION.en.md)
+
 # Installation und Betrieb
+
+Unter **Einstellungen → Darstellung → Sprache** wählst du **Deutsch** oder **English**. Auf Englisch findest du die Auswahl unter **Settings → Appearance → Language**. Die Auswahl gilt für das Dashboard. Terminalbefehle und Meldungen des Installers und des Collectors bleiben unverändert.
 
 ## Schnellinstallation
 
@@ -102,7 +106,7 @@ Erst nach Prüfung der HTTPS-Verbindung das Passwort eingeben. `sh scripts/passw
 
 ### Datenquelle verbinden
 
-Manuelle Gerätekopplung siehe COLLECTOR-SETUP.md. Auf dem Server ist alternativ `python3 scripts/admin.py pair` für das aktuell angemeldete Gerät möglich. Danach `python3 collector/main.py sync`.
+Die [Collector-Anleitung](COLLECTOR-SETUP.md) erklärt die manuelle Gerätekopplung. Auf dem Server ist alternativ `python3 scripts/admin.py pair` für das aktuell angemeldete Gerät möglich. Danach `python3 collector/main.py sync`.
 
 ## Passkey für den gemeinsamen Zugang
 
@@ -154,4 +158,4 @@ Beim Upgrade einer vorhandenen macOS-Weiterleitung `python3 scripts/mac-relay.py
 
 Bei Passwortwechsel DASHBOARD_PASSWORD in .env durch mindestens 16 zufällige Zeichen ersetzen, `docker compose up -d web` ausführen und offene Sitzungen mit `docker compose exec -T db psql -U monitor -c 'TRUNCATE sessions, pairing'` beenden. DB_PASSWORD gehört zur initialisierten Datenbank und kann nicht allein durch Ändern der .env gewechselt werden.
 
-Der LAN-Agent lässt sich mit `launchctl bootout "gui/$(id -u)/local.codex-monitor.relay"` beenden. Für dauerhaftes Abschalten die zugehörige plist aus ~/Library/LaunchAgents verschieben. Dasselbe gilt für den Collector gemäß COLLECTOR-SETUP.md.
+Der LAN-Agent lässt sich mit `launchctl bootout "gui/$(id -u)/local.codex-monitor.relay"` beenden. Für dauerhaftes Abschalten die zugehörige plist aus `~/Library/LaunchAgents` verschieben. Das Vorgehen für den Collector steht in der [Collector-Anleitung](COLLECTOR-SETUP.md#automatik-anhalten-oder-aktualisieren).

@@ -1,19 +1,20 @@
+import { tr } from './i18n'
 import type { CSSProperties } from 'react'
 
 export const labels = {
-  signal: 'Akzent',
-  blue: 'Links',
-  tint: 'Auswahl',
-  bg: 'Hintergrund',
-  surface: 'Karten',
-  field: 'Felder',
-  ink: 'Text',
-  muted: 'Hinweise',
-  line: 'Linien',
-  series2: 'Reihe 2',
-  series3: 'Reihe 3',
-  series4: 'Reihe 4',
-  series5: 'Reihe 5',
+  signal: tr('Akzent'),
+  blue: tr('Links'),
+  tint: tr('Auswahl'),
+  bg: tr('Hintergrund'),
+  surface: tr('Karten'),
+  field: tr('Felder'),
+  ink: tr('Text'),
+  muted: tr('Hinweise'),
+  line: tr('Linien'),
+  series2: tr('Reihe 2'),
+  series3: tr('Reihe 3'),
+  series4: tr('Reihe 4'),
+  series5: tr('Reihe 5'),
 }
 export type Channel = keyof typeof labels
 export const channels = Object.keys(labels) as Channel[]

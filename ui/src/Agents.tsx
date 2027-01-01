@@ -1,3 +1,4 @@
+import { tr, language } from './i18n'
 import { useState, type ReactNode } from 'react'
 import { ArrowUpRight, ChevronRight, Search } from 'lucide-react'
 import {
@@ -35,19 +36,19 @@ function grouped<T extends AgentCount>(rows: T[], by: (row: T) => string) {
     .map(([name, items]) => ({ name, items, total: calls(items) }))
     .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name))
 }
-const display = (s: string) => (s === 'unknown' ? 'Unbekannt' : s)
+const display = (s: string) => (s === 'unknown' ? tr('Unbekannt') : s)
 const provider = (s: string) =>
   ({ nvidia: 'NVIDIA', openai: 'OpenAI', anthropic: 'Anthropic', openrouter: 'OpenRouter' })[s] ?? display(s)
 const host = (s: string) =>
-  s === 'custom' ? 'Eigener Endpunkt' : s === 'local' ? 'Lokal' : s || 'Endpunkt unbekannt'
+  s === 'custom' ? tr('Eigener Endpunkt') : s === 'local' ? tr('Lokal') : s || tr('Endpunkt unbekannt')
 const task = (s: string) =>
   ({
-    prompt_suggestion: 'Eingabevorschläge',
-    background_review: 'Hintergrundprüfung',
-    approval: 'Freigaben',
-    vision: 'Bildanalyse',
-    compression: 'Komprimierung',
-    title_generation: 'Titel',
+    prompt_suggestion: tr('Eingabevorschläge'),
+    background_review: tr('Hintergrundprüfung'),
+    approval: tr('Freigaben'),
+    vision: tr('Bildanalyse'),
+    compression: tr('Komprimierung'),
+    title_generation: tr('Titel'),
   })[s] ?? display(s)
 function Metric({ name, value, compact = false }: { name: string; value: number | null; compact?: boolean }) {
   return (
@@ -89,32 +90,37 @@ function ProfileDetail({
   const rows = profile.usage.filter(use)
   const tools = profile.tools.filter(use)
   const models = grouped(rows, (u) => [u.provider, u.host, u.model].join('|'))
-  const tasks = grouped(rows, (u) => (u.task ? task(u.task) : u.sub ? 'Subagenten' : 'Hauptagent'))
+  const tasks = grouped(rows, (u) => (u.task ? task(u.task) : u.sub ? tr('Subagenten') : tr('Hauptagent')))
   const total = (key: 'input' | 'cached' | 'write' | 'output' | 'reasoning') =>
     rows.reduce((v, r) => v + r[key], 0)
   return (
     <div className="agent-open">
       <div className="agent-scope">
         <b>
-          {fmt(calls(rows))} API-Aufrufe · {fmt(tokens(rows))} Tokens
+          {fmt(calls(rows))} {tr('API-Aufrufe ·')} {fmt(tokens(rows))} Tokens
         </b>
         {sub.length > 0 && (
           <Choices
-            label="Agent auswählen"
+            label={tr('Agent auswählen')}
             className="agent-selection"
             searchable
             value={selected}
             onChange={choose}
             options={[
-              ['', `Gesamt inkl. ${sub.length} Subagenten`],
-              ['main', 'Nur Hauptagent'],
-              ...sub.map((x): [string, string] => [x.name, 'Subagent · ' + x.name.slice(0, 6)]),
+              [
+                '',
+                language === 'en'
+                  ? `Total incl. ${sub.length} subagents`
+                  : `Gesamt inkl. ${sub.length} Subagenten`,
+              ],
+              ['main', tr('Nur Hauptagent')],
+              ...sub.map((x): [string, string] => [x.name, tr('Subagent · ') + x.name.slice(0, 6)]),
             ]}
           />
         )}
       </div>
       <div className="agent-breakdown">
-        <Parts title="API und Modell">
+        <Parts title={tr('API und Modell')}>
           {models.map((m) => (
             <div className="agent-part" key={m.name}>
               <span>
@@ -126,9 +132,9 @@ function ProfileDetail({
               <b>{fmt(m.total)}</b>
             </div>
           ))}
-          {!models.length && <small>Keine Modellmessung</small>}
+          {!models.length && <small>{tr('Keine Modellmessung')}</small>}
         </Parts>
-        <Parts title="Aufrufe nach Aufgabe">
+        <Parts title={tr('Aufrufe nach Aufgabe')}>
           {tasks.map((t) => (
             <div className="agent-part" key={t.name}>
               <span>{t.name}</span>
@@ -136,14 +142,14 @@ function ProfileDetail({
             </div>
           ))}
         </Parts>
-        <Parts title="Tokenverteilung">
+        <Parts title={tr('Tokenverteilung')}>
           {(
             [
-              ['Eingabe ohne Cache', 'input'],
-              ['Cache gelesen', 'cached'],
-              ['Cache geschrieben', 'write'],
-              ['Ausgabe', 'output'],
-              ['davon Reasoning', 'reasoning'],
+              [tr('Eingabe ohne Cache'), 'input'],
+              [tr('Cache gelesen'), 'cached'],
+              [tr('Cache geschrieben'), 'write'],
+              [tr('Ausgabe'), 'output'],
+              [tr('davon Reasoning'), 'reasoning'],
             ] as const
           ).map(([label, key]) => (
             <div className="agent-part" key={key}>
@@ -154,10 +160,12 @@ function ProfileDetail({
         </Parts>
       </div>
       <div className="agent-scope">
-        <small>Zuletzt gemessen · {moment(recent(rows))}</small>
+        <small>
+          {tr('Zuletzt gemessen ·')} {moment(recent(rows))}
+        </small>
         {tools.length > 0 && (
           <button className="link" onClick={() => open(profile.id, selected)}>
-            {fmt(calls(tools))} MCP-Aufrufe ansehen <ArrowUpRight size={15} />
+            {fmt(calls(tools))} {tr('MCP-Aufrufe ansehen')} <ArrowUpRight size={15} />
           </button>
         )}
       </div>
@@ -183,30 +191,30 @@ function Hermes({ profiles, open }: { profiles: Profile[]; open: (id: string, se
   return (
     <>
       <div className="agent-metrics">
-        <Metric name="Hermes-Profile" value={profiles.length} />
-        <Metric name="API-Aufrufe" value={apiCalls} />
-        <Metric name="Tokens inkl. Cache" value={tokens(all)} compact />
-        <Metric name="MCP-Aufrufe" value={calls(profiles.flatMap((p) => p.tools))} />
+        <Metric name={tr('Hermes-Profile')} value={profiles.length} />
+        <Metric name={tr('API-Aufrufe')} value={apiCalls} />
+        <Metric name={tr('Tokens inkl. Cache')} value={tokens(all)} compact />
+        <Metric name={tr('MCP-Aufrufe')} value={calls(profiles.flatMap((p) => p.tools))} />
       </div>
       <section className="agent-table">
         <div className="agent-scope">
-          <h2>API-Nutzung pro Profil</h2>
+          <h2>{tr('API-Nutzung pro Profil')}</h2>
           <Choices
-            label="Profile sortieren"
+            label={tr('Profile sortieren')}
             value={sort}
             onChange={order}
             options={[
-              ['calls', 'Meiste API-Aufrufe'],
-              ['tokens', 'Meiste Tokens'],
-              ['mcp', 'Meiste MCP-Aufrufe'],
-              ['last', 'Zuletzt genutzt'],
+              ['calls', tr('Meiste API-Aufrufe')],
+              ['tokens', tr('Meiste Tokens')],
+              ['mcp', tr('Meiste MCP-Aufrufe')],
+              ['last', tr('Zuletzt genutzt')],
             ]}
           />
         </div>
         <div className="agent-row agent-head">
-          <span>Profil</span>
-          <span>Anbieter und Modell</span>
-          <span>API-Aufrufe</span>
+          <span>{tr('Profil')}</span>
+          <span>{tr('Anbieter und Modell')}</span>
+          <span>{tr('API-Aufrufe')}</span>
           <span>Tokens</span>
           <span>MCP</span>
           <span />
@@ -243,12 +251,12 @@ function Hermes({ profiles, open }: { profiles: Profile[]; open: (id: string, se
             </div>
           )
         })}
-        {!ranking.length && <p className="agent-empty">Noch keine Hermes-Profile synchronisiert.</p>}
+        {!ranking.length && <p className="agent-empty">{tr('Noch keine Hermes-Profile synchronisiert.')}</p>}
       </section>
       <p className="agent-note">
-        Ein Profil öffnen für Endpunkt, Modelle, Aufgaben und Subagenten. Die Zähler umfassen auch
-        Hintergrundaufgaben. Hermes meldet hier keine verlässlichen Rechnungsbeträge. Die Codex-Limits bleiben
-        getrennt.
+        {tr(
+          'Ein Profil öffnen für Endpunkt, Modelle, Aufgaben und Subagenten. Die Zähler umfassen auch Hintergrundaufgaben. Hermes meldet hier keine verlässlichen Rechnungsbeträge. Die Codex-Limits bleiben getrennt.',
+        )}
       </p>
     </>
   )
@@ -288,21 +296,21 @@ function Mcp({
   return (
     <>
       <div className="agent-metrics">
-        <Metric name="MCP-Dienste" value={servers.length} />
+        <Metric name={tr('MCP-Dienste')} value={servers.length} />
         <Metric
-          name="Benannte Werkzeuge"
+          name={tr('Benannte Werkzeuge')}
           value={count(
             filtered.filter((r) => r.tool !== 'unknown'),
             (r) => r.server + '/' + r.tool,
           )}
         />
-        <Metric name="MCP-Aufrufe" value={total} />
-        <Metric name="Bestätigte Fehler" value={known ? failed(filtered) : null} />
+        <Metric name={tr('MCP-Aufrufe')} value={total} />
+        <Metric name={tr('Bestätigte Fehler')} value={known ? failed(filtered) : null} />
       </div>
       <section className="agent-table">
         <div className="mcp-filters">
           <Choices
-            label="MCP-Quelle"
+            label={tr('MCP-Quelle')}
             className="mcp-sources"
             searchable
             value={source}
@@ -312,34 +320,34 @@ function Mcp({
               select('')
             }}
             options={[
-              ['', 'Alle Quellen'],
+              ['', tr('Alle Quellen')],
               ['codex', 'Codex'],
-              ['hermes', 'Hermes · alle Profile'],
+              ['hermes', tr('Hermes · alle Profile')],
               ...profiles.map((p): [string, string] => [p.id, p.label]),
             ]}
           />
           {session ? (
             <button className="link" onClick={() => setSession('')}>
-              {session === 'main' ? 'Hauptagent' : 'Subagent · ' + session.slice(0, 6)} ×
+              {session === 'main' ? tr('Hauptagent') : tr('Subagent · ') + session.slice(0, 6)} ×
             </button>
           ) : (
             <Choices
-              label="Agententyp"
+              label={tr('Agententyp')}
               value={role}
               onChange={setRole}
               options={[
-                ['', 'Alle Agenten'],
-                ['main', 'Ohne Subagenten'],
-                ['sub', 'Nur Subagenten'],
+                ['', tr('Alle Agenten')],
+                ['main', tr('Ohne Subagenten')],
+                ['sub', tr('Nur Subagenten')],
               ]}
             />
           )}
           <label className="mcp-search">
             <Search size={16} />
             <input
-              aria-label="MCP durchsuchen"
+              aria-label={tr('MCP durchsuchen')}
               type="search"
-              placeholder="Dienst, Werkzeug oder Profil"
+              placeholder={tr('Dienst, Werkzeug oder Profil')}
               value={search}
               onChange={(e) => {
                 collapse('')
@@ -360,15 +368,15 @@ function Mcp({
               collapse('')
             }}
           >
-            Alle Filter zurücksetzen
+            {tr('Alle Filter zurücksetzen')}
           </button>
         )}
         <div className="agent-row mcp-row agent-head">
-          <span>Dienst</span>
-          <span>Verwendet von</span>
-          <span>Werkzeuge</span>
-          <span>Aufrufe</span>
-          <span>Fehler</span>
+          <span>{tr('Dienst')}</span>
+          <span>{tr('Verwendet von')}</span>
+          <span>{tr('Werkzeuge')}</span>
+          <span>{tr('Aufrufe')}</span>
+          <span>{tr('Fehler')}</span>
           <span />
         </div>
         {servers.map((g) => {
@@ -384,7 +392,7 @@ function Mcp({
               >
                 <span>
                   <b>{display(g.name)}</b>
-                  {!active && <small>Deaktiviert</small>}
+                  {!active && <small>{tr('Deaktiviert')}</small>}
                   <Bar value={g.total} total={total} />
                 </span>
                 <span>
@@ -412,10 +420,14 @@ function Mcp({
                         <b>{display(t.name)}</b>
                         {t.items.some((r) => r.disabled) && (
                           <small>
-                            {t.items.every((r) => r.disabled) ? 'Deaktiviert' : 'Teilweise deaktiviert'}
+                            {t.items.every((r) => r.disabled)
+                              ? tr('Deaktiviert')
+                              : tr('Teilweise deaktiviert')}
                           </small>
                         )}
-                        <small>Zuletzt · {moment(recent(t.items))}</small>
+                        <small>
+                          {tr('Zuletzt ·')} {moment(recent(t.items))}
+                        </small>
                       </div>
                       <div>
                         {grouped(
@@ -423,11 +435,11 @@ function Mcp({
                           (r) =>
                             r.actor +
                             (r.sub
-                              ? ' · Subagent'
+                              ? tr(' · Subagent')
                               : r.kind === 'guardian'
-                                ? ' · Prüfung'
+                                ? tr(' · Prüfung')
                                 : r.kind === 'system'
-                                  ? ' · System'
+                                  ? tr(' · System')
                                   : ''),
                         ).map((a) => (
                           <small key={a.name}>
@@ -438,7 +450,9 @@ function Mcp({
                       <span>
                         <b>{fmt(t.total)}</b>
                         {failed(t.items) > 0 && (
-                          <small className="mcp-error">{fmt(failed(t.items))} Fehler</small>
+                          <small className="mcp-error">
+                            {fmt(failed(t.items))} {tr('Fehler')}
+                          </small>
                         )}
                       </span>
                     </div>
@@ -448,14 +462,17 @@ function Mcp({
             </div>
           )
         })}
-        {!servers.length && <p className="agent-empty">Keine erfassten MCP-Aufrufe für diese Auswahl.</p>}
+        {!servers.length && (
+          <p className="agent-empty">{tr('Keine erfassten MCP-Aufrufe für diese Auswahl.')}</p>
+        )}
       </section>
       <p className="agent-note">
-        Status für {fmt(known)} von {fmt(total)} Aufrufen bekannt.{' '}
+        {tr('Status für')} {fmt(known)} {tr('von')} {fmt(total)} {tr('Aufrufen bekannt.')}{' '}
         {filtered.some((r) => r.tool === 'unknown') &&
-          'Aufrufe ohne sicheren Werkzeugnamen zählen nur zur Aufrufsumme. '}{' '}
-        Hermes meldet Werkzeugaufrufe ohne verlässlichen Erfolgsstatus. Gezählt werden direkt protokollierte
-        Aufrufe. Ein Dienst kann weitere, hier unsichtbare Anfragen auslösen.
+          tr('Aufrufe ohne sicheren Werkzeugnamen zählen nur zur Aufrufsumme. ')}{' '}
+        {tr(
+          'Hermes meldet Werkzeugaufrufe ohne verlässlichen Erfolgsstatus. Gezählt werden direkt protokollierte Aufrufe. Ein Dienst kann weitere, hier unsichtbare Anfragen auslösen.',
+        )}
       </p>
     </>
   )
@@ -531,13 +548,13 @@ export function Agents({
       <div className="agent-toolbar">
         <div className="agent-range">
           <span>
-            Gesamter Zeitraum
+            {tr('Gesamter Zeitraum')}
             {Number.isFinite(first) && end > 0 ? ' · ' + date(day(first)) + ' – ' + date(day(end)) : ''}
           </span>
           <span className={last && now() - last > 600 ? 'mcp-error' : ''}>
             {last
-              ? (now() - last > 600 ? 'Stand veraltet · ' : 'Synchronisiert · ') + moment(last)
-              : 'Noch keine Messungen'}
+              ? (now() - last > 600 ? tr('Stand veraltet · ') : tr('Synchronisiert · ')) + moment(last)
+              : tr('Noch keine Messungen')}
           </span>
         </div>
         {(mcp || disabled.length > 0) && (
@@ -550,8 +567,8 @@ export function Agents({
                 localStorage.setItem('hideDisabledTools', e.target.checked ? 'yes' : 'no')
               }}
             />
-            Deaktivierte Werkzeuge ausblenden
-            {disabled.length > 0 ? ' (' + fmt(calls(disabled)) + ' Aufrufe)' : ''}
+            {tr('Deaktivierte Werkzeuge ausblenden')}
+            {disabled.length > 0 ? ' (' + fmt(calls(disabled)) + tr(' Aufrufe)') : ''}
           </label>
         )}
       </div>

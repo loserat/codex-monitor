@@ -1,3 +1,4 @@
+import { tr, locale, language } from './i18n'
 import { useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
 import { Moon, Sun, Trash2, Undo2, X, Check, TriangleAlert } from 'lucide-react'
 import { Choices } from './Choices'
@@ -59,10 +60,10 @@ function Picker({
         <label className="hex-box">
           <i style={{ background: color }} />
           <input
-            aria-label="Hex-Farbe"
+            aria-label={tr('Hex-Farbe')}
             value={text}
             aria-invalid={!/^#?[0-9a-f]{6}$/i.test(text)}
-            title="Sechs Hex-Ziffern, z. B. #236ACE"
+            title={tr('Sechs Hex-Ziffern, z. B. #236ACE')}
             spellCheck={false}
             autoComplete="off"
             maxLength={7}
@@ -75,8 +76,8 @@ function Picker({
         </label>
         <button
           className="icon"
-          aria-label="Farbe zurücksetzen"
-          title="Farbe zurücksetzen"
+          aria-label={tr('Farbe zurücksetzen')}
+          title={tr('Farbe zurücksetzen')}
           disabled={color === original}
           onClick={() => enter(original.toUpperCase())}
         >
@@ -86,7 +87,7 @@ function Picker({
       <div
         className="color-pad"
         role="group"
-        aria-label="Sättigung und Helligkeit mit den Pfeiltasten ändern"
+        aria-label={tr('Sättigung und Helligkeit mit den Pfeiltasten ändern')}
         tabIndex={0}
         style={{ backgroundColor: 'hsl(' + h + ' 100% 50%)' }}
         onPointerDown={(e) => {
@@ -117,7 +118,7 @@ function Picker({
         min="0"
         max="360"
         value={Math.round(h)}
-        aria-label="Farbton"
+        aria-label={tr('Farbton')}
         className="color-hue"
         onChange={(e) => update({ h: e.target.valueAsNumber })}
       />
@@ -174,7 +175,7 @@ export function ThemeEditor({
   const background = ['field', 'bg', 'tint'].includes(key) ? key : 'surface'
   const ratio = contrast(colors[foreground], colors[background])
   const low = ratio < (['ink', 'muted', 'blue'].includes(foreground) ? 4.5 : 3)
-  const pair = labels[foreground] + ' auf ' + labels[background]
+  const pair = labels[foreground] + tr(' auf ') + labels[background]
   function swatch(channel: Channel) {
     return (
       <button
@@ -196,7 +197,7 @@ export function ThemeEditor({
       className="theme-editor"
       data-palette="classic"
       data-tone={tone}
-      aria-label="Theme bearbeiten"
+      aria-label={tr('Theme bearbeiten')}
       onCancel={(e) => {
         e.preventDefault()
         if (confirm) ask(false)
@@ -205,15 +206,15 @@ export function ThemeEditor({
     >
       <div className="editor-head">
         <div className="editor-title">
-          <h2>{original ? 'Theme bearbeiten' : 'Eigenes Theme'}</h2>
-          <button className="icon" aria-label="Verwerfen" onClick={close}>
+          <h2>{original ? tr('Theme bearbeiten') : tr('Eigenes Theme')}</h2>
+          <button className="icon" aria-label={tr('Verwerfen')} onClick={close}>
             <X />
           </button>
         </div>
         <div className="editor-variant">
           <input
-            placeholder="Theme benennen"
-            aria-label="Theme-Name"
+            placeholder={tr('Theme benennen')}
+            aria-label={tr('Theme-Name')}
             maxLength={32}
             autoComplete="off"
             value={draft.name}
@@ -223,10 +224,10 @@ export function ThemeEditor({
             }}
           />
           <Choices
-            label="Variante bearbeiten"
+            label={tr('Variante bearbeiten')}
             options={[
-              ['light', 'Hell', <Sun />],
-              ['dark', 'Dunkel', <Moon />],
+              ['light', tr('Hell'), <Sun />],
+              ['dark', tr('Dunkel'), <Moon />],
             ]}
             value={tone}
             onChange={(v) => setTone(v as Tone)}
@@ -235,8 +236,8 @@ export function ThemeEditor({
         <div className="editor-preview" style={variables(colors)}>
           <Sample />
           <div>
-            <strong>Übersicht</strong>
-            <span>Live-Vorschau</span>
+            <strong>{tr('Übersicht')}</strong>
+            <span>{tr('Live-Vorschau')}</span>
             <div>
               {channels
                 .filter((c) => c === 'signal' || c.startsWith('series'))
@@ -248,10 +249,10 @@ export function ThemeEditor({
         </div>
       </div>
       <div className="editor-body">
-        <div className="color-group" role="group" aria-label="Oberfläche">
+        <div className="color-group" role="group" aria-label={tr('Oberfläche')}>
           {channels.slice(0, 9).map(swatch)}
         </div>
-        <div className="color-group series-swatches" role="group" aria-label="Weitere Diagrammfarben">
+        <div className="color-group series-swatches" role="group" aria-label={tr('Weitere Diagrammfarben')}>
           {channels.slice(9).map(swatch)}
         </div>
         <Picker
@@ -263,22 +264,30 @@ export function ThemeEditor({
         />
         <div className="contrast-readout" data-low={low}>
           {low ? <TriangleAlert size={16} /> : <Check size={16} />}
-          {low ? 'Wenig Kontrast · ' + pair : pair}
-          <b>{ratio.toFixed(1).replace('.', ',')} : 1</b>
+          {low ? tr('Wenig Kontrast · ') + pair : pair}
+          <b>{ratio.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} : 1</b>
         </div>
       </div>
       <div className="editor-foot">
         {error && <p role="alert">{error}</p>}
         {!error && !confirm && tone !== appearance.tone && (
-          <p>Nach dem Speichern ist „{appearance.tone === 'light' ? 'Hell' : 'Dunkel'}“ aktiv.</p>
+          <p>
+            {tr('Nach dem Speichern ist „')}
+            {appearance.tone === 'light' ? tr('Hell') : tr('Dunkel')}
+            {tr('“ aktiv.')}
+          </p>
         )}
         {confirm ? (
           <>
-            <p>„{original?.name}“ wirklich löschen?</p>
+            <p>
+              {language === 'en' ? 'Delete “' : '„'}
+              {original?.name}
+              {tr('“ wirklich löschen?')}
+            </p>
             <div>
-              <button onClick={() => ask(false)}>Zurück</button>
+              <button onClick={() => ask(false)}>{tr('Zurück')}</button>
               <button className="remove-theme" onClick={() => finish(true)}>
-                Theme löschen
+                {tr('Theme löschen')}
               </button>
             </div>
           </>
@@ -287,17 +296,17 @@ export function ThemeEditor({
             {original && (
               <button
                 className="icon remove-theme"
-                title="Theme löschen"
-                aria-label="Theme löschen"
+                title={tr('Theme löschen')}
+                aria-label={tr('Theme löschen')}
                 onClick={() => ask(true)}
               >
                 <Trash2 />
               </button>
             )}
-            <button onClick={close}>Abbrechen</button>
+            <button onClick={close}>{tr('Abbrechen')}</button>
             <button className="primary" disabled={!draft.name.trim()} onClick={() => finish(false)}>
               <Check />
-              Speichern
+              {tr('Speichern')}
             </button>
           </div>
         )}

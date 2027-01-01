@@ -1,3 +1,4 @@
+import { modelName, tr, locale } from './i18n'
 import { revealChart } from './motion'
 import { useState, useRef, useEffect } from 'react'
 import { Cpu, ChartNoAxesColumn, ChevronUp, X } from 'lucide-react'
@@ -6,7 +7,7 @@ import { Choices } from './Choices'
 import './models.css'
 import './filter-choices.css'
 
-const monthLabel = new Intl.DateTimeFormat('de-DE', { month: 'short', year: '2-digit', timeZone: 'UTC' })
+const monthLabel = new Intl.DateTimeFormat(locale, { month: 'short', year: '2-digit', timeZone: 'UTC' })
 const period = (r: ModelStats) => date(day(r.first)) + ' – ' + date(day(r.last))
 const share = (amount: number, total: number) => {
   const fraction = ratio(amount, total)
@@ -32,10 +33,10 @@ function ModelPlot({ stats, range }: { stats: ModelStats; range: ModelStats }) {
   return (
     <div className="model-plot">
       <div className="model-plot-caption">
-        <span>Tokens pro Monat</span>
+        <span>{tr('Tokens pro Monat')}</span>
         {point && (
           <span aria-live="polite">
-            {point.label} · <b>{point.amount == null ? 'Keine Messung' : fmt(point.amount, true)}</b>
+            {point.label} · <b>{point.amount == null ? tr('Keine Messung') : fmt(point.amount, true)}</b>
           </span>
         )}
       </div>
@@ -47,7 +48,7 @@ function ModelPlot({ stats, range }: { stats: ModelStats; range: ModelStats }) {
         >
           {bins.map((b, i) => {
             const description =
-              b.label + ' · ' + (b.amount == null ? 'Keine Messung' : fmt(b.amount) + ' Tokens')
+              b.label + ' · ' + (b.amount == null ? tr('Keine Messung') : fmt(b.amount) + ' Tokens')
             return (
               <button
                 key={b.key}
@@ -90,7 +91,7 @@ export function Models({ history, initial }: { history: ModelHistory; initial?: 
   const models = [...report.models]
   if (sort === 'last') models.sort((a, b) => b.last - a.last)
   if (sort === 'days') models.sort((a, b) => b.days - a.days)
-  if (sort === 'name') models.sort((a, b) => a.name.localeCompare(b.name, 'de', { numeric: true }))
+  if (sort === 'name') models.sort((a, b) => a.name.localeCompare(b.name, locale, { numeric: true }))
   const active = models.find((m) => m.name === selection)
   const info = active ?? summary
   function switchFilter(onlyChats: boolean) {
@@ -113,7 +114,7 @@ export function Models({ history, initial }: { history: ModelHistory; initial?: 
     <div className="models-page">
       <div className="model-toolbar">
         <span>
-          Gesamter Zeitraum
+          {tr('Gesamter Zeitraum')}
           {summary && (
             <>
               {' '}
@@ -121,42 +122,42 @@ export function Models({ history, initial }: { history: ModelHistory; initial?: 
             </>
           )}
         </span>
-        <div className="model-switch" role="group" aria-label="Aktivitäten">
+        <div className="model-switch" role="group" aria-label={tr('Aktivitäten')}>
           <button aria-pressed={!chats} onClick={() => switchFilter(false)}>
-            Alle Aktivitäten
+            {tr('Alle Aktivitäten')}
           </button>
           <button aria-pressed={chats} onClick={() => switchFilter(true)}>
-            Nur Chats
+            {tr('Nur Chats')}
           </button>
         </div>
       </div>
       {!summary || !info ? (
-        <section className="empty">Keine gemessene Nutzung für diese Auswahl.</section>
+        <section className="empty">{tr('Keine gemessene Nutzung für diese Auswahl.')}</section>
       ) : (
         <div className="models-grid">
           <section ref={listing} className="model-ranking">
             <div className="model-heading">
               <h2>
                 <Cpu size={18} />
-                {report.count} {report.count === 1 ? 'Modell' : 'Modelle'}
+                {report.count} {report.count === 1 ? tr('Modell') : tr('Modelle')}
               </h2>
               <Choices
-                label="Modelle sortieren"
+                label={tr('Modelle sortieren')}
                 value={sort}
                 onChange={order}
                 options={[
-                  ['total', 'Meiste Tokens'],
-                  ['last', 'Zuletzt genutzt'],
-                  ['days', 'Aktive Tage'],
-                  ['name', 'Name'],
+                  ['total', tr('Meiste Tokens')],
+                  ['last', tr('Zuletzt genutzt')],
+                  ['days', tr('Aktive Tage')],
+                  ['name', tr('Name')],
                 ]}
               />
             </div>
             <div className="model-row model-labels">
-              <span>Modell</span>
-              <span>{sort === 'days' ? 'Aktive Tage' : 'Zuletzt'}</span>
+              <span>{tr('Modell')}</span>
+              <span>{sort === 'days' ? tr('Aktive Tage') : tr('Zuletzt')}</span>
               <span>Tokens</span>
-              <span>Anteil</span>
+              <span>{tr('Anteil')}</span>
             </div>
             {models.map((m) => (
               <button
@@ -167,7 +168,7 @@ export function Models({ history, initial }: { history: ModelHistory; initial?: 
                 onClick={() => show(active === m ? undefined : m.name)}
               >
                 <span className="model-name">
-                  <b title={m.name}>{m.name}</b>
+                  <b title={modelName(m.name)}>{modelName(m.name)}</b>
                   <span className="share-line">
                     <i style={{ width: (100 * m.total) / summary.total + '%' }} />
                   </span>
@@ -181,22 +182,22 @@ export function Models({ history, initial }: { history: ModelHistory; initial?: 
               </button>
             ))}
             <div className="model-sum">
-              <span>Gesamt</span>
+              <span>{tr('Gesamt')}</span>
               <b>{fmt(summary.total)} Tokens</b>
             </div>
             {models.some((m) => m.name === 'Unbekannt') && (
-              <small>„Unbekannt“ ist in der Summe enthalten und zählt nicht als Modell.</small>
+              <small>{tr('„Unbekannt“ ist in der Summe enthalten und zählt nicht als Modell.')}</small>
             )}
           </section>
           <section className="model-focus" ref={detail}>
             <div className="model-heading">
               <h2>
                 <ChartNoAxesColumn size={18} />
-                {active?.name ?? 'Alle Modelle'}
+                {active ? modelName(active.name) : tr('Alle Modelle')}
               </h2>
               {active && (
                 <button className="link" onClick={() => show()}>
-                  <X size={15} /> Alle
+                  <X size={15} /> {tr('Alle')}
                 </button>
               )}
             </div>
@@ -204,64 +205,68 @@ export function Models({ history, initial }: { history: ModelHistory; initial?: 
               <strong>{fmt(info.total)}</strong> Tokens
             </div>
             <small>
-              {active ? share(info.total, summary.total) + ' des Verbrauchs · ' : ''}
+              {active ? share(info.total, summary.total) + tr(' des Verbrauchs · ') : ''}
               {period(info)}
             </small>
             <ModelPlot key={String(chats) + '-' + active?.name} stats={info} range={summary} />
             <div className="model-metrics">
               <span>
                 <b>{fmt(info.days)}</b>
-                {info.days === 1 ? 'Aktiver Tag' : 'Aktive Tage'}
+                {info.days === 1 ? tr('Aktiver Tag') : tr('Aktive Tage')}
               </span>
               <span>
                 <b>{fmt(info.sessions)}</b>
                 {chats
                   ? info.sessions === 1
-                    ? 'Chat'
-                    : 'Chats'
+                    ? tr('Chat')
+                    : tr('Chats')
                   : info.sessions === 1
-                    ? 'Sitzung'
-                    : 'Sitzungen'}
+                    ? tr('Sitzung')
+                    : tr('Sitzungen')}
               </span>
               <span>
                 <b>{fmt(info.projects)}</b>
-                {info.projects === 1 ? 'Projekt' : 'Projekte'}
+                {info.projects === 1 ? tr('Projekt') : tr('Projekte')}
               </span>
             </div>
             <dl className="model-parts">
               <div>
-                <dt>Eingabe</dt>
+                <dt>{tr('Eingabe')}</dt>
                 <dd>{fmt(info.input)}</dd>
               </div>
               <div>
-                <dt>davon Cache</dt>
+                <dt>{tr('davon Cache')}</dt>
                 <dd>{fmt(info.cached)}</dd>
               </div>
               <div>
-                <dt>Ausgabe</dt>
+                <dt>{tr('Ausgabe')}</dt>
                 <dd>{fmt(info.output)}</dd>
               </div>
               <div>
-                <dt>davon Reasoning</dt>
+                <dt>{tr('davon Reasoning')}</dt>
                 <dd>{fmt(info.reasoning)}</dd>
               </div>
             </dl>
-            <small className="model-last">Zuletzt genutzt am {moment(info.last)} Uhr</small>
+            <small className="model-last">
+              {tr('Zuletzt genutzt am')} {moment(info.last)} {tr('Uhr')}
+            </small>
             <button
               type="button"
               className="link model-return"
               onClick={() => listing.current?.scrollIntoView({ block: 'start' })}
             >
-              Zur Modellliste <ChevronUp size={15} />
+              {tr('Zur Modellliste')} <ChevronUp size={15} />
             </button>
           </section>
         </div>
       )}
       <p className="model-footnote">
         {chats
-          ? 'Nur Messungen aus Benutzerchats.'
-          : 'Enthält auch automatische Prüfungen, Subagenten und Systemsitzungen.'}{' '}
-        Die Anteile beziehen sich auf erfasste Tokens. Sitzungen mit Modellwechsel zählen in der Summe einmal.
+          ? tr('Nur Messungen aus Benutzerchats.')
+          : tr('Enthält auch automatische Prüfungen, Subagenten und Systemsitzungen.')}{' '}
+        {tr(
+          'Die Anteile beziehen sich auf erfasste Tokens. Sitzungen mit Modellwechsel zählen in der Summe einmal.',
+        )}
       </p>
     </div>
   )

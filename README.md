@@ -1,3 +1,5 @@
+Deutsch · [English](README.en.md)
+
 <p align="center">
   <img src="ui/public/icon-192.png" width="72" height="72" alt="">
 </p>
@@ -23,6 +25,8 @@
 </picture>
 
 <p align="center"><sub>Die Abbildung zeigt die echte Oberfläche mit frei erfundenen Beispieldaten.</sub></p>
+
+**Sprache wechseln.** Wähle auf der Anmeldeseite oder unter **Einstellungen → Darstellung → Sprache** zwischen **Deutsch** und **English**. Auf Englisch heißt der Pfad **Settings → Appearance → Language**. Deutsch ist voreingestellt. Jeder Browser speichert die Auswahl getrennt für jede Adresse (Protokoll, Hostname und Port). Die Zeitzone bleibt `Europe/Berlin`, die gewählte Währung bleibt erhalten. Externe Nachrichten und Daten erscheinen in der Originalsprache.
 
 ## Vom Wochenlimit zum Tagesbudget
 

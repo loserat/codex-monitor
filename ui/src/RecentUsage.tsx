@@ -1,3 +1,4 @@
+import { tr } from './i18n'
 import { useId } from 'react'
 import { revealChart } from './motion'
 import { ArrowUpRight } from 'lucide-react'
@@ -35,27 +36,27 @@ export function RecentUsage({ samples, open }: { samples: Limit[]; open: () => v
   })
   const interval =
     first && last && delta != null
-      ? hour(first.ts) + ' – ' + hour(last.ts) + (day(first.ts) !== day(last.ts) ? ' · über Nacht' : '')
-      : 'Noch zu wenige Messungen'
+      ? hour(first.ts) + ' – ' + hour(last.ts) + (day(first.ts) !== day(last.ts) ? tr(' · über Nacht') : '')
+      : tr('Noch zu wenige Messungen')
   return (
     <button
       className="limit-reading five-hour recent-change"
       onClick={open}
-      title="Wochenverbrauch öffnen · Gestrichelte Abschnitte markieren Messlücken über 30 Minuten"
+      title={tr('Wochenverbrauch öffnen · Gestrichelte Abschnitte markieren Messlücken über 30 Minuten')}
     >
       <span className="limit-heading">
-        Letzte 5 Stunden <ArrowUpRight size={14} />
+        {tr('Letzte 5 Stunden')} <ArrowUpRight size={14} />
       </span>
       <span className="recent-total">
         {delta == null ? '–' : (delta > 0 ? '+' : '') + fmt(delta)}
-        <span> Pkt. vom Wochenlimit</span>
+        <span> {tr('Pkt. vom Wochenlimit')}</span>
       </span>
       <svg
         ref={revealChart}
         viewBox="0 0 300 40"
         preserveAspectRatio="none"
         role="img"
-        aria-label="Gemessener Verbrauch im Wochenfenster, Lücken ohne Messung"
+        aria-label={tr('Gemessener Verbrauch im Wochenfenster, Lücken ohne Messung')}
       >
         {[0, 1, 2, 3, 4, 5].map((i) => (
           <path key={i} d={'M' + (4 + i * 58.4) + ' 1v37'} stroke="var(--line)" strokeDasharray="2 3" />
@@ -108,17 +109,21 @@ export function RecentUsage({ samples, open }: { samples: Limit[]; open: () => v
       </svg>
       <span className="recent-caption">
         <small>{interval}</small>
-        {average != null && <small>Ø {fmt(average)} Pkt./h</small>}
+        {average != null && (
+          <small>
+            Ø {fmt(average)} {tr('Pkt./h')}
+          </small>
+        )}
       </span>
       <small
         className="recent-hint"
-        title={hourly ? 'Aktuelles Tempo · ' + fmt(hourly) + ' Pkt./h' : undefined}
+        title={hourly ? tr('Aktuelles Tempo · ') + fmt(hourly) + tr(' Pkt./h') : undefined}
       >
         {hours && last?.reset && hours * 3600 < last.reset - last.ts
-          ? 'Bei diesem Tempo noch ' +
-            (hours < 0.1 ? '< 0,1' : 'ca. ' + fmt(Math.round(hours * 10) / 10)) +
+          ? tr('Bei diesem Tempo noch ') +
+            (hours < 0.1 ? '< 0,1' : tr('ca. ') + fmt(Math.round(hours * 10) / 10)) +
             ' h'
-          : 'Kein 5h-Limit gemeldet'}
+          : tr('Kein 5h-Limit gemeldet')}
       </small>
     </button>
   )

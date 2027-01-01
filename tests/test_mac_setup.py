@@ -27,6 +27,7 @@ class MacSetup(unittest.TestCase):
         source = Path(__file__).resolve().parents[1]
         shutil.copytree(source / 'collector', cls.root / 'collector', ignore=shutil.ignore_patterns('__pycache__'))
         shutil.copyfile(source / 'COLLECTOR-SETUP.md', cls.root / 'COLLECTOR-SETUP.md')
+        shutil.copyfile(source / 'COLLECTOR-SETUP.en.md', cls.root / 'COLLECTOR-SETUP.en.md')
         path = cls.root / '.local'
         path.mkdir()
         (cls.root / '.env').write_text('BIND_IP=192.168.10.3\nPORT=8098\nDB_PASSWORD=DO_NOT_INCLUDE\n')
@@ -85,7 +86,7 @@ class MacSetup(unittest.TestCase):
     def test_artifact(self):
         with ZipFile(self.archive) as z:
             self.assertEqual(set(z.namelist()), {'MacBook einrichten.command', 'main.py', 'setup_mac.py',
-                                                 'COLLECTOR-SETUP.md', 'ca.crt', 'server.txt'})
+                                                 'COLLECTOR-SETUP.md', 'COLLECTOR-SETUP.en.md', 'ca.crt', 'server.txt'})
             self.assertEqual(z.read('server.txt'), b'https://192.168.10.3:8098\n')
             self.assertEqual((z.getinfo('MacBook einrichten.command').external_attr >> 16) & 0o777, 0o755)
             for name in z.namelist():

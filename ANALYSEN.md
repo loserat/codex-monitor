@@ -1,3 +1,5 @@
+Deutsch · [English](ANALYSEN.en.md)
+
 # Berechnungen und Datenqualität · 0.1.0
 
 ## Was die Zahlen bedeuten

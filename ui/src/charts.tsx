@@ -1,3 +1,4 @@
+import { tr, known } from './i18n'
 import { motionAllowed, revealChart } from './motion'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ResetPanel } from './GlobalResets'
@@ -21,7 +22,7 @@ import {
   fmt,
   day,
   hour,
-  date,
+  shortDate,
   pct,
   sum,
   ratio,
@@ -59,7 +60,7 @@ export function Card({
     </section>
   )
 }
-export const Empty = ({ children = 'Keine Daten im Zeitraum' }: { children?: ReactNode }) => (
+export const Empty = ({ children = tr('Keine Daten im Zeitraum') }: { children?: ReactNode }) => (
   <p className="empty">{children}</p>
 )
 const colors = ['--signal', '--series2', '--series4', '--series3', '--series5', '--blue']
@@ -146,9 +147,7 @@ export function Series({
             ...(timestamps
               ? {
                   formatter: (t: number) =>
-                    timestamps.at(-1)! - timestamps[0] < 86400000
-                      ? hour(t / 1000)
-                      : date(day(t / 1000)).slice(0, 6),
+                    timestamps.at(-1)! - timestamps[0] < 86400000 ? hour(t / 1000) : shortDate(day(t / 1000)),
                 }
               : {}),
           },
@@ -213,7 +212,7 @@ export function Series({
       ref={ref}
       className="chart"
       role="img"
-      aria-label={unit + ' im Zeitverlauf, ' + values.length + ' Messpunkte'}
+      aria-label={unit + tr(' im Zeitverlauf, ') + values.length + tr(' Messpunkte')}
     />
   ) : (
     <Empty />
@@ -257,9 +256,9 @@ export function Trend({
       ? Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0') + ':00')
       : [...data.keys()]
   return (
-    <Card cls="metric-chart" name={initial === 'total' ? 'Verbrauchsverlauf' : 'Kostenverlauf'}>
+    <Card cls="metric-chart" name={initial === 'total' ? tr('Verbrauchsverlauf') : tr('Kostenverlauf')}>
       <Choices
-        label="Messwert"
+        label={tr('Messwert')}
         className="metric-options"
         value={field}
         onChange={(v) => set(v as Field)}
@@ -272,17 +271,17 @@ export function Trend({
         {change != null && (
           <small>
             {change > 0 ? '+' : ''}
-            {pct(change)} zur Vorperiode
+            {pct(change)} {tr('zur Vorperiode')}
           </small>
         )}
       </div>
       <Series
-        values={labels.map((k) => [days.length ? date(k).slice(0, 6) : k, data.get(k) ?? null])}
+        values={labels.map((k) => [days.length ? shortDate(k) : k, data.get(k) ?? null])}
         unit={fields[field]}
         bars={monthly || (hourly && !fine)}
       />
       {rows.some((r) => r[field] == null) && (
-        <small>Nur bekannte Werte enthalten. Fehlende Messungen bilden Lücken.</small>
+        <small>{tr('Nur bekannte Werte enthalten. Fehlende Messungen bilden Lücken.')}</small>
       )}
     </Card>
   )
@@ -310,10 +309,12 @@ export function Bars({
       action={
         entries.length > 5 ? (
           <button className="link" onClick={() => more(!all)}>
-            {all ? 'Weniger' : 'Alle ' + entries.length}
+            {all ? tr('Weniger') : tr('Alle ') + entries.length}
           </button>
         ) : (
-          <small>{entries.length} aktiv</small>
+          <small>
+            {entries.length} {tr('aktiv')}
+          </small>
         )
       }
     >
@@ -339,12 +340,12 @@ export function Bars({
           </span>
           {select && entries.length <= 3 && (
             <small>
-              {pct(ratio(value, total))} Anteil · {count(items, 'chat')} Sitzungen
+              {pct(ratio(value, total))} {tr('Anteil ·')} {count(items, 'chat')} {tr('Sitzungen')}
             </small>
           )}
           {open === k && (
             <small>
-              {fmt(sum(items))} Tokens · {pct(ratio(value, total))} Anteil
+              {fmt(sum(items))} {tr('Tokens ·')} {pct(ratio(value, total))} {tr('Anteil')}
             </small>
           )}
         </button>
@@ -379,13 +380,13 @@ export function Countdown({ reset }: { reset: N }) {
     const id = setInterval(() => set(now()), 1000)
     return () => clearInterval(id)
   }, [])
-  if (!reset) return <>Nicht verfügbar</>
+  if (!reset) return <>{tr('Nicht verfügbar')}</>
   const d = reset - t
   return d <= 0 ? (
-    <>Abgelaufen</>
+    <>{tr('Abgelaufen')}</>
   ) : (
     <>
-      {d >= 86400 && Math.floor(d / 86400) + ' T '}
+      {d >= 86400 && Math.floor(d / 86400) + tr(' T ')}
       {[Math.floor(d / 3600) % 24, Math.floor(d / 60) % 60, d % 60]
         .map((n) => String(n).padStart(2, '0'))
         .join(':')}
@@ -400,9 +401,10 @@ function LimitHistory({ rows, color, recent }: { rows: Limit[]; color: string; r
   const weekly = last.minutes === 10080 && !expired
   const range = !last.reset || !last.minutes ? 'all' : choice === '5h' && !weekly ? 'window' : choice
   const windows: [string, string][] = []
-  if (last.reset && last.minutes) windows.push(['window', expired ? 'Letztes Fenster' : 'Aktuelles Fenster'])
-  if (weekly && last.reset) windows.push(['5h', 'Letzte 5 Std.'])
-  windows.push(['all', 'Gesamter Verlauf'])
+  if (last.reset && last.minutes)
+    windows.push(['window', expired ? tr('Letztes Fenster') : tr('Aktuelles Fenster')])
+  if (weekly && last.reset) windows.push(['5h', tr('Letzte 5 Std.')])
+  windows.push(['all', tr('Gesamter Verlauf')])
   const data = quotaHistory(rows, range, time)
   const first = data[0],
     end = data.at(-1)
@@ -414,9 +416,9 @@ function LimitHistory({ rows, color, recent }: { rows: Limit[]; color: string; r
   return (
     <>
       <div className="quota-range">
-        <b>Verbrauch</b>
+        <b>{tr('Verbrauch')}</b>
         <Choices
-          label={'Zeitraum für ' + limitName(last)}
+          label={tr('Zeitraum für ') + limitName(last)}
           className="quota-options"
           value={range}
           onChange={(v) => choose(v as HistoryRange)}
@@ -426,7 +428,7 @@ function LimitHistory({ rows, color, recent }: { rows: Limit[]; color: string; r
       <Series
         values={data.map((p) => [moment(p.ts), p.used])}
         timestamps={data.map((p) => p.ts * 1000)}
-        unit="Verbraucht in %"
+        unit={tr('Verbraucht in %')}
         color={color}
       />
       {difference != null && end && (
@@ -436,7 +438,7 @@ function LimitHistory({ rows, color, recent }: { rows: Limit[]; color: string; r
           </small>
           <b>
             {difference > 0 ? '+' : ''}
-            {fmt(difference)} Pkt.
+            {fmt(difference)} {tr('Pkt.')}
           </b>
         </div>
       )}
@@ -489,7 +491,7 @@ export function Limits({
           <section key={l.key} className={stale ? 'historical' : ''}>
             <div className="limit-summary">
               <button
-                title={full ? 'Messdetails ein- oder ausblenden' : undefined}
+                title={full ? tr('Messdetails ein- oder ausblenden') : undefined}
                 aria-expanded={full ? expanded === l.key : undefined}
                 onClick={() => (full ? expand(expanded === l.key ? '' : l.key) : go())}
                 className="quota"
@@ -512,7 +514,7 @@ export function Limits({
                     <b className={fmt(left).length > 3 ? 'fractional' : ''}>
                       {left == null ? '–' : pct(left).replace(' ', '')}
                     </b>
-                    <small>{stale ? 'zuletzt frei' : 'verfügbar'}</small>
+                    <small>{stale ? tr('zuletzt frei') : tr('verfügbar')}</small>
                   </span>
                 </span>
                 <span className="grow">
@@ -520,16 +522,18 @@ export function Limits({
                     <b className="heading">{limitName(l)}</b>
                     {!full && <ChevronRight size={17} />}
                   </span>
-                  <small>{pct(l.used)} verbraucht</small>
+                  <small>
+                    {pct(l.used)} {tr('verbraucht')}
+                  </small>
                   <span className="timer">
                     <Clock3 size={15} color={'var(' + color + ')'} />
                     {stale ? (
                       status === 'expired' ? (
-                        'Historisch'
+                        tr('Historisch')
                       ) : status === 'undated' ? (
-                        'Reset unbekannt'
+                        tr('Reset unbekannt')
                       ) : (
-                        'Nicht verfügbar'
+                        tr('Nicht verfügbar')
                       )
                     ) : (
                       <Countdown reset={l.reset} />
@@ -540,20 +544,21 @@ export function Limits({
               </button>
               <div className="foot row">
                 <small>
-                  {l.key} · {l.plan || 'Tarif unbekannt'}
+                  {l.key} · {l.plan || tr('Tarif unbekannt')}
                 </small>
                 <small>
                   {data.devices.some((d) => d.quality?.Live === l.ts && now() - l.ts < 360)
-                    ? 'Live-Abruf'
+                    ? tr('Live-Abruf')
                     : status === 'old'
-                      ? 'Älterer Stand'
-                      : 'Stand'}{' '}
+                      ? tr('Älterer Stand')
+                      : tr('Stand')}{' '}
                   {preciseMoment(l.ts)}
                 </small>
               </div>
               {full && expanded === l.key && (
                 <p>
-                  {fmt(v.length)} Messungen seit {moment(v[0].ts)} · Fenster {fmt(l.minutes)} Minuten
+                  {fmt(v.length)} {tr('Messungen seit')} {moment(v[0].ts)} {tr('· Fenster')} {fmt(l.minutes)}{' '}
+                  {tr('Minuten')}
                 </p>
               )}
             </div>
@@ -570,41 +575,44 @@ export function Limits({
               <div className="limit-forecast">
                 {pace && pace.delta != null && (
                   <div className="limit-pace">
-                    <h3>Letzte 5 Stunden</h3>
+                    <h3>{tr('Letzte 5 Stunden')}</h3>
                     <p>
-                      <b>+{fmt(pace.delta)} Pkt.</b> vom Wochenlimit
+                      <b>
+                        +{fmt(pace.delta)} {tr('Pkt.')}
+                      </b>{' '}
+                      {tr('vom Wochenlimit')}
                     </p>
                     <small>
-                      {hour(pace.points[0].ts)} – {hour(pace.points.at(-1)!.ts)} Uhr
-                      {pace.hourly != null && ' · Aktuelles Tempo ' + fmt(pace.hourly) + ' Pkt./h'}
+                      {hour(pace.points[0].ts)} – {hour(pace.points.at(-1)!.ts)} {tr('Uhr')}
+                      {pace.hourly != null && tr(' · Aktuelles Tempo ') + fmt(pace.hourly) + tr(' Pkt./h')}
                     </small>
                   </div>
                 )}
                 {f ? (
                   <>
-                    <h3>Prognose</h3>
+                    <h3>{tr('Prognose')}</h3>
                     <p>
-                      Risiko vor dem Reset · <b>{f.risk}</b>
+                      {tr('Risiko vor dem Reset ·')} <b>{known(f.risk)}</b>
                     </p>
                     <p>
-                      {fmt(f.hour)} Prozentpunkte pro Stunde
-                      {(l.minutes ?? 0) >= 1440 ? ' · ' + fmt(f.day) + ' pro Tag' : ''}
+                      {fmt(f.hour)} {tr('Prozentpunkte pro Stunde')}
+                      {(l.minutes ?? 0) >= 1440 ? ' · ' + fmt(f.day) + tr(' pro Tag') : ''}
                     </p>
                     <p>
                       {l.minutes === 10080
-                        ? 'Dein Tagesbudget mit Pausen steht auf der Übersicht.'
+                        ? tr('Dein Tagesbudget mit Pausen steht auf der Übersicht.')
                         : (l.minutes ?? 0) < 1440
-                          ? 'Bis zum Reset verbleiben ' + fmt(left) + ' Prozentpunkte.'
-                          : 'Rechnerisch pro Tag · ' + fmt(f.budget) + ' Prozentpunkte'}
+                          ? tr('Bis zum Reset verbleiben ') + fmt(left) + tr(' Prozentpunkte.')
+                          : tr('Rechnerisch pro Tag · ') + fmt(f.budget) + tr(' Prozentpunkte')}
                     </p>
                     <p>
                       {f.exhaust
-                        ? 'Rechnerisch erschöpft am ' + moment(f.exhaust)
-                        : 'Bei gleichbleibendem Verbrauch reicht das Kontingent bis zum Reset.'}
+                        ? tr('Rechnerisch erschöpft am ') + moment(f.exhaust)
+                        : tr('Bei gleichbleibendem Verbrauch reicht das Kontingent bis zum Reset.')}
                     </p>
                   </>
                 ) : pace?.delta == null ? (
-                  <p>Für eine Prognose fehlen noch Messwerte.</p>
+                  <p>{tr('Für eine Prognose fehlen noch Messwerte.')}</p>
                 ) : null}
               </div>
             )}
@@ -618,7 +626,7 @@ export function Limits({
       {full && preferred === 'global' && <ResetPanel data={data} />}
       {!last ? (
         <section>
-          <Empty>Keine Kontingentdaten übermittelt</Empty>
+          <Empty>{tr('Keine Kontingentdaten übermittelt')}</Empty>
         </section>
       ) : (
         <>
@@ -631,7 +639,7 @@ export function Limits({
                   aria-expanded={showPast}
                   onClick={() => setPast(!showPast)}
                 >
-                  <History size={16} /> Frühere Limits <b>{past.length}</b>
+                  <History size={16} /> {tr('Frühere Limits')} <b>{past.length}</b>
                   <ChevronRight size={16} />
                 </button>
               )}
@@ -645,14 +653,14 @@ export function Limits({
                   {last.credits != null && last.extra != null && ' · '}
                   {last.extra != null && (
                     <>
-                      Reset-Guthaben <b>{fmt(last.extra)}</b>
+                      {tr('Reset-Guthaben')} <b>{fmt(last.extra)}</b>
                     </>
                   )}
                 </small>
               )}
               {!full && (
                 <button className="link" onClick={go}>
-                  Verlauf & Prognose <ChevronRight size={15} />
+                  {tr('Verlauf & Prognose')} <ChevronRight size={15} />
                 </button>
               )}
             </div>
@@ -663,12 +671,12 @@ export function Limits({
       {full && (
         <>
           {preferred !== 'global' && <ResetPanel data={data} />}
-          <Card name="Im Konto erkannte Resets">
+          <Card name={tr('Im Konto erkannte Resets')}>
             {data.stats.resets?.length ? (
               data.stats.resets.map((r, i) => (
                 <div className="listline row" key={i}>
                   <b>{r.key}</b>
-                  <span>{r.early ? 'Möglicher vorzeitiger Reset' : 'Reset erkannt'}</span>
+                  <span>{r.early ? tr('Möglicher vorzeitiger Reset') : tr('Reset erkannt')}</span>
                   <small>{moment(r.ts)}</small>
                 </div>
               ))
@@ -676,7 +684,7 @@ export function Limits({
               <Empty />
             )}
           </Card>
-          <Card name="Kontoverlauf">
+          <Card name={tr('Kontoverlauf')}>
             <HistoryList data={data} />
           </Card>
         </>
@@ -697,11 +705,11 @@ function HistoryList({ data }: { data: Data }) {
           </span>
           <b>{pct(v.used)}</b>
           <small>
-            {v.plan || '–'} · Reset {moment(v.reset)}
+            {v.plan || '–'} {tr('· Reset')} {moment(v.reset)}
           </small>
         </div>
       ))}
-      {list.length > limit && <button onClick={() => set(limit + 50)}>Weitere Einträge</button>}
+      {list.length > limit && <button onClick={() => set(limit + 50)}>{tr('Weitere Einträge')}</button>}
     </>
   )
 }
@@ -713,7 +721,7 @@ export function Snapshot({ data }: { data: Data }) {
         <div key={i}>
           <small>
             <Icon size={16} />
-            {['Heute', 'Gestern', 'Diese Woche', 'Dieser Monat'][i]}
+            {[tr('Heute'), tr('Gestern'), tr('Diese Woche'), tr('Dieser Monat')][i]}
           </small>
           <b title={fmt([today, yesterday, week, month][i])}>
             {fmt([today, yesterday, week, month][i], true)}
@@ -731,20 +739,22 @@ export function Highlights({ rows, detail }: { rows: Usage[]; detail: (mode: str
     <section className="metrics highlights">
       {[first, chat].map((v, i) => (
         <button key={i} disabled={!v} onClick={() => detail(i ? 'chat' : 'project', v.name)}>
-          <small>{i ? 'Top-Chat' : 'Top-Projekt'}</small>
+          <small>{i ? tr('Top-Chat') : tr('Top-Projekt')}</small>
           <h3 className="truncate">{v ? (i ? chatName(v.items[0]) : v.name) : '–'}</h3>
           <span>{fmt(v?.value, true)} Tokens</span>
         </button>
       ))}
       <div>
-        <small>API-Vergleichswert</small>
+        <small>{tr('API-Vergleichswert')}</small>
         <h3>{money(sum(rows, 'eur'), 'EUR')}</h3>
-        <span>{rows.some((r) => r.eur == null) ? 'Preise oder Kurse fehlen' : 'Kalkulatorischer Wert'}</span>
+        <span>
+          {rows.some((r) => r.eur == null) ? tr('Preise oder Kurse fehlen') : tr('Kalkulatorischer Wert')}
+        </span>
       </div>
     </section>
   )
 }
-const weekdays = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
+const weekdays = [tr('Mo'), tr('Di'), tr('Mi'), tr('Do'), tr('Fr'), tr('Sa'), tr('So')]
 export function ActivityGrid({ rows }: { rows: Usage[] }) {
   const [selected, select] = useState('')
   const [half, pick] = useState(0)
@@ -753,10 +763,10 @@ export function ActivityGrid({ rows }: { rows: Usage[] }) {
   const max = Math.max(1, ...Array.from(data.values(), (n) => n ?? 0))
   return (
     <>
-      <Card name="Aktivität nach Uhrzeit">
+      <Card name={tr('Aktivität nach Uhrzeit')}>
         <div className="half">
           <Choices
-            label="Tageshälfte"
+            label={tr('Tageshälfte')}
             className="heat-options"
             value={String(half)}
             onChange={(v) => {
@@ -764,8 +774,8 @@ export function ActivityGrid({ rows }: { rows: Usage[] }) {
               select('')
             }}
             options={[
-              ['0', '0–11 Uhr'],
-              ['1', '12–23 Uhr'],
+              ['0', tr('0–11 Uhr')],
+              ['1', tr('12–23 Uhr')],
             ]}
           />
         </div>
@@ -782,7 +792,8 @@ export function ActivityGrid({ rows }: { rows: Usage[] }) {
               {Array.from({ length: 24 }, (_, i) => {
                 const k = d + String(i).padStart(2, '0'),
                   v = data.get(k),
-                  label = d + ' · ' + i + ' Uhr · ' + (v == null ? 'Keine Messung' : fmt(v) + ' Tokens')
+                  label =
+                    d + ' · ' + i + tr(' Uhr · ') + (v == null ? tr('Keine Messung') : fmt(v) + ' Tokens')
                 return (
                   <button
                     className={i < 12 ? 'am' : 'pm'}
@@ -802,9 +813,9 @@ export function ActivityGrid({ rows }: { rows: Usage[] }) {
             </div>
           ))}
         </div>
-        <small>{selected || 'Zelle auswählen · Berliner Zeit'}</small>
+        <small>{selected || tr('Zelle auswählen · Berliner Zeit')}</small>
       </Card>
-      <Card name="Wochentage">
+      <Card name={tr('Wochentage')}>
         <Series bars values={weekdays.map((d) => [d, sum(rows.filter((r) => weekday(r) === d))])} />
       </Card>
     </>

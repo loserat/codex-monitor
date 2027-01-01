@@ -1,3 +1,4 @@
+import { tr } from './i18n'
 import { Check, Laptop, Monitor, MonitorSmartphone, Plus } from 'lucide-react'
 import { type Data, fmt, moment, now } from './data'
 
@@ -36,9 +37,9 @@ export function SourceChooser({
       <button aria-pressed={!selected} onClick={() => select('')}>
         <MonitorSmartphone size={20} />
         <span>
-          <b>Alle Geräte</b>
+          <b>{tr('Alle Geräte')}</b>
           <small>
-            {data.devices.length} {data.devices.length === 1 ? 'Quelle' : 'Quellen'} · heute{' '}
+            {data.devices.length} {data.devices.length === 1 ? tr('Quelle') : tr('Quellen')} {tr('· heute')}{' '}
             {fmt(data.stats.today, true)} Tokens
           </small>
         </span>
@@ -50,26 +51,27 @@ export function SourceChooser({
           <span>
             <b>{d.name}</b>
             <small>
-              {d.stats.projects} {d.stats.projects === 1 ? 'Projekt' : 'Projekte'} · heute{' '}
+              {d.stats.projects} {d.stats.projects === 1 ? tr('Projekt') : tr('Projekte')} {tr('· heute')}{' '}
               {fmt(d.stats.today, true)} Tokens
             </small>
             <small>
               {d.revoked
-                ? 'Gesperrt · Archiv'
+                ? tr('Gesperrt · Archiv')
                 : d.last
-                  ? (now() - d.last > 300 ? 'Letzter Kontakt ' : 'Sync ') + moment(d.last)
-                  : 'Warte auf ersten Import'}
+                  ? (now() - d.last > 300 ? tr('Letzter Kontakt ') : tr('Sync ')) + moment(d.last)
+                  : tr('Warte auf ersten Import')}
             </small>
           </span>
           {selected?.id === d.id && <Check size={17} />}
         </button>
       ))}
       <p>
-        Der Filter gilt für Projekte, Chats, Tokens und API-Vergleichskosten. Limits und Tagesplanung gelten
-        für das gesamte Konto.
+        {tr(
+          'Der Filter gilt für Projekte, Chats, Tokens und API-Vergleichskosten. Limits und Tagesplanung gelten für das gesamte Konto.',
+        )}
       </p>
       <button className="link" onClick={manage}>
-        <Plus size={16} /> Gerät verbinden oder verwalten
+        <Plus size={16} /> {tr('Gerät verbinden oder verwalten')}
       </button>
     </div>
   )

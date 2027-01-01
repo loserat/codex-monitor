@@ -1,6 +1,7 @@
+import { tr } from './i18n'
 import { useEffect, useState } from 'react'
 import { ArrowUpRight, ChevronRight, Radio, History } from 'lucide-react'
-import { date, day, hour, moment, now, pct, type Data } from './data'
+import { shortDate, day, hour, moment, now, pct, type Data } from './data'
 import './global-resets.css'
 
 type Reading = { ts: number; until: number; stale: boolean }
@@ -18,7 +19,7 @@ export type ResetFeed = {
   timeline?: Reading & { resets: Announcement[]; grants: Announcement[] }
 }
 
-const levels = { low: 'gering', medium: 'mittel', high: 'hoch' }
+const levels = { low: tr('gering'), medium: tr('mittel'), high: tr('hoch') }
 const services: Record<string, string> = {
   desktop: 'Desktop',
   cli: 'CLI',
@@ -27,16 +28,16 @@ const services: Record<string, string> = {
   web: 'Web',
 }
 const states: Record<string, string> = {
-  operational: 'Betriebsbereit',
-  degraded_performance: 'Eingeschränkt',
-  degraded: 'Eingeschränkt',
-  partial_outage: 'Teilausfall',
-  major_outage: 'Ausfall',
-  outage: 'Ausfall',
-  under_maintenance: 'Wartung',
-  unknown: 'Unbekannt',
+  operational: tr('Betriebsbereit'),
+  degraded_performance: tr('Eingeschränkt'),
+  degraded: tr('Eingeschränkt'),
+  partial_outage: tr('Teilausfall'),
+  major_outage: tr('Ausfall'),
+  outage: tr('Ausfall'),
+  under_maintenance: tr('Wartung'),
+  unknown: tr('Unbekannt'),
 }
-const stamp = (t: number) => date(day(t)).slice(0, 6) + ' · ' + hour(t)
+const stamp = (t: number) => shortDate(day(t)) + ' · ' + hour(t)
 
 // Re-evaluate the provider's absolute expiry even if the dashboard loses connectivity.
 export function useValidity(feed?: ResetFeed) {
@@ -62,7 +63,7 @@ export function Attribution() {
       href="https://codex-reset.com/"
       target="_blank"
       rel="noopener noreferrer"
-      aria-label="Daten von codex-reset.com"
+      aria-label={tr('Daten von codex-reset.com')}
     >
       codex-reset.com <ArrowUpRight size={12} />
     </a>
@@ -84,9 +85,13 @@ export function ResetStrip({ feed, open }: { feed?: ResetFeed; open: () => void 
   const status = valid(feed.status) ? feed.status : undefined
   return (
     <div className="reset-strip">
-      <button className="plain" onClick={open} aria-label="Globale Sonderresets und Codex-Status öffnen">
+      <button
+        className="plain"
+        onClick={open}
+        aria-label={tr('Globale Sonderresets und Codex-Status öffnen')}
+      >
         <span className="global-heading">
-          <Radio size={16} /> Globale Reset-Chance <ChevronRight size={14} />
+          <Radio size={16} /> {tr('Globale Reset-Chance')} <ChevronRight size={14} />
         </span>
         {f ? (
           <span className="global-odds">
@@ -99,13 +104,15 @@ export function ResetStrip({ feed, open }: { feed?: ResetFeed; open: () => void 
           </span>
         ) : (
           <span className="global-odds">
-            {feed.forecast ? 'Prognose veraltet' : 'Prognose nicht verfügbar'}
+            {feed.forecast ? tr('Prognose veraltet') : tr('Prognose nicht verfügbar')}
           </span>
         )}
         {f?.watch ? (
-          <span className="global-watch">Hinweis aktiv</span>
+          <span className="global-watch">{tr('Hinweis aktiv')}</span>
         ) : f?.last ? (
-          <span className="global-last">Zuletzt gemeldet am {stamp(f.last)}</span>
+          <span className="global-last">
+            {tr('Zuletzt gemeldet am')} {stamp(f.last)}
+          </span>
         ) : null}
         {status && <Service state={status.state} />}
       </button>
@@ -136,19 +143,21 @@ export function ResetPanel({ data }: { data: Data }) {
     <section className="global-panel">
       <div className="global-heading">
         <Radio size={18} />
-        <h2>Globale Sonderresets</h2>
+        <h2>{tr('Globale Sonderresets')}</h2>
         <Attribution />
       </div>
       <div className="global-facts">
         <div>
-          <h3>Wahrscheinlichkeit</h3>
+          <h3>{tr('Wahrscheinlichkeit')}</h3>
           {f && fresh ? (
             <>
               {([24, 48] as const).map((h) => {
                 const value = h === 24 ? f.p24 : f.p48
                 return (
                   <div className="probability" key={h}>
-                    <span>Binnen {h} h</span>
+                    <span>
+                      {tr('Binnen')} {h} h
+                    </span>
                     <span className="prob-track">
                       <i style={{ width: value + '%' }} />
                     </span>
@@ -157,47 +166,56 @@ export function ResetPanel({ data }: { data: Data }) {
                 )
               })}
               <small>
-                {f.confidence ? 'Aussagekraft ' + levels[f.confidence] + ' · ' : ''}Stand {stamp(f.ts)}
+                {f.confidence ? tr('Aussagekraft ') + levels[f.confidence] + ' · ' : ''}
+                {tr('Stand')} {stamp(f.ts)}
               </small>
             </>
           ) : (
-            <p>{f ? 'Prognose veraltet · ' + moment(f.ts) : 'Keine aktuelle Prognose'}</p>
+            <p>{f ? tr('Prognose veraltet · ') + moment(f.ts) : tr('Keine aktuelle Prognose')}</p>
           )}
         </div>
         <div>
-          <h3>Letzte globale Meldung</h3>
-          <b>{link ? <EventLink event={link} /> : last ? moment(last) : 'Keine Daten'}</b>
+          <h3>{tr('Letzte globale Meldung')}</h3>
+          <b>{link ? <EventLink event={link} /> : last ? moment(last) : tr('Keine Daten')}</b>
           <small>
             {last && local && local.ts >= last
-              ? 'Wochenreset im Konto erkannt am ' + stamp(local.ts)
+              ? tr('Wochenreset im Konto erkannt am ') + stamp(local.ts)
               : last
-                ? 'Seit der Meldung ist in deinen Messungen kein Wochenreset bestätigt.'
-                : 'Unabhängig von deinem persönlichen Reset.'}
+                ? tr('Seit der Meldung ist in deinen Messungen kein Wochenreset bestätigt.')
+                : tr('Unabhängig von deinem persönlichen Reset.')}
           </small>
-          {f?.watch && fresh && <span className="global-watch">Neuer Hinweis · noch unbestätigt</span>}
+          {f?.watch && fresh && (
+            <span className="global-watch">{tr('Neuer Hinweis · noch unbestätigt')}</span>
+          )}
         </div>
         <div>
-          <h3>Dienststatus</h3>
+          <h3>{tr('Dienststatus')}</h3>
           {status && valid(status) ? (
             <>
               <Service state={status.state} />
-              <small>Geprüft am {stamp(status.ts)}</small>
+              <small>
+                {tr('Geprüft am')} {stamp(status.ts)}
+              </small>
             </>
           ) : (
-            <p>{status ? 'Status veraltet · ' + moment(status.ts) : 'Status nicht verfügbar'}</p>
+            <p>{status ? tr('Status veraltet · ') + moment(status.ts) : tr('Status nicht verfügbar')}</p>
           )}
         </div>
       </div>
       <div className="global-foot">
-        <small>Die Prognose verändert dein Tagesbudget und deinen Reset-Termin nicht.</small>
+        <small>{tr('Die Prognose verändert dein Tagesbudget und deinen Reset-Termin nicht.')}</small>
         <details>
           <summary>
-            <History size={15} /> Verlauf &amp; Dienste <ChevronRight size={14} />
+            <History size={15} /> {tr('Verlauf & Dienste')} <ChevronRight size={14} />
           </summary>
           <div className="global-history">
             <div>
-              <h3>Bestätigte globale Meldungen</h3>
-              {timeline && !valid(timeline) && <small>Älterer Stand · {moment(timeline.ts)}</small>}
+              <h3>{tr('Bestätigte globale Meldungen')}</h3>
+              {timeline && !valid(timeline) && (
+                <small>
+                  {tr('Älterer Stand ·')} {moment(timeline.ts)}
+                </small>
+              )}
               {events.length ? (
                 events.map((e) => (
                   <div key={e.ts}>
@@ -205,25 +223,25 @@ export function ResetPanel({ data }: { data: Data }) {
                   </div>
                 ))
               ) : (
-                <p>Kein Verlauf verfügbar</p>
+                <p>{tr('Kein Verlauf verfügbar')}</p>
               )}
               {timeline?.grants[0] && (
                 <div className="global-grant">
-                  Separate Meldung zu Reset-Guthaben <EventLink event={timeline.grants[0]} />
+                  {tr('Separate Meldung zu Reset-Guthaben')} <EventLink event={timeline.grants[0]} />
                 </div>
               )}
             </div>
             <div>
-              <h3>Codex-Dienste</h3>
+              <h3>{tr('Codex-Dienste')}</h3>
               {valid(status) && rows.length ? (
                 rows.map(([id, label]) => (
                   <div key={id} className="service-row">
                     {label}
-                    <span>{states[status!.surfaces[id]] ?? 'Unbekannt'}</span>
+                    <span>{states[status!.surfaces[id]] ?? tr('Unbekannt')}</span>
                   </div>
                 ))
               ) : (
-                <p>Keine aktuellen Statusdaten</p>
+                <p>{tr('Keine aktuellen Statusdaten')}</p>
               )}
               <a
                 className="reset-credit"

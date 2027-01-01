@@ -1,3 +1,5 @@
+Deutsch · [English](VERGLEICH.en.md)
+
 # Sechs Ansätze für den Codex Monitor
 
 Verglichen wurden die öffentlich dokumentierten Funktionen und Bedienabläufe. Die Umsetzung im Monitor ist eigenständig. Die anderen Programme müssen dafür nicht installiert werden.

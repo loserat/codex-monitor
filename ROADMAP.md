@@ -1,3 +1,5 @@
+Deutsch · [English](ROADMAP.en.md)
+
 # Mögliche nächste Schritte
 
 - Physischer Test auf MacBook und iPhone, Prüfung der PWA-Installation und der optionalen Live-Abfrage. Linux- und AMD64-Abnahme mit separatem Testhost.

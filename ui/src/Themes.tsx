@@ -1,3 +1,4 @@
+import { tr, locale } from './i18n'
 import { useRef, useCallback, useEffect, useLayoutEffect, useState, type KeyboardEvent } from 'react'
 import { Check, Pencil, Plus, Monitor, Moon, Sun } from 'lucide-react'
 import { Choices } from './Choices'
@@ -13,12 +14,12 @@ import {
 } from './themeColors'
 
 const palettes = {
-  classic: 'Klassik',
-  cobalt: 'Kobalt',
-  iris: 'Iris',
-  copper: 'Kupfer',
-  forest: 'Wald',
-  graphite: 'Graphit',
+  classic: tr('Klassik'),
+  cobalt: tr('Kobalt'),
+  iris: tr('Iris'),
+  copper: tr('Kupfer'),
+  forest: tr('Wald'),
+  graphite: tr('Graphit'),
 }
 type Palette = keyof typeof palettes
 const ids = Object.keys(palettes) as Palette[]
@@ -84,15 +85,15 @@ export function useAppearance(editTheme: (id?: string) => void) {
   function commit(original: CustomTheme | undefined, next: CustomTheme | null) {
     const latest = readThemes()
     if (original && JSON.stringify(original) !== JSON.stringify(latest.find((t) => t.id === original.id)))
-      return 'In einem anderen Tab geändert. Öffne das Theme erneut.'
+      return tr('In einem anderen Tab geändert. Öffne das Theme erneut.')
     const others = latest.filter((t) => t.id !== original?.id)
     if (
       next &&
       [...Object.values(palettes), ...others.map((t) => t.name)].some(
-        (n) => n.toLocaleLowerCase('de') === next.name.toLocaleLowerCase('de'),
+        (n) => n.toLocaleLowerCase(locale) === next.name.toLocaleLowerCase(locale),
       )
     )
-      return 'Dieser Name ist bereits vergeben.'
+      return tr('Dieser Name ist bereits vergeben.')
     const list = !next
       ? others
       : original
@@ -104,7 +105,7 @@ export function useAppearance(editTheme: (id?: string) => void) {
       if (next) changePalette(next.id)
       else if (original?.id === palette) changePalette('classic')
     } catch {
-      return 'Der Browser konnte die Auswahl nicht speichern.'
+      return tr('Der Browser konnte die Auswahl nicht speichern.')
     }
     return ''
   }
@@ -220,15 +221,15 @@ export function ThemeGallery({ appearance, close }: { appearance: Appearance; cl
       <div className="theme-top">
         <button type="button" className="theme-new" onClick={() => appearance.editTheme()}>
           <Plus />
-          Eigenes Theme
+          {tr('Eigenes Theme')}
         </button>
         <Choices
-          label="Darstellung"
+          label={tr('Darstellung')}
           value={mode}
           options={[
             ['system', 'System', <Monitor size={15} />],
-            ['light', 'Hell', <Sun size={15} />],
-            ['dark', 'Dunkel', <Moon size={15} />],
+            ['light', tr('Hell'), <Sun size={15} />],
+            ['dark', tr('Dunkel'), <Moon size={15} />],
           ]}
           onChange={changeMode}
         />
@@ -259,8 +260,8 @@ export function ThemeGallery({ appearance, close }: { appearance: Appearance; cl
             <button
               type="button"
               className="theme-edit"
-              aria-label={item.name + ' bearbeiten'}
-              title="Theme bearbeiten"
+              aria-label={item.name + tr(' bearbeiten')}
+              title={tr('Theme bearbeiten')}
               onClick={() => appearance.editTheme(item.id)}
             >
               <Pencil />

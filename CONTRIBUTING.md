@@ -1,3 +1,5 @@
+Deutsch · [English](CONTRIBUTING.en.md)
+
 # Mitmachen
 
 Ein guter Fehlerbericht enthält die Version oder Commit-ID, Betriebssystem, Browser, eine kurze Schrittfolge sowie erwartetes und tatsächliches Verhalten. Verwende erfundene Projekt- und Modellnamen. Für vertrauliche Probleme gibt es einen [privaten Meldeweg](SECURITY.md).
@@ -11,7 +13,7 @@ Ein guter Fehlerbericht enthält die Version oder Commit-ID, Betriebssystem, Bro
 
 ## Konventionen
 
-- Die Oberfläche verwendet Deutsch und Berliner Kalendergrenzen. Behandle fehlende Werte ausdrücklich als unbekannt. Kontingentprozente stammen ausschließlich aus Kontomessungen.
+- Die Oberfläche startet auf Deutsch und lässt sich auf Englisch umstellen. Formatiere Datumsangaben in der gewählten Sprache. Für Kalendergrenzen gilt in beiden Sprachen `Europe/Berlin`. Behandle fehlende Werte ausdrücklich als unbekannt. Kontingentprozente stammen ausschließlich aus Kontomessungen.
 - Ergänze Quellen nur mit einer expliziten Feldliste in Collector und Schema. Arbeite an Formaten mit synthetischen Testfällen. Berücksichtige Wiederholungen, geerbte Sitzungen, Zählerwechsel und unterbrochene Übertragungen.
 - Lege Datenbankänderungen fortlaufend unter `migrations/` an. Prüfe Migration und Wiederherstellung auf einer leeren Testinstanz. Bereits ausgelieferte Migrationen bleiben unverändert.
 - Ergänze UI-Änderungen mit Tastatur- und Mobiltests. Veröffentliche Bilder nur mit vollständig erfundenen Daten. Die beiden Demo-Abbildungen in `docs/` wurden mit einer isolierten API-Attrappe erzeugt.

@@ -1,3 +1,4 @@
+import { tr, locale } from './i18n'
 import { useState, type ReactNode, type KeyboardEvent } from 'react'
 
 type Option = readonly [string, string, ReactNode?] | readonly string[]
@@ -27,9 +28,9 @@ export function Choices(props: ValueProps & { options: readonly Option[]; search
   const [selected, choose] = useValue(props, options[0]?.[0])
   const [query, search] = useState('')
   const hasSearch = searchable && options.length > 8
-  const filter = hasSearch ? query.trim().toLocaleLowerCase('de') : ''
+  const filter = hasSearch ? query.trim().toLocaleLowerCase(locale) : ''
   const visible = filter
-    ? options.filter(([, text]) => text.toLocaleLowerCase('de').includes(filter))
+    ? options.filter(([, text]) => text.toLocaleLowerCase(locale).includes(filter))
     : options
   const stop = visible.some(([id]) => id === selected) ? selected : visible[0]?.[0]
   function move(e: KeyboardEvent<HTMLButtonElement>, index: number) {
@@ -64,8 +65,8 @@ export function Choices(props: ValueProps & { options: readonly Option[]; search
           type="search"
           autoComplete="off"
           disabled={disabled}
-          aria-label="Optionen filtern"
-          placeholder="Filtern …"
+          aria-label={tr('Optionen filtern')}
+          placeholder={tr('Filtern …')}
           value={query}
           onChange={(e) => search(e.target.value)}
           onKeyDown={(e) => {
@@ -100,7 +101,7 @@ export function Choices(props: ValueProps & { options: readonly Option[]; search
           <span>{text}</span>
         </button>
       ))}
-      {!visible.length && <small>Keine Treffer</small>}
+      {!visible.length && <small>{tr('Keine Treffer')}</small>}
     </div>
   )
 }
@@ -108,8 +109,8 @@ export function Choices(props: ValueProps & { options: readonly Option[]; search
 export function Suggest(props: ValueProps & { options: string[]; required?: boolean; placeholder?: string }) {
   const { label, name, options, placeholder, disabled, required, className = '' } = props
   const [value, choose] = useValue(props)
-  const term = value.trim().toLocaleLowerCase('de')
-  const matches = options.filter((v) => v !== value && v.toLocaleLowerCase('de').includes(term))
+  const term = value.trim().toLocaleLowerCase(locale)
+  const matches = options.filter((v) => v !== value && v.toLocaleLowerCase(locale).includes(term))
   return (
     <div className={'suggest ' + className}>
       <label>
@@ -127,13 +128,17 @@ export function Suggest(props: ValueProps & { options: string[]; required?: bool
         />
       </label>
       {!!matches.length && (
-        <div className="suggest-links" role="group" aria-label={'Vorschläge für ' + label}>
+        <div className="suggest-links" role="group" aria-label={tr('Vorschläge für ') + label}>
           {matches.slice(0, 4).map((v) => (
             <button type="button" key={v} disabled={disabled} title={v} onClick={() => choose(v)}>
               {v}
             </button>
           ))}
-          {matches.length > 4 && <small>+{matches.length - 4} · Suche eingrenzen</small>}
+          {matches.length > 4 && (
+            <small>
+              +{matches.length - 4} {tr('· Suche eingrenzen')}
+            </small>
+          )}
         </div>
       )}
     </div>

@@ -1,3 +1,5 @@
+Deutsch · [English](DATENQUELLEN.en.md)
+
 # Herkunft und Aussagekraft der Messwerte
 
 ## Codex-Protokolle

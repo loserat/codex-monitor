@@ -1,4 +1,8 @@
+Deutsch · [English](SERVERUMZUG.en.md)
+
 # Vom Mac mini zu Linux
+
+Diese Anleitung setzt eine manuelle Installation aus einem Git-Checkout voraus. Ersetze `DATEI.dump` durch den ausgegebenen Dateinamen der Sicherung.
 
 1. Einen frischen Host mit privater IP, Docker und Compose vorbereiten. Architekturabhängige Images lokal bauen. Voraussetzungen und Netzprüfung siehe [Installation](INSTALLATION.md). Auf dem neuen Host keinen früheren Compose-Bestand mit dem Namen codex-monitor verwenden.
 2. Auf dem Mac alle Collector-Läufe abschließen, für das Umzugsfenster pausieren und keine Einstellungen mehr bearbeiten. `sh scripts/export.sh` und `sh scripts/verify.sh backups/DATEI.dump` ausführen. Ereigniszahl und Tokens notieren. Quellcode mit `git archive --format=tar.gz -o backups/source.tar.gz HEAD` exportieren. Archiv und Dump vertraulich übertragen, Prüfsummen vergleichen. Den bisherigen Server als Rückfallmöglichkeit behalten.

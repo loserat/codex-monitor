@@ -1,3 +1,5 @@
+import { LanguageSwitch } from './LanguageSwitch'
+import { modelName, tr, locale, alertMessage } from './i18n'
 import { PasskeyLogin } from './Passkeys'
 import { useState, useEffect, useRef, useMemo, type ReactNode, type FormEvent } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -63,18 +65,18 @@ import './theme-editor.css'
 import { ThemeEditor } from './ThemeEditor'
 
 const pages = [
-  'Übersicht',
-  'Projekte',
-  'Chats',
-  'Verbrauch',
-  'Kosten',
-  'Limits und Resets',
-  'News',
-  'Geräte',
-  'Einstellungen',
-  'Modelle',
+  tr('Übersicht'),
+  tr('Projekte'),
+  tr('Chats'),
+  tr('Verbrauch'),
+  tr('Kosten'),
+  tr('Limits und Resets'),
+  tr('News'),
+  tr('Geräte'),
+  tr('Einstellungen'),
+  tr('Modelle'),
   'Hermes',
-  'MCP-Nutzung',
+  tr('MCP-Nutzung'),
 ]
 const icons = [
   LayoutDashboard,
@@ -111,12 +113,12 @@ const pageFromURL = () => {
 const primary = [0, 5, 10, 11]
 const secondary = [1, 2, 3, 9, 4, 6, 7, 8]
 const groups = [
-  { name: 'Überblick', items: [0, 5, 1, 2] },
-  { name: 'Analyse', items: [3, 9, 4] },
-  { name: 'Integrationen', items: [10, 11] },
+  { name: tr('Überblick'), items: [0, 5, 1, 2] },
+  { name: tr('Analyse'), items: [3, 9, 4] },
+  { name: tr('Integrationen'), items: [10, 11] },
   { name: 'System', items: [6, 7, 8] },
 ]
-const shortNames: Record<number, string> = { 0: 'Heute', 5: 'Limits', 11: 'MCP', 8: 'Optionen' }
+const shortNames: Record<number, string> = { 0: tr('Heute'), 5: tr('Limits'), 11: 'MCP', 8: tr('Optionen') }
 
 function Brand() {
   return (
@@ -146,12 +148,12 @@ function Login({
     <main className="entry">
       <section>
         <Brand />
-        <h1>Anmelden</h1>
-        <p>Öffne dein lokales Dashboard.</p>
+        <h1>{tr('Anmelden')}</h1>
+        <p>{tr('Öffne dein lokales Dashboard.')}</p>
         <PasskeyLogin signedIn={signedIn} busy={busy} waiting={waiting} setWaiting={setWaiting} />
         <form onSubmit={send}>
           <label>
-            Passwort
+            {tr('Passwort')}
             <input
               type="password"
               autoComplete="current-password"
@@ -163,17 +165,18 @@ function Login({
           {error && <p role="alert">{error}</p>}
           <button type="submit" className="primary wide" disabled={busy || waiting}>
             {busy ? (
-              'Übersicht wird geladen …'
+              tr('Übersicht wird geladen …')
             ) : (
               <>
-                Anmelden <ArrowRight />
+                {tr('Anmelden')} <ArrowRight />
               </>
             )}
           </button>
         </form>
+        <LanguageSwitch />
         <small>
           <ShieldCheck size={16} />
-          Lokale Verbindung · HTTPS
+          {tr('Lokale Verbindung · HTTPS')}
         </small>
       </section>
     </main>
@@ -209,7 +212,7 @@ function Modal({
       <div className="sheet">
         <div className="row hd">
           <h2>{title}</h2>
-          <button className="icon" aria-label={back ? 'Zurück' : 'Schließen'} onClick={close}>
+          <button className="icon" aria-label={back ? tr('Zurück') : tr('Schließen')} onClick={close}>
             {back ? <ArrowLeft /> : <X />}
           </button>
         </div>
@@ -235,7 +238,7 @@ function PeriodForm({
   const startOfGrid = shift(month, -((new Date(month).getUTCDay() + 6) % 7))
   const next = shift(month, 32).slice(0, 7) + '-01'
   const previous = shift(month, -1).slice(0, 7) + '-01'
-  const monthLabel = new Intl.DateTimeFormat('de-DE', {
+  const monthLabel = new Intl.DateTimeFormat(locale, {
     month: 'long',
     year: 'numeric',
     timeZone: 'UTC',
@@ -287,7 +290,7 @@ function PeriodForm({
         <button
           type="button"
           disabled={previous < '1970-01-01'}
-          aria-label="Vorheriger Monat"
+          aria-label={tr('Vorheriger Monat')}
           onClick={() => setMonth(previous)}
         >
           <ChevronLeft size={16} />
@@ -296,14 +299,14 @@ function PeriodForm({
         <button
           type="button"
           disabled={next > today}
-          aria-label="Nächster Monat"
+          aria-label={tr('Nächster Monat')}
           onClick={() => setMonth(next)}
         >
           <ChevronRight size={16} />
         </button>
       </div>
-      <div className="range-grid" role="group" aria-label="Kalendertage" onMouseLeave={() => hover('')}>
-        {['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map((d) => (
+      <div className="range-grid" role="group" aria-label={tr('Kalendertage')} onMouseLeave={() => hover('')}>
+        {[tr('Mo'), tr('Di'), tr('Mi'), tr('Do'), tr('Fr'), tr('Sa'), tr('So')].map((d) => (
           <small key={d}>{d}</small>
         ))}
         {Array.from(
@@ -331,12 +334,12 @@ function PeriodForm({
       </div>
       <small aria-live="polite">
         {anchor
-          ? 'Endtag wählen oder einzelnen Tag übernehmen.'
-          : 'Ersten und letzten Tag im Kalender wählen.'}
+          ? tr('Endtag wählen oder einzelnen Tag übernehmen.')
+          : tr('Ersten und letzten Tag im Kalender wählen.')}
       </small>
       <div className="range-inputs">
         <label>
-          Von
+          {tr('Von')}
           <input
             type="date"
             name="from"
@@ -352,7 +355,7 @@ function PeriodForm({
           />
         </label>
         <label>
-          Bis
+          {tr('Bis')}
           <input
             type="date"
             name="to"
@@ -368,9 +371,9 @@ function PeriodForm({
           />
         </label>
       </div>
-      {invalid && <small role="alert">Das Enddatum muss am oder nach dem Startdatum liegen.</small>}
+      {invalid && <small role="alert">{tr('Das Enddatum muss am oder nach dem Startdatum liegen.')}</small>}
       <button className="primary" disabled={invalid}>
-        Übernehmen
+        {tr('Übernehmen')}
       </button>
     </form>
   )
@@ -432,15 +435,15 @@ function App() {
     return () => window.removeEventListener('hashchange', back)
   }, [page])
   function failure(e: unknown, login = false) {
-    const message = e instanceof Error ? e.message : 'Unbekannter Fehler'
+    const message = e instanceof Error ? e.message : tr('Unbekannter Fehler')
     if (message === '401') {
       setData(null)
       setPanels([])
-      warn(login ? 'Das Passwort ist falsch.' : '')
+      warn(login ? tr('Das Passwort ist falsch.') : '')
     } else
       warn(
         message === 'Failed to fetch' || message === 'Load failed'
-          ? 'Server nicht erreichbar. Bitte Verbindung prüfen.'
+          ? tr('Server nicht erreichbar. Bitte Verbindung prüfen.')
           : message,
       )
   }
@@ -516,7 +519,7 @@ function App() {
       <main className="entry">
         <div className="opening" role="status">
           <Brand />
-          <small>Übersicht wird geladen …</small>
+          <small>{tr('Übersicht wird geladen …')}</small>
         </div>
       </main>
     )
@@ -530,13 +533,14 @@ function App() {
       />
     )
   const periodPending = loadedPeriod !== periodKey
-  const pendingText = error ? 'Zeitraum nicht geladen' : 'Zeitraum wird geladen …'
+  const pendingText = error ? tr('Zeitraum nicht geladen') : tr('Zeitraum wird geladen …')
   const unread = data.alerts.filter((a) => !data.settings.read.includes(a.id))
   const unreadNews = freshCount(data)
   const reporting = (device ? [device] : account.devices).filter((d) => !d.revoked)
   const last = Math.max(0, ...reporting.map((d) => d.last || 0))
   const online = reporting.length > 0 && reporting.every((d) => d.last && now() - d.last < 300)
-  const sourceName = device?.name ?? (account.devices.length === 1 ? account.devices[0].name : 'Alle Geräte')
+  const sourceName =
+    device?.name ?? (account.devices.length === 1 ? account.devices[0].name : tr('Alle Geräte'))
   const edit = () => open('assign')
   const nav = (n: number) => {
     const Icon = icons[n]
@@ -550,10 +554,10 @@ function App() {
         onClick={() => go(n)}
       >
         <Icon />
-        <span className="nav-full">{n === 5 ? 'Limits & Resets' : pages[n]}</span>
+        <span className="nav-full">{n === 5 ? tr('Limits & Resets') : pages[n]}</span>
         <span className="nav-small">{shortNames[n] ?? pages[n]}</span>
         {n === 6 && !!unreadNews && (
-          <span className="badge" title="Ungelesene Fokusmeldungen der letzten sieben Tage">
+          <span className="badge" title={tr('Ungelesene Fokusmeldungen der letzten sieben Tage')}>
             {unreadNews}
           </span>
         )}
@@ -563,8 +567,8 @@ function App() {
   const dark = appearance.tone === 'dark'
   const models = (
     <div className="grid2">
-      <Bars name="Modelle" rows={rows} by={(r) => r.model || 'Unbekannt'} />
-      <Bars name="Geräte" rows={rows} by={(r) => r.device} />
+      <Bars name={tr('Modelle')} rows={rows} by={(r) => modelName(r.model || tr('Unbekannt'))} />
+      <Bars name={tr('Geräte')} rows={rows} by={(r) => r.device} />
     </div>
   )
   const activity = (
@@ -574,7 +578,7 @@ function App() {
   )
   const period = [from, to]
   const picker = (
-    <div className="period-buttons" role="group" aria-label="Zeitraum" data-value={i}>
+    <div className="period-buttons" role="group" aria-label={tr('Zeitraum')} data-value={i}>
       {(page === 0 ? [2, 3, 4, 8, 9] : [0, 1, 10, 5, 2, 3, 4, 6, 7, 8, 9]).map((id) => (
         <button
           type="button"
@@ -588,18 +592,22 @@ function App() {
           {id === 9 && <CalendarDays size={15} />}
           {id === 9 ? (
             page !== 0 ? (
-              'Kalender'
+              tr('Kalender')
             ) : i === 6 || i === 7 ? (
               ranges[i]
             ) : null
           ) : page === 0 && id >= 2 && id <= 4 ? (
-            ['7 T', '30 T', '90 T'][id - 2]
+            [tr('7 T'), tr('30 T'), tr('90 T')][id - 2]
           ) : (
             <>
               <span className="period-long">{ranges[id]}</span>
               <span className="period-short">
-                {({ 5: 'Monat', 6: 'Vormonat', 7: 'Jahr', 10: 'Woche' } as Record<number, string>)[id] ??
-                  ranges[id]}
+                {(
+                  { 5: tr('Monat'), 6: tr('Vormonat'), 7: tr('Jahr'), 10: tr('Woche') } as Record<
+                    number,
+                    string
+                  >
+                )[id] ?? ranges[id]}
               </span>
             </>
           )}
@@ -616,7 +624,7 @@ function App() {
               <img src="/icon-192.png" className="brand-device" width="34" height="34" alt="" />
               <span>Codex Monitor</span>
             </button>
-            <nav aria-label="Hauptnavigation">
+            <nav aria-label={tr('Hauptnavigation')}>
               {groups.map(({ name, items }) => (
                 <div key={name}>
                   <small>{name}</small>
@@ -633,22 +641,22 @@ function App() {
               <small
                 className="updated"
                 role="status"
-                title="Letzter Abruf der Dashboard-Daten in Berliner Zeit"
+                title={tr('Letzter Abruf der Dashboard-Daten in Berliner Zeit')}
               >
-                {busy ? 'Aktualisiere …' : 'Abruf ' + preciseTime(updated)}
+                {busy ? tr('Aktualisiere …') : tr('Abruf ') + preciseTime(updated)}
               </small>
               <button
                 className="sync-state"
-                aria-label={'Gerätefilter · ' + sourceName}
+                aria-label={tr('Gerätefilter · ') + sourceName}
                 onClick={() => open('sources')}
-                title={sourceName + ' · Letzter Kontakt ' + moment(last)}
+                title={sourceName + tr(' · Letzter Kontakt ') + moment(last)}
                 data-filtered={!!device}
               >
                 <i className={'dot ' + (online ? 'good' : 'idle')} />
                 <span className="source-full">{sourceName}</span>
                 <span className="source-compact">
-                  {sourceName === 'Alle Geräte'
-                    ? 'Alle'
+                  {sourceName === tr('Alle Geräte')
+                    ? tr('Alle')
                     : sourceName === 'MacBook Pro'
                       ? 'MacBook'
                       : sourceName}
@@ -657,8 +665,8 @@ function App() {
               </button>
               <button
                 className="icon refresh"
-                title={'Aktualisieren · Letzter Abruf ' + moment(updated)}
-                aria-label="Aktualisieren"
+                title={tr('Aktualisieren · Letzter Abruf ') + moment(updated)}
+                aria-label={tr('Aktualisieren')}
                 disabled={busy}
                 onClick={() => refresh()}
               >
@@ -667,7 +675,7 @@ function App() {
               <button
                 className="icon palette-button"
                 aria-label="Themes"
-                title={'Themes · ' + appearance.name}
+                title={tr('Themes · ') + appearance.name}
                 aria-haspopup="dialog"
                 onClick={() => open('themes')}
               >
@@ -675,45 +683,53 @@ function App() {
               </button>
               <button
                 className="icon theme-button"
-                aria-label={dark ? 'Helle Ansicht' : 'Dunkle Ansicht'}
-                title="Darstellung wechseln"
+                aria-label={dark ? tr('Helle Ansicht') : tr('Dunkle Ansicht')}
+                title={tr('Darstellung wechseln')}
                 onClick={() => appearance.changeMode(dark ? 'light' : 'dark')}
               >
                 {dark ? <Sun /> : <Moon />}
               </button>
-              <button className="icon notice" aria-label="Benachrichtigungen" onClick={() => open('alerts')}>
+              <button
+                className="icon notice"
+                aria-label={tr('Benachrichtigungen')}
+                onClick={() => open('alerts')}
+              >
                 <Bell />
                 {!!unread.length && <i className="dot" />}
               </button>
             </div>
           </div>
-          <nav className="dock" aria-label="Schnellzugriff">
+          <nav className="dock" aria-label={tr('Schnellzugriff')}>
             {primary.map(nav)}
             <button
-              aria-label="Menü"
+              aria-label={tr('Menü')}
               aria-expanded={mode === 'more'}
               aria-current={secondary.includes(page) ? 'page' : undefined}
               onClick={() => open('more')}
             >
               <Menu />
-              <span>Mehr</span>
+              <span>{tr('Mehr')}</span>
             </button>
           </nav>
           {!!error && !mode && <p role="alert">{error}</p>}
           {page >= 1 && page <= 4 && picker}
           {page >= 1 && page <= 4 && i === 9 && (
             <button className="link" onClick={() => open('range')}>
-              {from.split('-').reverse().join('.')} – {to.split('-').reverse().join('.')} ändern
+              {from.split('-').reverse().join('.')} – {to.split('-').reverse().join('.')} {tr('ändern')}
             </button>
           )}
           <div className="stack appear" key={page}>
             {page === 0 && (
               <>
                 {!data.devices.some((d) => !d.revoked) && (
-                  <Card name="Erstes Gerät verbinden">
-                    <p>Ein Collector übermittelt die Verbrauchsmetadaten dieses Geräts an deinen Server.</p>
+                  <Card name={tr('Erstes Gerät verbinden')}>
+                    <p>
+                      {tr(
+                        'Ein Collector übermittelt die Verbrauchsmetadaten dieses Geräts an deinen Server.',
+                      )}
+                    </p>
                     <button className="primary mt-3" onClick={() => go(7)}>
-                      Gerät koppeln <ChevronRight />
+                      {tr('Gerät koppeln')} <ChevronRight />
                     </button>
                   </Card>
                 )}
@@ -805,14 +821,14 @@ function App() {
           title={
             (
               {
-                chat: 'Chatdetails',
-                project: 'Projektdetails',
-                more: 'Navigation',
+                chat: tr('Chatdetails'),
+                project: tr('Projektdetails'),
+                more: tr('Navigation'),
                 themes: 'Themes',
-                sources: 'Gerätefilter',
-                assign: 'Projekte zuordnen',
-                alerts: 'Benachrichtigungen',
-                range: 'Eigener Zeitraum',
+                sources: tr('Gerätefilter'),
+                assign: tr('Projekte zuordnen'),
+                alerts: tr('Benachrichtigungen'),
+                range: tr('Eigener Zeitraum'),
               } as Record<string, string>
             )[mode]
           }
@@ -843,13 +859,13 @@ function App() {
                   onClick={() => save({ read: [...data.settings.read, ...unread.map((a) => a.id)] })}
                 >
                   <CheckCheck size={17} />
-                  Alle als gelesen markieren
+                  {tr('Alle als gelesen markieren')}
                 </button>
               )}
-              {!data.alerts.length && <Empty>Keine aktuellen Hinweise</Empty>}
+              {!data.alerts.length && <Empty>{tr('Keine aktuellen Hinweise')}</Empty>}
               {data.alerts.some((a) => a.type === 'global_reset') && (
                 <small>
-                  Globale Reset-Meldungen von <Attribution />
+                  {tr('Globale Reset-Meldungen von')} <Attribution />
                 </small>
               )}
               {data.alerts.map((a) => (
@@ -860,7 +876,7 @@ function App() {
                 >
                   <span>
                     {!data.settings.read.includes(a.id) && <i className="dot" />}
-                    {a.text}
+                    {alertMessage(a.text, a.type)}
                   </span>
                   <small>{moment(a.ts)}</small>
                 </button>

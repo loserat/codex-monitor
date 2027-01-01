@@ -95,6 +95,8 @@ storageState*.json
 !/ui/public/dial-light.png
 !/docs/demo-dark.png
 !/docs/demo-light.png
+!/docs/demo-dark-en.png
+!/docs/demo-light-en.png
 
 # Python, Node und Editor
 .venv/

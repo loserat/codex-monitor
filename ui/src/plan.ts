@@ -1,8 +1,8 @@
 import type { Limit } from './data'
 export type Break = { minutes: number; start?: number }
-export const strategies = { even: 'Gleichmäßig', early: 'Mehr am Anfang', late: 'Mehr am Ende' }
+
 export type Schedule = {
-  strategy?: keyof typeof strategies
+  strategy?: 'even' | 'early' | 'late'
   reserve?: number
   weekdays: number[]
   exceptions: Record<string, boolean>

@@ -37,6 +37,7 @@ def build(root, config=None):
         'setup_mac.py': root / 'collector/setup_mac.py',
         'main.py': root / 'collector/main.py',
         'COLLECTOR-SETUP.md': root / 'COLLECTOR-SETUP.md',
+        'COLLECTOR-SETUP.en.md': root / 'COLLECTOR-SETUP.en.md',
     }
     out = root / 'collector.zip'
     with tempfile.TemporaryDirectory(dir=root) as folder:
