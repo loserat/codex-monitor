@@ -25,7 +25,7 @@ with sync_playwright() as pw:
     # Retain just the current test snapshot in memory, then forward it unchanged.
     snapshot = {}
     def capture(route):
-        if route.request.url.endswith('/api/data'):
+        if 'start=' not in route.request.url:
             return route.continue_()  # No independent snapshot needed for the entire archive.
         response = route.fetch(timeout=30000)
         if response.ok:
@@ -56,8 +56,9 @@ with sync_playwright() as pw:
         if amount is not None and amount>=1:
             expect(page.locator('.api-inline').nth(i)).to_contain_text(formatted(amount))
     shot('overview')
-    with page.expect_response(query):
-        navigate(page,'Kosten')
+    # On the first of a month the existing snapshot already covers this period.
+    navigate(page,'Kosten')
+    expect(page.locator('.price-estimate')).to_be_visible(timeout=30000)
     payload = snapshot
     rows = [r for r in payload['events'] if not r['previous']]
     assert rows

@@ -45,6 +45,7 @@ for _ in range(60):
         time.sleep(.2)
 call('network',expected=401)
 call('activity',expected=401)
+call('limits',expected=401)
 call('login', {'password':'wrong'}, expected=401)
 call('login', {'password':server.PASSWORD}, expected=403, csrf=False)
 cookie = call('login', {'password':server.PASSWORD})
@@ -81,6 +82,16 @@ data = call('data?start=2024-01-02&end=2024-01-02')
 assert len(data['events'])==len(data['limits'])==1
 row = data['events'][0]
 assert row['previous'] and row['eur']==.0001 and row['project']=='Gemeinsam'
+# Reusing a snapshot must preserve period flags and respect pricing edits.
+snapshot = server.usage_store.snapshot
+assert not call('data?compact=true')['events'][0]['previous']
+assert server.usage_store.snapshot is snapshot and 'previous' not in snapshot.measured[0]
+call('settings', dict(rates=[dict(date='2024-01-01', eur_per_usd=.5)]))
+assert call('data')['events'][0]['usd'] == .0002
+call('settings', dict(prices=[dict(data['settings']['prices'][0], output=7)]))
+assert call('data')['events'][0]['eur'] == .0002
+call('settings',dict(prices=data['settings']['prices'], rates=[]))
+assert call('data')['events'][0]['usd'] is None
 # Same local folder and project name, two machines, distinct requests.
 device_a,device_b=(device['device_id'] for device in devices)
 call('sync',dict(batch,events=[dict(event,id='mbp',chat='b'*24,ts=event['ts']+1)]),devices[1]['token'])
@@ -263,6 +274,36 @@ with server.db() as conn:
     assert not any(host_mode.activate(conn,server.digest(token)).values())
 assert not any(call('agents/local',dict(available=available),token)['enabled'].values())
 print('OK · local binding, explicit purge, denied pairing, discovery, integrations and provider visibility')
+# Current window, exact details, incremental updates and out-of-order imports.
+start = int(time.time()) - 100
+archive = [dict(limit, key='codex/300', ts=start+i, used=i, reset=start+18000) for i in range(80)]
+call('sync', dict(batch, events=[], limits=archive), token)
+call('sync', dict(batch, events=[], limits=archive), token)
+old = call('data?compact=true')
+assert old['limit_count'] == 81 and len(old['limit_recent']) == 15
+next_window = dict(archive[-1], ts=start+80, used=0, reset=start+18000+80)
+call('sync', dict(batch, events=[], limits=[next_window]), token)
+assert call('data?compact=true')['limit_count'] == 82
+backfill = dict(limit, ts=start-1, key='codex/300', used=80, reset=start)
+call('sync', dict(batch, events=[], limits=[backfill]), token)
+compact = call('data?compact=true')
+all_data = call('data')
+assert compact['limit_count'] == len(all_data['limits']) == 83
+assert compact['limit_summary']['codex/300'] == dict(first=start-1, count=82)
+assert compact['stats']['resets'] == all_data['stats']['resets']
+assert len(compact['limits']) < 83 and compact['limits'][-1] == next_window
+assert call('limits?key=codex%2F300') == [[r['ts'],r['used']] for r in [backfill,*archive,next_window]]
+assert (compact['limit_recent'][::-1]+call('limits?before=68')+call('limits?before=18')
+        == all_data['limits'][::-1])
+call('limits?before=-1', expected=422)
+for path in ['/', '/api/data?compact=true', '/api/limits?before=0', '/sw.js']:
+    req = urllib.request.Request('http://127.0.0.1:8000'+path, headers={'Cookie': cookie})
+    with client.open(req) as response:
+        assert response.headers['Cache-Control'] == 'no-store'
+for asset in server.Path('static/assets').glob('*.js'):
+    with client.open('http://127.0.0.1:8000/assets/'+asset.name) as response:
+        assert 'immutable' in response.headers['Cache-Control']
+print('OK · compact dashboard, archive, backfill, cache policy')
 call('logout',{})
 call('data',expected=401)
 call('integrations',dict(source='codex',enabled=True),expected=401)

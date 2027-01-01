@@ -1,16 +1,13 @@
 import { tr, known } from './i18n'
-import { motionAllowed, revealChart } from './motion'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { revealChart } from './motion'
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { ResetPanel } from './GlobalResets'
 import { Choices } from './Choices'
 import './chart-choices.css'
 import { quotaState, timeLeftAtSample, recentPace, quotaHistory, type HistoryRange } from './quota'
-import { init, use } from 'echarts/core'
-import { LineChart, BarChart } from 'echarts/charts'
-import { GridComponent, TooltipComponent } from 'echarts/components'
-import { SVGRenderer } from 'echarts/renderers'
 import { Activity, CalendarDays, CalendarRange, History, ChevronRight, Clock3 } from 'lucide-react'
 import {
+  api,
   count,
   type Data,
   type Usage,
@@ -38,7 +35,6 @@ import {
   shift,
   fields,
 } from './data'
-use([LineChart, BarChart, GridComponent, TooltipComponent, SVGRenderer])
 export function Card({
   name,
   action,
@@ -64,158 +60,13 @@ export const Empty = ({ children = tr('Keine Daten im Zeitraum') }: { children?:
   <p className="empty">{children}</p>
 )
 const colors = ['--signal', '--series2', '--series4', '--series3', '--series5', '--blue']
-export function Series({
-  values,
-  unit = 'Tokens',
-  color = colors[0],
-  bars = false,
-  timestamps,
-}: {
-  timestamps?: number[]
-  values: [string, N][]
-  unit?: string
-  color?: string
-  bars?: boolean
-}) {
-  const ref = useRef<HTMLDivElement>(null)
-  const instance = useRef<ReturnType<typeof init> | null>(null)
-  const points = JSON.stringify([values, timestamps])
-  const show = values.some((p) => p[1] != null)
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const chart = init(el, null, { renderer: 'svg' })
-    instance.current = chart
-    const resize = new ResizeObserver(() => {
-      if (el.clientWidth !== chart.getWidth() || el.clientHeight !== chart.getHeight()) chart.resize()
-    })
-    resize.observe(el)
-    return () => {
-      resize.disconnect()
-      chart.dispose()
-      instance.current = null
-    }
-  }, [show])
-  useEffect(() => {
-    const chart = instance.current
-    if (!chart) return
-    const draw = () => {
-      const css = getComputedStyle(document.body)
-      const muted = css.getPropertyValue('--muted')
-      const seriesColor = css.getPropertyValue(color).trim()
-      // ECharts gradients need a concrete color, including when CSS minifies #rrggbb to #rgb.
-      const hex =
-        seriesColor.length === 4
-          ? '#' +
-            seriesColor
-              .slice(1)
-              .split('')
-              .map((v) => v + v)
-              .join('')
-          : seriesColor
-      const currency = unit === fields.eur ? 'EUR' : unit === fields.usd ? 'USD' : null
-      chart.setOption({
-        animation: motionAllowed() && !document.querySelector('.theme-editor[open]'),
-        animationDuration: 640,
-        animationDurationUpdate: 360,
-        animationEasing: 'cubicOut',
-        animationEasingUpdate: 'cubicInOut',
-        tooltip: {
-          trigger: 'axis',
-          confine: true,
-          renderMode: 'richText',
-          backgroundColor: css.getPropertyValue('--ink'),
-          borderWidth: 0,
-          textStyle: { color: css.getPropertyValue('--surface') },
-          valueFormatter: (v: N) => (currency ? money(v, currency) : fmt(v)),
-          axisPointer: {
-            label: {
-              formatter: (p: { value: string | number }) =>
-                timestamps ? preciseMoment(+p.value / 1000) : String(p.value),
-            },
-          },
-        },
-        grid: { left: 4, right: 16, top: 14, bottom: 9, containLabel: true },
-        xAxis: {
-          type: timestamps ? 'time' : 'category',
-          data: timestamps ? undefined : values.map((p) => p[0]),
-          boundaryGap: timestamps ? ['0%', '0%'] : bars,
-          axisLabel: {
-            color: muted,
-            hideOverlap: true,
-            margin: 15,
-            ...(timestamps
-              ? {
-                  formatter: (t: number) =>
-                    timestamps.at(-1)! - timestamps[0] < 86400000 ? hour(t / 1000) : shortDate(day(t / 1000)),
-                }
-              : {}),
-          },
-          axisTick: { show: false },
-          axisLine: { show: false },
-        },
-        yAxis: {
-          type: 'value',
-          max: timestamps ? 100 : undefined,
-          splitNumber: 4,
-          axisLabel: {
-            color: muted,
-            formatter: (v: number) => (currency ? money(v, currency) : fmt(v, true)),
-          },
-          splitLine: { lineStyle: { color: css.getPropertyValue('--line'), type: 'dashed' } },
-        },
-        series: [
-          {
-            name: unit,
-            type: bars ? 'bar' : 'line',
-            data: values.map((p, i) => (timestamps ? [timestamps[i], p[1]] : p[1])),
-            barMaxWidth: 36,
-            showAllSymbol: values.length < 35,
-            showSymbol: values.length < 35 || values.some((v) => v[1] == null),
-            symbol: 'circle',
-            symbolSize: 6,
-            smooth: timestamps ? false : 0.22,
-            smoothMonotone: 'x',
-            lineStyle: { width: 3 },
-            itemStyle: { color: seriesColor, borderRadius: [5, 5, 0, 0] },
-            areaStyle: {
-              color: {
-                type: 'linear',
-                x: 0,
-                y: 0,
-                x2: 0,
-                y2: 1,
-                colorStops: [
-                  { offset: 0, color: hex + '5a' },
-                  { offset: 1, color: hex + '04' },
-                ],
-              },
-            },
-          },
-        ],
-      })
-    }
-    draw()
-    const observer = new MutationObserver(draw)
-    observer.observe(document.documentElement, {
-      attributeFilter: ['data-tone', 'data-palette', 'data-motion', 'style'],
-    })
-    const motion = matchMedia('(prefers-reduced-motion: reduce)')
-    motion.addEventListener('change', draw)
-    return () => {
-      motion.removeEventListener('change', draw)
-      observer.disconnect()
-    }
-  }, [points, color, unit, bars, show])
-  return show ? (
-    <div
-      ref={ref}
-      className="chart"
-      role="img"
-      aria-label={unit + tr(' im Zeitverlauf, ') + values.length + tr(' Messpunkte')}
-    />
-  ) : (
-    <Empty />
+const ChartSeries = lazy(() => import('./ChartSeries'))
+function Series(props: React.ComponentProps<typeof ChartSeries>) {
+  if (!props.values.some((p) => p[1] != null)) return <Empty />
+  return (
+    <Suspense fallback={<div className="chart" aria-busy="true" />}>
+      <ChartSeries {...props} />
+    </Suspense>
   )
 }
 export function Trend({
@@ -393,7 +244,48 @@ export function Countdown({ reset }: { reset: N }) {
     </>
   )
 }
-function LimitHistory({ rows, color, recent }: { rows: Limit[]; color: string; recent: boolean }) {
+function ArchivedGraph({ meter, color }: { meter: string; color: string }) {
+  const [points, setPoints] = useState<[number, N][]>()
+  const [failed, fail] = useState(false)
+  const [attempt, retry] = useState(0)
+  useEffect(() => {
+    const controller = new AbortController()
+    fail(false)
+    api('limits?key=' + encodeURIComponent(meter), undefined, controller.signal)
+      .then(setPoints)
+      .catch(() => {
+        if (!controller.signal.aborted) fail(true)
+      })
+    return () => controller.abort()
+  }, [meter, attempt])
+  if (failed) return <button onClick={() => retry(attempt + 1)}>{tr('Verlauf erneut laden')}</button>
+  if (!points)
+    return (
+      <div className="chart" role="status">
+        {tr('Verlauf wird geladen …')}
+      </div>
+    )
+  return (
+    <Series
+      values={points.map(([, used]) => ['', used])}
+      timestamps={points.map(([ts]) => ts * 1000)}
+      unit={tr('Verbraucht in %')}
+      color={color}
+    />
+  )
+}
+
+function LimitHistory({
+  rows,
+  color,
+  recent,
+  total,
+}: {
+  rows: Limit[]
+  color: string
+  recent: boolean
+  total?: number
+}) {
   const [choice, choose] = useState<HistoryRange>(recent ? '5h' : 'window')
   const last = rows.at(-1)!
   const time = now()
@@ -425,12 +317,16 @@ function LimitHistory({ rows, color, recent }: { rows: Limit[]; color: string; r
           options={windows}
         />
       </div>
-      <Series
-        values={data.map((p) => [moment(p.ts), p.used])}
-        timestamps={data.map((p) => p.ts * 1000)}
-        unit={tr('Verbraucht in %')}
-        color={color}
-      />
+      {range === 'all' && total && total > rows.length ? (
+        <ArchivedGraph key={last.key + ':' + total} meter={last.key} color={color} />
+      ) : (
+        <Series
+          values={data.map((p) => ['', p.used])}
+          timestamps={data.map((p) => p.ts * 1000)}
+          unit={tr('Verbraucht in %')}
+          color={color}
+        />
+      )}
       {difference != null && end && (
         <div className="quota-change">
           <small>
@@ -481,6 +377,7 @@ export function Limits({
     <div className="grid2 limits" data-single={full && list.length === 1}>
       {list.map((v, i) => {
         const l = v.at(-1)!,
+          summary = data.limit_summary?.[l.key],
           f = data.stats.forecasts?.[l.key],
           left = l.used == null ? null : Math.max(0, 100 - l.used)
         const stale = !!historical(v)
@@ -564,8 +461,8 @@ export function Limits({
               </div>
               {full && expanded === l.key && (
                 <p>
-                  {fmt(v.length)} {tr('Messungen seit')} {moment(v[0].ts)} {tr('· Fenster')} {fmt(l.minutes)}{' '}
-                  {tr('Minuten')}
+                  {fmt(summary?.count ?? v.length)} {tr('Messungen seit')} {moment(summary?.first ?? v[0].ts)}{' '}
+                  {tr('· Fenster')} {fmt(l.minutes)} {tr('Minuten')}
                 </p>
               )}
             </div>
@@ -573,6 +470,7 @@ export function Limits({
               <div className="limit-graph">
                 <LimitHistory
                   rows={v}
+                  total={summary?.count}
                   color={color}
                   recent={preferred === 'codex/10080:5h' && l.key === initialKey}
                 />
@@ -692,7 +590,7 @@ export function Limits({
             )}
           </Card>
           <Card name={tr('Kontoverlauf')}>
-            <HistoryList data={data} />
+            <HistoryList key={data.limit_count} data={data} />
           </Card>
         </>
       )}
@@ -700,12 +598,27 @@ export function Limits({
   )
 }
 function HistoryList({ data }: { data: Data }) {
-  const [limit, set] = useState(15)
-  const list = [...data.limits].sort((a, b) => b.ts - a.ts)
+  const [older, append] = useState<Limit[]>([])
+  const [loading, pending] = useState(false)
+  const [failed, fail] = useState(false)
+  const list = [...(data.limit_recent ?? data.limits)].reverse().concat(older)
+  const remaining = (data.limit_count ?? list.length) - list.length
+  async function more() {
+    pending(true)
+    fail(false)
+    try {
+      const page = await api('limits?before=' + remaining)
+      append(older.concat(page))
+    } catch {
+      fail(true)
+    } finally {
+      pending(false)
+    }
+  }
   return (
     <>
       {!list.length && <Empty />}
-      {list.slice(0, limit).map((v, i) => (
+      {list.map((v, i) => (
         <div key={i} className="listline row">
           <span>
             {moment(v.ts)} · {v.key}
@@ -716,7 +629,15 @@ function HistoryList({ data }: { data: Data }) {
           </small>
         </div>
       ))}
-      {list.length > limit && <button onClick={() => set(limit + 50)}>{tr('Weitere Einträge')}</button>}
+      {remaining > 0 && (
+        <button disabled={loading} onClick={more}>
+          {failed
+            ? tr('Verlauf erneut laden')
+            : loading
+              ? tr('Verlauf wird geladen …')
+              : tr('Weitere Einträge')}
+        </button>
+      )}
     </>
   )
 }

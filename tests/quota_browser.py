@@ -18,6 +18,15 @@ with sync_playwright() as pw:
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
     mode = 'both'
+    requests = []
+    archive = []
+
+    def history(route):
+        requests.append(route.request.url.split('?')[-1])
+        if 'key=' in requests[-1]:
+            return route.fulfill(json=[[r['ts'], r['used']] for r in archive if r['key']=='codex/10080'])
+        return route.fulfill(json=archive[:-15][::-1])
+
 
     def readings(route):
         response = route.fetch()
@@ -33,11 +42,16 @@ with sync_playwright() as pw:
             dict(short, ts=t-600, used=29),
             short, week
         ] if mode == 'both' else [dict(short,reset=t+500), dict(short,key='separat/300',used=90,reset=t+500)]
+        archive[:] = [dict(week, ts=t-900000+i, used=i) for i in range(13)] + result['limits']
+        result['limit_count'] = len(archive)
+        result['limit_recent'] = archive[-15:]
+        result['limit_summary'] = {'codex/10080': dict(count=16, first=archive[0]['ts'])}
         result['stats']['forecasts'] = {}
         route.fulfill(response=response, json=result)
 
     page.route('**/api/settings', lambda route: route.abort())
     page.route('**/api/data*', readings)
+    page.route('**/api/limits?*', history)
     page.goto(url)
     login(page, env['DASHBOARD_PASSWORD'])
     week = page.locator('.weekly')
@@ -62,7 +76,13 @@ with sync_playwright() as pw:
     week_range = page.get_by_label('Zeitraum für Wochenlimit')
     week_range.locator('button[data-value="5h"]').click()
     expect(page.locator('.quota-change b').last).to_have_text('+4,25 Pkt.')
+    assert not requests
     week_range.locator('button[data-value="all"]').click()
+    expect(page.locator('.chart[aria-label*="16 Messpunkte"] svg')).to_have_count(1)
+    more = page.get_by_role('button', name='Weitere Einträge', exact=True)
+    more.click()
+    expect(more).to_have_count(0)
+    assert requests == ['key=codex%2F10080', 'before=3']
     expect(page.locator('.quota-change')).to_have_count(1)
     page.locator('.wordmark').click()
     page.clock.fast_forward(34000)

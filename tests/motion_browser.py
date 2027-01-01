@@ -75,7 +75,8 @@ with sync_playwright() as pw:
     page.set_viewport_size(dict(width=1440, height=1080))
     page.evaluate('window.starts = []')
     page.locator('html').evaluate("el=>el.removeAttribute('data-event-grow-column')")
-    page.locator('.time-totals button').nth(3).click()
+    # On the first day of a month the monthly shortcut still shows today.
+    page.get_by_label('Zeitraum', exact=True).locator('button[data-value="2"]').click()
     page.locator('html[data-event-grow-column]').wait_for()
     navigate(page, 'Modelle')
     page.locator('.model-columns').scroll_into_view_if_needed()

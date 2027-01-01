@@ -897,6 +897,8 @@ export const english = {
   'Aktualisiere …': 'Refreshing …',
   'Letzter Abruf der Dashboard-Daten in Berliner Zeit': 'Last dashboard refresh in Berlin time',
   Aktualisieren: 'Refresh',
+  'Verlauf wird geladen …': 'Loading history …',
+  'Verlauf erneut laden': 'Retry loading history',
   'Dunkle Ansicht': 'Dark mode',
   'Helle Ansicht': 'Light mode',
   'Darstellung wechseln': 'Switch appearance',

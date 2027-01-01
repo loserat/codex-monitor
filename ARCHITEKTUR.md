@@ -10,7 +10,7 @@ Pro Installation gibt es einen gemeinsamen Monitor-Zugang für ein Codex-Konto. 
 | --- | --- |
 | `collector/` | Protokolle lesen, Ereignisse zuordnen, Metadaten puffern und übertragen |
 | `server.py`, `schema.py`, `passkeys.py` | FastAPI, Eingabeprüfung und Anmeldung |
-| `analytics.py`, `api_prices.py`, `agents.py`, `reset_feed.py` | Auswertung, Preisbeispiele, Agentenberichte und öffentliche Informationen |
+| `analytics.py`, `usage.py`, `limit_history.py`, `api_prices.py`, `agents.py`, `reset_feed.py` | Auswertung, Preisbeispiele, Agentenberichte und öffentliche Informationen |
 | `network_api.py`, `network_policy.py`, `scripts/relay.py` | Netzwerkregeln und optionales macOS-Relay |
 | `migrations/` | Versionierte PostgreSQL-Struktur |
 | `ui/`, `design/` | React-Oberfläche und Blender-Skript für Skalen und Symbole |
@@ -32,7 +32,10 @@ Im lokalen Modus bindet der Server den Collector über den Datenbankeintrag `loc
 - PostgreSQL speichert Geräte, Sitzungen, Kopplung, Ereignisse und Limitstände. Die Tabelle kv hält Zuordnungen, Kosten, Lesestatus, News und Sicherungsstatus. SQL-Dateien in migrations werden in Reihenfolge einmalig ausgeführt. Eine neue ID gilt als neue Messung. Doppelte IDs bleiben unverändert. Limitfenster werden pro Schlüssel und Sekunde dedupliziert. Bei gleichzeitig abweichenden Angaben gewinnt der erste Eingang.
 - Sitzungsmetadaten ohne Tokenmessung enthalten ausschließlich unbekannte Tokenwerte. Die Chatliste zeigt sie separat, bis eine Messung vorliegt. Für die Zeitfilterung gilt ihr Sitzungsbeginn. Die Berechnung verwendet ausschließlich Messungen. Ausgeblendete Pfade bleiben für Korrekturen erhalten und entfallen aus den Tokenstatistiken.
 - [Live-Meldungen](DATENQUELLEN.md#agenten-live) laufen separat über `/api/activity`. Nur der letzte Stand je Gerät liegt im Arbeitsspeicher der Serverinstanz. Diese Momentaufnahmen gelangen weder in die SQLite-Warteschlange noch in PostgreSQL oder Datenbankbackups.
-- Die API berechnet die Kontoübersicht pro Abruf aus der Historie. Ausgeliefert werden die Auswahl und ihre Vorperiode sowie die gesamte Limithistorie. Für große Datenmengen sind später tägliche Aggregationen und seitenweise Abfragen sinnvoll. Eine App-Instanz führt den News-Worker und die In-Memory-Anmeldedrossel aus. Ein zusätzlicher Container sichert täglich und auf Anforderung. Die Serverkomponenten benötigen keine KI-Dienste.
+- Die Übersicht lädt über `GET /api/data?compact=true` die gewählte Periode, den Vergleichszeitraum, die letzten Limitfenster und 15 aktuelle Messungen. `GET /api/data` liefert weiterhin den vollständigen Verlauf. Bei Bedarf holt die Oberfläche über `GET /api/limits?key=…` die Zeit-Wert-Paare eines Limits oder über `?before=…` bis zu 50 ältere Einträge. `before` ist die Zahl der noch ungelesenen Einträge.
+- Der Server verwendet Modellstatistiken und Kosten beim Zeitraumwechsel erneut. Neue Ereignisse, geänderte Zuordnungen oder Preise, Wechselkurse und der Tageswechsel in Berlin lösen eine Neuberechnung aus.
+- Der Server indexiert die Limitmessungen beim Start im Arbeitsspeicher. Er ergänzt neue Messungen und baut den Index bei rückwirkenden Importen neu auf. Bei einer manuellen Wiederherstellung der Datenbank den Webdienst neu starten. Der Browser darf versionierte JavaScript- und CSS-Dateien wiederverwenden. Für API-Antworten und HTML gilt `no-store`.
+- Eine App-Instanz führt den News-Worker und die In-Memory-Anmeldedrossel aus. Ein zusätzlicher Container sichert täglich und auf Anforderung. Die Serverkomponenten benötigen keine KI-Dienste.
 
 ## Netzwerkregeln
 

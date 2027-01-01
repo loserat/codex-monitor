@@ -147,5 +147,28 @@ class News(unittest.TestCase):
             self.assertEqual(batch.failed, [a.STATUS])
 
 
+class QuotaIndex(unittest.TestCase):
+    def test_append_reset_future_and_duplicate(self):
+        old = [sample(-15000, 99, -11000)]
+        rows = samples() + [sample(500, 0, 18000)]
+        first = a.LimitHistory(old)
+        index = a.LimitHistory(rows, first)
+        self.assertEqual(len(first.rows), 1)
+        for t in (NOW-20000, NOW, NOW+501):
+            expected = report(limits=rows+old+rows, now=t)
+            self.assertEqual(report(limits=index, now=t), expected)
+        self.assertEqual(len(report(limits=index)['stats']['resets']), 1)
+        self.assertEqual(len(report(limits=index, now=NOW+501)['stats']['resets']), 2)
+
+    def test_planner_boundary_and_undated(self):
+        readings = [sample(offset, 10, 8000) for offset in [-10061, -10060, *range(-30, 0)]]
+        index = a.LimitHistory(readings + [dict(sample(0, 50), key='x', reset=None)])
+        compact = index.dashboard()
+        self.assertEqual(compact['limits'][0]['ts'], NOW-10060)
+        self.assertEqual(compact['limits'][-1]['key'], 'x')
+        self.assertEqual(compact['limit_summary']['codex/300']['count'], len(readings))
+        self.assertEqual(a.LimitHistory().dashboard()['limits'], [])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -11,11 +11,13 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from email.utils import parsedate_to_datetime
+from functools import lru_cache
 from html.parser import HTMLParser
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 from zoneinfo import ZoneInfo
 
+from limit_history import LimitHistory
 from api_prices import EUR_PER_USD, PRICES, REFERENCE
 
 BERLIN = ZoneInfo("Europe/Berlin")
@@ -23,6 +25,7 @@ DAY = 86400
 LOG = logging.getLogger(__name__)
 
 
+@lru_cache(maxsize=32768)
 def local_day(ts):
     return datetime.fromtimestamp(ts, BERLIN).date()
 
@@ -75,29 +78,6 @@ def price_events(events, settings):
                 event["eur"] = float(cost * fx)
             else:
                 event["usd"] = float(cost / fx)
-
-
-def _windows(limits, now):
-    # Measurements are account-wide. Multiple machines can report the same reading.
-    records = defaultdict(dict)
-    for item in limits:
-        if item["ts"] <= now and item.get("used") is not None:
-            records[item["key"]][item["ts"]] = item
-    for key, rows in records.items():
-        yield key, [rows[t] for t in sorted(rows)]
-
-
-def _reset(before, after):
-    """Only call a reset observed if the readings support a drop and a new window."""
-    old, new = before.get("reset"), after.get("reset")
-    if not old or not new or new <= old + 60 or after["used"] >= before["used"]:
-        return None
-    if before.get("plan") != after.get("plan") or before.get("minutes") != after.get("minutes"):
-        return None
-    early = after["ts"] < old - 60
-    if early and after["used"] > 5:
-        return None
-    return {"ts": after["ts"], "key": after["key"], "early": early}
 
 
 def _forecast(rows, now):
@@ -210,8 +190,12 @@ def usage_totals(events, now):
 def analyze(events, limits, settings, devices, news, now):
     price_events(events, settings)
     stats, daily = usage_totals(events, now)
+    return dashboard(stats, daily, limits, settings, devices, news, now)
+
+
+def dashboard(totals, daily, limits, settings, devices, news, now):
     today = local_day(now)
-    stats.update(forecasts={}, resets=[])
+    stats = dict(totals, forecasts={}, resets=[])
     disabled = set(settings.get("disabled", []))
     alerts = []
 
@@ -219,17 +203,17 @@ def analyze(events, limits, settings, devices, news, now):
         if kind not in disabled:
             alerts.append({"id": _identifier(kind, key), "type": kind, "ts": ts, "text": text})
 
-    for key, rows in _windows(limits, now):
+    if not isinstance(limits, LimitHistory):
+        limits = LimitHistory.from_samples(limits)
+    for key, rows, resets in limits.windows(now):
         name = {"codex/300": "5-Stunden-Limit", "codex/10080": "Wochenlimit"}.get(key, key)
-        for before, after in zip(rows, rows[1:]):
-            reset = _reset(before, after)
-            if reset:
-                stats["resets"].append(reset)
-                if reset["ts"] > now - 7 * DAY:
-                    early = reset["early"]
-                    message = "Möglicher vorzeitiger Reset" if early else "Neues Limitfenster beobachtet"
-                    notify("early" if early else "reset", (key, reset["ts"]),
-                           reset["ts"], f"{message} · {name}")
+        for reset in resets:
+            stats["resets"].append(reset)
+            if reset["ts"] > now - 7 * DAY:
+                early = reset["early"]
+                message = "Möglicher vorzeitiger Reset" if early else "Neues Limitfenster beobachtet"
+                notify("early" if early else "reset", (key, reset["ts"]),
+                       reset["ts"], f"{message} · {name}")
         last = rows[-1]
         forecast = _forecast(rows, now)
         if forecast:

@@ -10,7 +10,7 @@ Each installation provides one shared dashboard login for a single Codex account
 | --- | --- |
 | `collector/` | Read logs, attribute events, buffer metadata, and send it to the server |
 | `server.py`, `schema.py`, `passkeys.py` | FastAPI, input validation, and authentication |
-| `analytics.py`, `api_prices.py`, `agents.py`, `reset_feed.py` | Analytics, reference prices, agent reports, and public information |
+| `analytics.py`, `usage.py`, `limit_history.py`, `api_prices.py`, `agents.py`, `reset_feed.py` | Analytics, reference prices, agent reports, and public information |
 | `network_api.py`, `network_policy.py`, `scripts/relay.py` | Network access rules and the optional macOS relay |
 | `migrations/` | Versioned PostgreSQL schema |
 | `ui/`, `design/` | React interface and Blender script for gauges and icons |
@@ -32,7 +32,10 @@ In local mode, the server binds the collector through the `local_monitor` entry 
 - PostgreSQL stores devices, sessions, pairing codes, events, and quota readings. The `kv` table holds mappings, costs, read status, news, and backup status. The server runs SQL files in `migrations/` once, in order. A new ID creates a new reading. Existing IDs leave stored records unchanged. The server deduplicates quota readings by window key and second. If two readings for the same second disagree, the first one received wins.
 - Sessions without token measurements have unknown values for every token field. The chat list shows their metadata separately until a measurement arrives. Date filters use the session start time. Calculations use measured values only. Hidden paths remain available for corrections and are excluded from token statistics.
 - [Live reports](DATENQUELLEN.en.md#live-agents) use a separate path through `/api/activity`. The server instance keeps only the latest snapshot per device in memory. These snapshots bypass the SQLite queue, PostgreSQL and database backups.
-- The API calculates the account overview from historical data on each request. It returns events for the selected period and the preceding comparison period, together with the full quota history. Daily aggregates and paginated queries would help with larger datasets. A single application instance runs the news worker and the in-memory sign-in rate limiter. A separate container creates backups daily and on demand. The server components require no AI services.
+- The overview requests the selected and previous periods, the latest quota windows and 15 recent readings via `GET /api/data?compact=true`. `GET /api/data` still includes the full history. On demand the UI loads timestamp and value pairs via `GET /api/limits?key=…`, or up to 50 older readings via `?before=…`. The `before` parameter counts the remaining unread entries.
+- The server reuses model statistics and costs across date ranges. New events, project assignments, prices, exchange rates and the start of a new day in Berlin trigger recalculation.
+- The server indexes quota readings in memory on startup. It appends new readings and rebuilds the index after out-of-order imports. Restart the web service after a manual database restore. Browsers can reuse versioned JavaScript and CSS assets. API responses and HTML use `no-store`.
+- A single application instance runs the news worker and the in-memory sign-in rate limiter. A separate container creates backups daily and on demand. The server components require no AI services.
 
 ## Network access rules
 

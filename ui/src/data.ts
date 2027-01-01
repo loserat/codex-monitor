@@ -121,6 +121,9 @@ export type Data = {
   events: Usage[]
   unmeasured: Usage[]
   limits: Limit[]
+  limit_count?: number
+  limit_recent?: Limit[]
+  limit_summary?: Record<string, { first: number; count: number }>
   settings: Settings
   ca_sha256: string | null
   collector_origin?: string | null
@@ -326,7 +329,7 @@ export const limitName = (l: Limit) =>
         : l.key
 export const toggle = (list: string[], id: string) =>
   list.includes(id) ? list.filter((x) => x !== id) : [...list, id]
-export async function api(path: string, body?: object) {
+export async function api(path: string, body?: object, signal?: AbortSignal) {
   const res = await fetch(
     '/api/' + path,
     body
@@ -335,7 +338,7 @@ export async function api(path: string, body?: object) {
           headers: { 'Content-Type': 'application/json', 'X-Monitor': '1' },
           body: JSON.stringify(body),
         }
-      : { cache: 'no-store' },
+      : { cache: 'no-store', signal },
   )
   if (res.status === 401) throw new Error('401')
   if (res.status === 429) throw new Error(tr('Zu viele Versuche. Bitte eine Minute warten.'))

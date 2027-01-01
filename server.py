@@ -1,10 +1,11 @@
 import os
+import re
 import time
 import secrets
 import logging
 import ssl
 import threading
-from collections import Counter, defaultdict, deque
+from collections import defaultdict, deque
 from contextlib import asynccontextmanager
 from datetime import date, datetime, timedelta
 from hashlib import sha256
@@ -20,6 +21,8 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.gzip import GZipMiddleware
 import analytics
+from limit_history import HistoryStore
+from usage import UsageStore
 import agents
 import passkeys
 import network_api
@@ -85,6 +88,10 @@ async def lifespan(app):
         for file in sorted(Path('migrations').glob('*.sql')):
             if conn.execute("insert into migrations values (%s) on conflict do nothing", (file.name,)).rowcount:
                 conn.execute(file.read_text())
+    # Prepare both shared indexes before the first dashboard request.
+    with db() as conn:
+        read_history(conn)
+        read_usage(conn, read(conn, 'settings'), local_monitor(conn), now())
     stop = threading.Event()
     threading.Thread(target=news_worker, args=(stop,), daemon=True).start()
     yield
@@ -120,7 +127,10 @@ async def protect(req: Request, call_next):
                 return Response(status_code=429)
             hits.append(now())
     res = await call_next(req)
-    res.headers.update({'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff',
+    hashed = res.status_code in (200, 304) and re.fullmatch(
+        r'/assets/[A-Za-z0-9._-]+-[A-Za-z0-9_-]{8,}\.(js|css)', req.url.path)
+    cache = 'public, max-age=31536000, immutable' if hashed else 'no-store'
+    res.headers.update({'Cache-Control': cache, 'X-Content-Type-Options': 'nosniff',
                         'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY',
                         'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; object-src 'none'"})
     return res
@@ -419,44 +429,6 @@ def backup():
     raise HTTPException(504, 'Keine Bestätigung vom Sicherungsdienst')
 
 
-def project_sources(rows, devices, overrides):
-    """Apply device-local assignments without changing the collector event identity."""
-    names = Counter(d['name'] for d in devices)
-    for d in devices:
-        if names[d['name']] > 1:
-            d['name'] += ' · ' + d['id'][:6]
-    labels = {d['id']: d['name'] for d in devices}
-    events, projects = [], {}
-    owners = defaultdict(set)
-    explicit = set()
-    for row in rows:
-        event, device = row['payload'], row['device']
-        original = event['path_id']
-        key = digest(device + ':' + original)
-        if key not in projects:
-            # Settings from versions before per-device assignments still apply.
-            override = overrides.get(key, overrides.get(original, {}))
-            if override.get('name'):
-                explicit.add(key)
-            projects[key] = dict(path_id=key, device_id=device, device=labels[device],
-                                 original=event['project'], name=override.get('name') or event['project'],
-                                 group=override.get('group', ''), hidden=override.get('hidden', False),
-                                 assignment=override)
-        project = projects[key]
-        if not project['hidden']:
-            owners[project['name']].add(device)
-            event.update(path_id=key, device_id=device, device=labels[device])
-            events.append(event)
-    for key, project in projects.items():
-        name = project['name']
-        if key not in explicit and len(owners[name]) > 1:
-            name += ' · ' + project['device']
-        project['display'] = name
-    for event in events:
-        event['project'] = projects[event['path_id']]['display']
-    return events, list(projects.values())
-
-
 def ca_fingerprint():
     path = Path('/tls/ca.crt')
     if not path.is_file():
@@ -465,76 +437,79 @@ def ca_fingerprint():
     return sha256(der).digest().hex(':').upper()
 
 
+history_store = HistoryStore()
+usage_store = UsageStore()
+
+
+def read_history(conn):
+    # Count and incremental reads must see the same commit, even during sync.
+    conn.execute('set transaction isolation level repeatable read, read only')
+    return history_store.read(conn)
+
+
+def read_usage(conn, settings, local, current):
+    host = local['device_id'] if local else None
+    devices = conn.execute('''select id,name,last,quality,revoked from devices
+                              where (%s::text is null or id=%s) order by name''', (host, host)).fetchall()
+    return devices, usage_store.read(conn, devices, host, settings, current)
+
+
+@app.get('/api/limits', dependencies=private)
+def limit_archive(key: str | None = None, before: int | None = None):
+    if before is not None and before < 0:
+        raise HTTPException(422)
+    with db() as conn:
+        history = read_history(conn)
+    if key is not None:
+        return JSONResponse([(r['ts'], r['used']) for r in history.meters.get(key, ())])
+    end = len(history.rows) if before is None else min(before, len(history.rows))
+    return JSONResponse(history.rows[max(0, end - 50):end][::-1])
+
+
 @app.get('/api/data', dependencies=private,
          description='Globale Reset-Daten unter codex_reset von [codex-reset.com](https://codex-reset.com/).')
-def data(start: date | None = None, end: date | None = None):
+def data(start: date | None = None, end: date | None = None, compact: bool = False):
     end = end or datetime.now(ZONE).date()
     if start and (start > end or start.year < 1970) or end.year > 2100:
         raise HTTPException(422)
     before = start - timedelta(days=(end-start).days+1) if start else None
     with db() as conn:
+        quotas = read_history(conn)
         settings = read(conn, 'settings')
         news = read(conn, 'news')
         saved = read(conn, 'saved')
         local = local_monitor(conn)
-        host = local['device_id'] if local else None
-        devices = conn.execute('select id,name,last,quality,revoked from devices where (%s::text is null or id=%s) order by name',
-                               (host, host)).fetchall()
-        limits = [r['payload'] for r in conn.execute('select payload from limits order by ts')]
+        current = now()
+        devices, usage = read_usage(conn, settings, local, current)
         snapshots = conn.execute('''select a.* from agent_reports a join devices d on a.device=d.id
                                     where not d.revoked order by a.device,a.source''').fetchall()
-        events, projects = project_sources(
-            conn.execute('select payload,device from events where (%s::text is null or device=%s) order by ts',
-                         (host, host)), devices, settings['projects'])
     if local:
         local, snapshots = agents.local_reports(snapshots, local)
-    agent_data = agents.reports(snapshots, events)
-    measured = {e['chat'] for e in events if e['total'] is not None}
-    unmeasured = []
-    for e in events:
-        if e['total'] is None and e['chat'] not in measured:
-            day = analytics.local_day(e['ts'])
-            if day <= end and (not start or day >= start):
-                e.update(previous=False, eur=None, usd=None)
-                unmeasured.append(e)
-    events = [e for e in events if e['total'] is not None]
-    current = now()
+    agent_data = agents.reports(snapshots, usage.events)
+    selected, unmeasured = usage.select(start, end, before)
     items = analytics.news_view(news.get('items', []), current)
     settings['read'] = analytics.news_read_ids(items, settings['read'])
-    by_device = defaultdict(list)
-    for event in events:
-        by_device[event['device_id']].append(event)
-    result = analytics.analyze(events, limits, settings, devices, items, current)
-    history = analytics.model_history(events, current)
+    result = analytics.dashboard(usage.totals, usage.daily, quotas, settings, devices, items, current)
     for device in devices:
-        records = by_device[device['id']]
-        models = history if len(devices) == 1 else analytics.model_history(records, current)
-        device['stats'], _ = analytics.usage_totals(records, current)
-        device['stats'].update(model_history=models, projects=len({r['project'] for r in records}),
-                               chats=len({r['chat'] for r in records if r['kind']=='chat'}),
-                               last_activity=records[-1]['ts'] if records else None)
+        device['stats'] = usage.devices[device['id']]
     feed = reset_feed.snapshot(news.get('codex_reset', {}), current)
     items = sorted(items + reset_feed.notices(feed, current), key=lambda item: -item['ts'])
     global_alert = reset_feed.alert(feed, current)
     if global_alert and 'global_reset' not in settings['disabled']:
         result['alerts'].append(global_alert)
         result['alerts'].sort(key=lambda item: -item['ts'])
-    result['stats'].update(model_history=history, news_ts=news.get('ts'),
+    result['stats'].update(model_history=usage.models, news_ts=news.get('ts'),
                            news_failed=news.get('failed', []), saved=saved)
     if news.get('failed') and 'source' not in settings['disabled']:
         result['alerts'].insert(0, dict(id='feeds'+str(news['attempt']), type='source', ts=news['attempt'],
                                         text='Abruf fehlgeschlagen · '+', '.join(news['failed'])))
-    selected = []
-    for e in events:
-        day = analytics.local_day(e['ts'])
-        if day <= end and (not before or day >= before):
-            e['previous'] = bool(start and day < start)
-            selected.append(e)
     collector_ip = os.getenv('COLLECTOR_IP')
     collector_origin = f'https://{collector_ip}:{network_api.current_port()}' if collector_ip else None
-    return JSONResponse(dict(result, local=local, api_reference=analytics.REFERENCE, agents=agent_data, devices=devices, projects=projects, settings=settings, ca_sha256=ca_fingerprint(),
-                             collector_origin=collector_origin,
-                             events=selected, unmeasured=unmeasured, limits=limits, news=items, codex_reset=feed))
+    result.update(quotas.dashboard() if compact else dict(limits=quotas.rows))
+    return JSONResponse(dict(result, local=local, api_reference=analytics.REFERENCE, agents=agent_data,
+                             devices=devices, projects=usage.projects, settings=settings,
+                             ca_sha256=ca_fingerprint(), collector_origin=collector_origin,
+                             events=selected, unmeasured=unmeasured, news=items, codex_reset=feed))
 
 
 @app.get('/ca.crt')

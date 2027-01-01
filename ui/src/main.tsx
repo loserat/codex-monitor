@@ -421,6 +421,7 @@ function App() {
   const [loadedPeriod, setLoadedPeriod] = useState('')
   const periodKey = from + '/' + to
   const serial = useRef(0)
+  const request = useRef<AbortController | null>(null)
   const [mode, id] = panels.at(-1) || []
   const open = (mode: string, id = '') => setPanels((v) => [...v, [mode, id]])
   const close = () => setPanels((v) => v.slice(0, -1))
@@ -482,12 +483,19 @@ function App() {
   }
   async function refresh(silent = false) {
     const ticket = ++serial.current
+    request.current?.abort()
+    const controller = new AbortController()
+    request.current = controller
     if (!silent) {
       loading(true)
       warn('')
     }
     try {
-      const result: Data = await api('data' + (from ? '?start=' + from + '&end=' + to : ''))
+      const result: Data = await api(
+        'data?compact=true' + (from ? '&start=' + from + '&end=' + to : ''),
+        undefined,
+        controller.signal,
+      )
       if (ticket === serial.current) {
         setData(result)
         setUpdated(now())
@@ -509,6 +517,7 @@ function App() {
       const result = await api(path, args)
       if (path === 'logout') {
         serial.current++
+        request.current?.abort()
         setData(null)
         selectSource('')
         pickAgent('')
@@ -516,6 +525,7 @@ function App() {
         warn('')
       } else if (path === 'settings' && 'schedule' in args) {
         serial.current++
+        request.current?.abort()
         setData((old) => old && { ...old, settings: { ...old.settings, ...(args as Partial<Config>) } })
         warn('')
       } else if (path !== 'code') await refresh(true)
