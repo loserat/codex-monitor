@@ -16,7 +16,7 @@ Ein guter Fehlerbericht enthält die Version oder Commit-ID, Betriebssystem, Bro
 - Die Oberfläche startet auf Deutsch und lässt sich auf Englisch umstellen. Formatiere Datumsangaben in der gewählten Sprache. Für Kalendergrenzen gilt in beiden Sprachen `Europe/Berlin`. Behandle fehlende Werte ausdrücklich als unbekannt. Kontingentprozente stammen ausschließlich aus Kontomessungen.
 - Ergänze Quellen nur mit einer expliziten Feldliste in Collector und Schema. Arbeite an Formaten mit synthetischen Testfällen. Berücksichtige Wiederholungen, geerbte Sitzungen, Zählerwechsel und unterbrochene Übertragungen.
 - Lege Datenbankänderungen fortlaufend unter `migrations/` an. Prüfe Migration und Wiederherstellung auf einer leeren Testinstanz. Bereits ausgelieferte Migrationen bleiben unverändert.
-- Ergänze UI-Änderungen mit Tastatur- und Mobiltests. Veröffentliche Bilder nur mit vollständig erfundenen Daten. Die beiden Demo-Abbildungen in `docs/` wurden mit einer isolierten API-Attrappe erzeugt.
+- Ergänze UI-Änderungen mit Tastatur- und Mobiltests. Veröffentliche Bilder nur mit vollständig erfundenen Daten. Die Screenshots in `docs/` wurden mit einer isolierten API-Attrappe erzeugt.
 
 ## Vor dem Push
 

@@ -16,7 +16,7 @@ A useful bug report includes the version or commit ID, operating system, browser
 - The interface defaults to German and offers English as an option. Format dates in the selected language. Use `Europe/Berlin` for calendar boundaries in both languages. Treat missing values as unknown. Use only account readings for quota percentages.
 - When adding a source, explicitly list the permitted fields in both the collector and the schema. Use synthetic test cases when working on data formats. Cover duplicates, inherited sessions, counter changes, and interrupted transfers.
 - Add sequentially numbered database migrations under `migrations/`. Test migration and restoration on an empty test instance. Leave previously released migrations unchanged.
-- Test UI changes with a keyboard and on mobile layouts. Publish images only with entirely fictional data. The two demo images in `docs/` were generated with an isolated mock API.
+- Test UI changes with a keyboard and on mobile layouts. Publish images only with entirely fictional data. The screenshots in `docs/` were generated with an isolated mock API.
 
 ## Before pushing
 

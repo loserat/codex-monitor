@@ -13,6 +13,7 @@ Deutsch · [English](README.en.md)
 
 <p align="center">
   <a href="INSTALLATION.md">Installation</a> ·
+  <a href="#screenshots">Screenshots</a> ·
   <a href="ui/README.md">Bedienung</a> ·
   <a href="DATENQUELLEN.md">Datenquellen</a> ·
   <a href="CONTRIBUTING.md">Mitmachen</a> ·
@@ -45,18 +46,6 @@ Du arbeitest heute nur bis mittags und willst am Wochenende pausieren? Markiere 
 
 **Ein Rechner oder mehrere?** Der Schnellstart mit `--local` erfasst bei einer Neuinstallation ausschließlich den Serverrechner. Für mehrere Rechner installiere den Server [ohne `--local` im Heimnetz](INSTALLATION.md#mehrere-rechner). Ein Collector pro Rechner liefert die Messungen. Das Wochenlimit gilt einmal pro Konto.
 
-<details>
-<summary>Live-Seite mit Beispieldaten ansehen</summary>
-
-Öffne **Live** auf dem Handy über das zweite Symbol der unteren Leiste. Wähle auf der Zeitachse einen Agenten oder ein Ereignis im Protokoll aus, um dessen Sitzung zu verfolgen. Auf schmalen Bildschirmen steht das Protokoll unter der Grafik. Mit **Protokoll** holst du die Liste nach oben.
-
-<img src="docs/agents-de.png" width="960" alt="Live-Seite mit Zeitachse und Protokoll, Beispieldaten">
-
-Öffne **Topologien** direkt unter **Live** oder auf dem Handy über **Graph**. Die Grafik gruppiert Sitzungen und Unteragenten lokal nach Quelle, im Mehrgerätebetrieb nach Gerät. Gestrichelte Linien führen zum letzten gemeldeten Werkzeug und bei Hermes zur zuletzt erfassten API.
-
-<img src="docs/topology-de.png" width="960" alt="Topologie mit Beispieldaten">
-</details>
-
 ## Ein Befehl für den Schnellstart
 
 Du brauchst **Python 3.11+** und für den Server **laufendes Docker mit Compose und BuildKit**. Git, Node.js und OpenSSL musst du für diesen Weg nicht separat installieren. Der Befehl führt den aktuellen [Installer](install.py) aus dem öffentlichen Branch `main` aus. Lies ihn vorab, wenn du den Code prüfen möchtest. Starte ihn in deinem eigenen Benutzerkonto ohne `sudo`.
@@ -88,6 +77,63 @@ Unter Windows ersetze im PowerShell-Befehl oben `--local` durch `--update`. Vor 
 ### Einen weiteren PC verbinden
 
 Im Mehrgerätebetrieb öffne **Geräte → Rechner verbinden**. Wähle das Betriebssystem, kopiere den Befehl und führe ihn auf dem weiteren Rechner aus. Gib den Einmalcode erst ein, wenn das Terminal danach fragt. Auf diesem Gerät genügt Python. [Collector einrichten und aktualisieren](COLLECTOR-SETUP.md)
+
+## Screenshots
+
+Klicke auf ein Bild, um es in voller Größe zu öffnen. Alle Aufnahmen zeigen die echte Oberfläche mit erfundenen Beispieldaten.
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/limits-de.png"><img src="docs/limits-de.png" alt="Wochenlimit und 5-Stunden-Limit mit je einem Verbrauchsdiagramm und den letzten Resets"></a><br>
+      <strong>Limits und Resets</strong><br>
+      Vergleiche Restbudget und Reset-Zeit beider Fenster.
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/planning-de.png"><img src="docs/planning-de.png" alt="Dienstag mit zwölf Stunden Auszeit und einer Vorschau des Tagesbudgets"></a><br>
+      <strong>Auszeiten</strong><br>
+      Prüfe vor dem Speichern, wie sich eine Pause auf dein Tagesbudget auswirkt.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/agents-de.png"><img src="docs/agents-de.png" alt="Zeitachse für Codex, Hermes und Claude Code neben dem Werkzeugprotokoll"></a><br>
+      <strong>Live</strong><br>
+      Wähle ein Ereignis im Protokoll, um die zugehörige Sitzung zu verfolgen.
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/topology-de.png"><img src="docs/topology-de.png" alt="Graph mit einer Codex-Sitzung, zwei Unteragenten und den zuletzt verwendeten Werkzeugen"></a><br>
+      <strong>Topologien</strong><br>
+      Folge einem Agenten zu seinen Unteragenten, Werkzeugen und API-Anbietern.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/models-de.png"><img src="docs/models-de.png" alt="Rangliste von drei Modellen und monatlicher Tokenverbrauch seit Juni 2025"></a><br>
+      <strong>Modelle</strong><br>
+      Sieh nach, welche Modelle über den gesamten Zeitraum die meisten Tokens verbraucht haben.
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/costs-de.png"><img src="docs/costs-de.png" alt="Geschätzte API-Kosten von 70,84 Euro im Vergleich zu einem Beispielabo für 100 Euro"></a><br>
+      <strong>Kosten</strong><br>
+      Vergleiche die geschätzten API-Kosten mit dem monatlichen Abo-Preis.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/theme-de.png"><img src="docs/theme-de.png" alt="Dunkle Übersicht mit violetten Diagrammen und geöffnetem Farbeditor"></a><br>
+      <strong>Eigene Themes</strong><br>
+      Passe die Farben an und sieh die Änderungen direkt in der Übersicht.
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/integrations-de.png"><img src="docs/integrations-de.png" alt="Einstellungen mit Schaltern für Codex, Hermes, Claude Code und ihre Anbieter"></a><br>
+      <strong>Agenten und Anbieter</strong><br>
+      Wähle aus, welche lokalen Agenten und erkannten Anbieter der Monitor anzeigt.
+    </td>
+  </tr>
+</table>
+
+**Auf dem Handy** öffnest du **Live** über das zweite Symbol der unteren Leiste. Mit **Protokoll** holst du die Liste über die Grafik. Wähle unter **Graph** einen Knoten und dann **In Live öffnen**, um dieselbe Sitzung zu verfolgen.
 
 ## Was die Zahlen bedeuten
 

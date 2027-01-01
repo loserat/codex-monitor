@@ -103,6 +103,16 @@ storageState*.json
 !/docs/topology-en.png
 !/docs/integrations-de.png
 !/docs/integrations-en.png
+!/docs/costs-de.png
+!/docs/costs-en.png
+!/docs/limits-de.png
+!/docs/limits-en.png
+!/docs/models-de.png
+!/docs/models-en.png
+!/docs/planning-de.png
+!/docs/planning-en.png
+!/docs/theme-de.png
+!/docs/theme-en.png
 
 # Python, Node und Editor
 .venv/

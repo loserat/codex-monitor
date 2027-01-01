@@ -13,6 +13,7 @@
 
 <p align="center">
   <a href="INSTALLATION.en.md">Installation</a> ·
+  <a href="#screenshots">Screenshots</a> ·
   <a href="ui/README.en.md">User guide</a> ·
   <a href="DATENQUELLEN.en.md">Data sources</a> ·
   <a href="CONTRIBUTING.en.md">Contributing</a> ·
@@ -45,18 +46,6 @@ Finishing at noon today and taking the weekend off? Mark your days off, enter yo
 
 **One computer or several?** On a new installation, the `--local` quick start tracks only the computer running the server. For multiple computers, [install the server on your LAN without `--local`](INSTALLATION.en.md#multiple-computers). A collector on each computer supplies readings. The weekly limit applies once per account.
 
-<details>
-<summary>Preview the Live page with sample data</summary>
-
-On a phone, tap the second icon in the bottom bar to open **Live**. Select an agent on the timeline or an event in the log to follow its session. On narrow screens the log appears below the chart. Tap **Event log** to move the list to the top.
-
-<img src="docs/agents-en.png" width="960" alt="Live page with a timeline and event log using sample data">
-
-Open **Topologies** just below **Live** or tap **Graph** on mobile to see sessions and subagents grouped by source in local mode or by device in multi-device mode. Dashed lines lead to the last reported tool and, for Hermes, the most recently recorded API.
-
-<img src="docs/topology-en.png" width="960" alt="Topology with sample data">
-</details>
-
 ## One command to get started
 
 You need **Python 3.11 or later**. The server also requires **Docker running with Compose and BuildKit**. This installation method requires no separate installation of Git, Node.js or OpenSSL. The command runs the latest [installer](install.py) from the public `main` branch. Review the script before running it if you want to check the code. Run it from your own user account without `sudo`.
@@ -88,6 +77,63 @@ On Windows, replace `--local` with `--update` in the PowerShell command above. B
 ### Connect another computer
 
 In multi-device mode, open **Devices → Connect a computer**. Select the operating system, copy the command and run it on the additional computer. Enter the one-time code only when the terminal prompts you. Python is all you need on that computer. See [setting up and updating the collector](COLLECTOR-SETUP.en.md).
+
+## Screenshots
+
+Select any image to open it at full size. All screenshots show the actual interface with fictional data.
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/limits-en.png"><img src="docs/limits-en.png" alt="Weekly and five-hour quotas with separate usage charts and recent resets"></a><br>
+      <strong>Limits and resets</strong><br>
+      Compare the remaining quota and reset time for each window.
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/planning-en.png"><img src="docs/planning-en.png" alt="Tuesday with twelve hours off and a preview of the daily budget"></a><br>
+      <strong>Time off</strong><br>
+      Preview how a break changes your daily budget before saving.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/agents-en.png"><img src="docs/agents-en.png" alt="Timeline for Codex, Hermes and Claude Code alongside the tool log"></a><br>
+      <strong>Live</strong><br>
+      Select an event in the log to follow its session.
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/topology-en.png"><img src="docs/topology-en.png" alt="Graph linking a Codex session to two subagents and their most recent tools"></a><br>
+      <strong>Topologies</strong><br>
+      Trace an agent’s connections to subagents, tools and API providers.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/models-en.png"><img src="docs/models-en.png" alt="Three models ranked by token count and monthly usage since June 2025"></a><br>
+      <strong>Models</strong><br>
+      See which models used the most tokens across your recorded history.
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/costs-en.png"><img src="docs/costs-en.png" alt="Estimated API cost of €70.84 compared with a sample €100 subscription"></a><br>
+      <strong>Costs</strong><br>
+      Compare estimated API costs with a monthly subscription.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/theme-en.png"><img src="docs/theme-en.png" alt="Dark overview with purple charts and the colour editor open"></a><br>
+      <strong>Custom themes</strong><br>
+      Adjust colours and preview the changes on the overview as you go.
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/integrations-en.png"><img src="docs/integrations-en.png" alt="Settings with switches for Codex, Hermes, Claude Code and their providers"></a><br>
+      <strong>Agents and providers</strong><br>
+      Choose which local agents and detected providers appear in the monitor.
+    </td>
+  </tr>
+</table>
+
+**On mobile**, tap the second icon in the bottom bar to open **Live**. Tap **Event log** to move the list above the chart. Under **Graph**, select a node and tap **Open in Live** to follow the same session.
 
 ## Understanding the numbers
 
