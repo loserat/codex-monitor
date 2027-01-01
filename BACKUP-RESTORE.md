@@ -17,6 +17,8 @@ Die Sicherung enthält Nutzungsmetadaten, optional freigegebene Titel, Geräte-D
 
 ## Wiederherstellen
 
+Die Datenbank enthält auch die Bindung an den lokalen Collector. Eine Sicherung aus der Zeit vor der Umstellung kann den Mehrgerätebetrieb und entfernte Gerätedaten zurückbringen. Prüfe vor dem nächsten Abgleich, ob der wiederhergestellte Modus zum Collector passt. Die Datei `~/.codex-monitor/local.enabled` liegt außerhalb der Datenbank.
+
 Auf einem eigenen, leeren Zielhost den Quellcode vorbereiten und .env sowie TLS erstellen, siehe [Serverumzug](SERVERUMZUG.md). Vor dem ersten App-Start im Projektordner ausführen.
 
     sh scripts/verify.sh backups/DATEI.dump

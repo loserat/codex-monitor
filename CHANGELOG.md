@@ -4,6 +4,11 @@ Deutsch · [English](CHANGELOG.en.md)
 
 Erste lokale Version mit reduzierter Einseitenübersicht, acht Detailbereichen, zwei Farbschemata und Systemmodus. Unterstützt JSONL und Zstandard, inkrementelle Synchronisierung, kontoweite Limits, Projektkorrekturen, Vergleichskosten, interne Hinweise und News. Enthält Docker Compose, versionierte Datenbank, TLS, optionalen macOS-Collector und getestete Wiederherstellung.
 
+## Lokaler Modus
+
+- Bei Neuinstallationen mit `--local` liefert ausschließlich der Serverrechner Daten. Ohne diesen Schalter bleibt die Gerätekopplung möglich. Updates ändern den Modus nicht. [Bestehende Installation umstellen](INSTALLATION.md#zum-lokalen-modus-wechseln)
+- Lokal ersetzt die Agentenauswahl den Gerätefilter. **Einstellungen → Agenten** zeigt erkannte Quellen und bietet Schalter für Codex, Hermes, Claude Code sowie Anbieterfilter für Codex und Hermes.
+
 ## 30.12.2026 · Desktop und Planung
 
 Breite zweispaltige Ansicht, Direktnavigation, Graphit- und Grüntöne, gemeinsame Wochenregel mit Datumsausnahmen sowie Tagesziele und kumulierte Wochenstände. Einstellungen werden im vorhandenen JSON-Datensatz gespeichert. Keine Änderung des Collector-Protokolls.
@@ -95,7 +100,7 @@ Gemessene Stunden lassen sich per Klick oder Tastatur öffnen. „Ganzer Tag“ 
 
 ## Installation und Updates von GitHub
 
-- Der Schnellstart lädt den Quellstand von GitHub und baut die Oberfläche im Container. Mit `--local` koppelt sich der erste Rechner beim Start. Der Server lauscht standardmäßig nur auf dem lokalen Rechner.
+- Der Schnellstart lädt den Quellstand von GitHub und baut die Oberfläche im Container. Bei einer Neuinstallation mit `--local` bindet sich der Server an diesen Rechner. Der Server lauscht standardmäßig nur auf dem lokalen Rechner.
 - Ein Versionswechsel prüft die Sicherung in einer temporären Datenbank. Die vorherige Konfiguration und die Gerätezugänge bleiben erhalten.
 - Unter „Geräte“ stehen kopierbare Installationsbefehle für macOS, Linux und Windows. Der Einmalcode wird im Terminal abgefragt.
 
@@ -114,6 +119,6 @@ Gemessene Stunden lassen sich per Klick oder Tastatur öffnen. „Ganzer Tag“ 
 
 ## Agententopologie
 
-Öffne **Topologien** direkt unter **Live** oder auf dem Handy über **Graph**. Die Grafik zeigt Geräte, Sitzungen und Unteragenten. Gestrichelte Linien führen zum letzten gemeldeten Werkzeug und bei Hermes zur zuletzt erfassten API.
+Öffne **Topologien** direkt unter **Live** oder auf dem Handy über **Graph**. Die Grafik gruppiert Sitzungen und Unteragenten lokal nach Quelle, im Mehrgerätebetrieb nach Gerät. Gestrichelte Linien führen zum letzten gemeldeten Werkzeug und bei Hermes zur zuletzt erfassten API.
 
 **Topologien** (`#topologien`) hat eine eigene Seite. Der Graph nutzt die volle Breite, bis du das Protokoll einblendest. **In Live öffnen** zeigt die gewählte Sitzung auf der Zeitachse.

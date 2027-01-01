@@ -2,6 +2,8 @@ Deutsch · [English](SERVERUMZUG.en.md)
 
 # Vom Mac mini zu Linux
 
+**Nur für den Mehrgerätebetrieb.** Eine lokale Bindung bleibt im Datenbankexport erhalten und verhindert eine erneute Kopplung auf dem Zielserver. Diese Anleitung überträgt die Bindung nicht auf einen anderen Collector. Kopiere keine Gerätezugänge.
+
 Diese Anleitung setzt eine manuelle Installation aus einem Git-Checkout voraus. Ersetze `DATEI.dump` durch den ausgegebenen Dateinamen der Sicherung.
 
 1. Einen frischen Host mit privater IP, Docker und Compose vorbereiten. Architekturabhängige Images lokal bauen. Voraussetzungen und Netzprüfung siehe [Installation](INSTALLATION.md). Auf dem neuen Host keinen früheren Compose-Bestand mit dem Namen codex-monitor verwenden.

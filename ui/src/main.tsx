@@ -33,6 +33,7 @@ import {
 import {
   api,
   type Data,
+  type AgentSource,
   type Settings as Config,
   range,
   ranges,
@@ -53,7 +54,7 @@ import { Models } from './Models'
 import { Agents } from './Agents'
 import { Overview } from './Overview'
 import { Attribution } from './GlobalResets'
-import { SourceChooser, scopedUsage } from './Sources'
+import { AgentChooser, agentNames, SourceChooser, scopedUsage } from './Sources'
 import { ThemeGallery, useAppearance } from './Themes'
 import { Menu, Moon, Sun, Palette } from 'lucide-react'
 import './style.css'
@@ -425,7 +426,15 @@ function App() {
   const close = () => setPanels((v) => v.slice(0, -1))
   const [source, selectSource] = useState('')
   const activityPage = page === LIVE || page === TOPOLOGIES
-  const feed = useActivity(!!account, activityPage, source)
+  const [pickedAgent, pickAgent] = useState<AgentSource | ''>('')
+  const local = account?.local
+  const agent = pickedAgent && local?.enabled[pickedAgent] ? pickedAgent : ''
+  const feed = useActivity(!!account, activityPage, source, agent, local)
+  useEffect(() => {
+    if (local && source) selectSource('')
+    if (local && page === 7) location.replace('#einstellungen/agenten')
+    if (pickedAgent && !agent) pickAgent('')
+  }, [page, local, pickedAgent, agent, source])
   const device = account?.devices.find((d) => d.id === source)
   const data = useMemo(() => account && scopedUsage(account, device), [account, device])
   const [preferredDetail, setPreferredDetail] = useState<string>()
@@ -434,6 +443,10 @@ function App() {
     if (n === 4 && detail === 'selected') {
       costPeriod[1](i)
       costDates[1](custom)
+    }
+    if (n === 11 && local) {
+      if (filter?.id) pickAgent(filter.id === 'codex' ? 'codex' : 'hermes')
+      else if (agent === 'claude') pickAgent('')
     }
     setAgentFilter(filter)
     setPreferredDetail(detail)
@@ -498,6 +511,7 @@ function App() {
         serial.current++
         setData(null)
         selectSource('')
+        pickAgent('')
         go(0)
         warn('')
       } else if (path === 'settings' && 'schedule' in args) {
@@ -562,7 +576,12 @@ function App() {
   const sourceName =
     device?.name ?? (account.devices.length === 1 ? account.devices[0].name : tr('Alle Geräte'))
   const edit = () => open('assign')
+  const manageAgents = () => {
+    setPanels([])
+    location.hash = 'einstellungen/agenten'
+  }
   const nav = (n: number) => {
+    if (local && n === 7) return null
     const Icon = icons[n]
     return (
       <button
@@ -591,9 +610,9 @@ function App() {
   }
   const dark = appearance.tone === 'dark'
   const models = (
-    <div className="grid2">
+    <div className={local ? undefined : 'grid2'}>
       <Bars name={tr('Modelle')} rows={rows} by={(r) => modelName(r.model || tr('Unbekannt'))} />
-      <Bars name={tr('Geräte')} rows={rows} by={(r) => r.device} />
+      {!local && <Bars name={tr('Geräte')} rows={rows} by={(r) => r.device} />}
     </div>
   )
   const activity = (
@@ -672,24 +691,40 @@ function App() {
                   {busy ? tr('Aktualisiere …') : tr('Abruf ') + preciseTime(updated)}
                 </small>
               )}
-              <button
-                className="sync-state"
-                aria-label={tr('Gerätefilter · ') + sourceName}
-                onClick={() => open('sources')}
-                title={sourceName + tr(' · Letzter Kontakt ') + moment(last)}
-                data-filtered={!!device}
-              >
-                <i className={'dot ' + (online ? 'good' : 'idle')} />
-                <span className="source-full">{sourceName}</span>
-                <span className="source-compact">
-                  {sourceName === tr('Alle Geräte')
-                    ? tr('Alle')
-                    : sourceName === 'MacBook Pro'
-                      ? 'MacBook'
-                      : sourceName}
-                </span>
-                <MonitorSmartphone size={15} />
-              </button>
+              {local ? (
+                <button
+                  className="sync-state"
+                  data-filtered={!!agent}
+                  aria-label={tr('Agentenfilter · ') + (agent ? agentNames[agent] : tr('Alle Agenten'))}
+                  aria-haspopup="dialog"
+                  onClick={() => open('sources')}
+                  title={tr('Nur lokal') + tr(' · Letzter Kontakt ') + moment(last)}
+                >
+                  <i className={'dot ' + (online ? 'good' : 'idle')} />
+                  <span className="source-full">{agent ? agentNames[agent] : tr('Alle Agenten')}</span>
+                  <span className="source-compact">{agent ? agentNames[agent] : tr('Agenten')}</span>
+                  <Bot size={15} />
+                </button>
+              ) : (
+                <button
+                  className="sync-state"
+                  aria-label={tr('Gerätefilter · ') + sourceName}
+                  onClick={() => open('sources')}
+                  title={sourceName + tr(' · Letzter Kontakt ') + moment(last)}
+                  data-filtered={!!device}
+                >
+                  <i className={'dot ' + (online ? 'good' : 'idle')} />
+                  <span className="source-full">{sourceName}</span>
+                  <span className="source-compact">
+                    {sourceName === tr('Alle Geräte')
+                      ? tr('Alle')
+                      : sourceName === 'MacBook Pro'
+                        ? 'MacBook'
+                        : sourceName}
+                  </span>
+                  <MonitorSmartphone size={15} />
+                </button>
+              )}
               <button
                 className="icon refresh"
                 title={tr('Aktualisieren · Letzter Abruf ') + moment(updated)}
@@ -748,7 +783,7 @@ function App() {
           <div className="stack appear" key={activityPage ? LIVE : page}>
             {page === 0 && (
               <>
-                {!data.devices.some((d) => !d.revoked) && (
+                {!local && !data.devices.some((d) => !d.revoked) && (
                   <Card name={tr('Erstes Gerät verbinden')}>
                     <p>
                       {tr(
@@ -813,7 +848,7 @@ function App() {
             {page === 6 && (
               <News data={data} save={save} busy={busy} limits={() => go(5)} model={(name) => go(9, name)} />
             )}
-            {page === 7 && (
+            {!local && page === 7 && (
               <Devices
                 data={account}
                 run={run}
@@ -827,19 +862,44 @@ function App() {
             {page === 9 && (
               <Models key={source} history={data.stats.model_history} initial={preferredDetail} />
             )}
-            {(page === 10 || page === 11) && (
-              <Agents
-                key={source}
-                mcp={page === 11}
-                filter={agentFilter}
-                open={(id, session = '') => go(11, undefined, { id, session })}
-                reports={data.agents ?? []}
-                devices={data.devices}
-              />
+            {(page === 10 && local && !local.enabled.hermes) ||
+            (page === 11 && local && !local.enabled.hermes && !local.enabled.codex) ? (
+              <Card name={page === 10 ? 'Hermes' : tr('MCP-Nutzung')}>
+                <p>{tr('Deaktiviert')}</p>
+                <button className="link" onClick={manageAgents}>
+                  {tr('Agenten verwalten')}
+                </button>
+              </Card>
+            ) : (
+              (page === 10 || page === 11) && (
+                <Agents
+                  key={[source, page, agentFilter?.session, local?.enabled.codex, local?.enabled.hermes].join(
+                    '/',
+                  )}
+                  local={local}
+                  onSource={(id) => {
+                    if (local) {
+                      pickAgent(id === 'codex' ? 'codex' : id ? 'hermes' : '')
+                      setAgentFilter({ id, session: '' })
+                    }
+                  }}
+                  mcp={page === 11}
+                  filter={
+                    agentFilter ??
+                    (local && agent && agent !== 'claude' ? { id: agent, session: '' } : undefined)
+                  }
+                  open={(id, session = '') => go(11, undefined, { id, session })}
+                  reports={data.agents ?? []}
+                  devices={data.devices}
+                />
+              )
             )}
             {activityPage && (
               <LivePage
-                key={source}
+                key={source + agent}
+                agent={agent}
+                chooseAgent={pickAgent}
+                manageAgents={manageAgents}
                 graph={page === TOPOLOGIES}
                 openLive={() => go(LIVE)}
                 feed={feed}
@@ -861,7 +921,7 @@ function App() {
                 project: tr('Projektdetails'),
                 more: tr('Navigation'),
                 themes: 'Themes',
-                sources: tr('Gerätefilter'),
+                sources: local ? tr('Agentenfilter') : tr('Gerätefilter'),
                 assign: tr('Projekte zuordnen'),
                 alerts: tr('Benachrichtigungen'),
                 range: tr('Eigener Zeitraum'),
@@ -873,7 +933,20 @@ function App() {
         >
           {error && <p role="alert">{error}</p>}
           {mode === 'themes' && <ThemeGallery appearance={appearance} close={close} />}
-          {mode === 'sources' && (
+          {mode === 'sources' && local && (
+            <AgentChooser
+              local={local}
+              selected={agent}
+              manage={manageAgents}
+              select={(id) => {
+                pickAgent(id)
+                setAgentFilter(undefined)
+                if (!activityPage && !(page === 11 && id !== 'claude')) go(LIVE)
+                else close()
+              }}
+            />
+          )}
+          {mode === 'sources' && !local && (
             <SourceChooser
               data={account}
               selected={device}
@@ -936,6 +1009,7 @@ function App() {
               rows={mode === 'chat' ? chatRows : rows}
               prev={prev}
               id={id!}
+              local={!!local}
               chatMode={mode === 'chat'}
               open={open}
               edit={edit}

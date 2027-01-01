@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState, type ReactNode, type PointerEvent } 
 import { Activity, Bot, Cable, Cloud, Maximize, Minus, Monitor, Plus, Terminal, X } from 'lucide-react'
 import type { Entry } from './Activity'
 import { tr } from './i18n'
+import { preciseTime } from './data'
 import './topology.css'
 
 type Description = {
@@ -12,6 +13,7 @@ type Description = {
   provider: string | null
 }
 type Props = {
+  local: boolean
   lines: { row: Entry; depth: number }[]
   describe: (row: Entry) => Description
   devices: Map<string, string>
@@ -35,29 +37,40 @@ const icons = { device: Monitor, agent: Bot, mcp: Cable, tool: Terminal, api: Cl
 
 // Use the same cycle-safe, scoped traversal and visible tools as the timeline.
 // Tools are observations per session, not a claim that two agents communicate.
-function forest({ lines, describe, devices }: Props) {
+function forest({ lines, describe, devices, local }: Props) {
   const roots = new Map<string, Vertex>()
   const ancestors: Vertex[] = []
   for (const { row, depth } of lines) {
-    let device = roots.get(row.device)
+    const { name, project, status, tool, provider } = describe(row)
+    const group = local ? row.source : row.device
+    let device = roots.get(group)
     if (!device) {
       device = {
-        key: row.device,
+        key: group,
         kind: 'device',
-        label: devices.get(row.device) ?? tr('Gerät'),
+        label: local ? name : (devices.get(row.device) ?? tr('Gerät')),
         caption: '',
         children: [],
       }
-      roots.set(row.device, device)
+      roots.set(group, device)
     }
-    const { name, project, status, tool, provider } = describe(row)
     const agent: Vertex = {
       key: row.id,
       kind: 'agent',
       row,
-      label: row.sub ? tr('Subagent') : project || name,
+      label: row.sub ? tr('Subagent') : project || (local ? row.model || tr('Sitzung') : name),
       caption:
-        [row.sub || project ? name : null, row.model].filter(Boolean).join(' · ') || row.session.slice(0, 8),
+        (local
+          ? [
+              ((row.sub || project) && row.model) ||
+                (row.started != null ? tr('Beginn') : tr('Letztes Signal')) +
+                  ' ' +
+                  preciseTime(row.started ?? row.ts),
+            ]
+          : [row.sub || project ? name : null, row.model]
+        )
+          .filter(Boolean)
+          .join(' · ') || row.session.slice(0, 8),
       status,
       children: [],
     }
@@ -69,7 +82,7 @@ function forest({ lines, describe, devices }: Props) {
         key: row.id + '/api',
         kind: 'api',
         label: provider,
-        caption: tr('Zuletzt genutzte API'),
+        caption: row.source === 'codex' ? tr('Modellanbieter') : tr('Zuletzt genutzte API'),
         row,
         children: [],
       })
@@ -97,7 +110,8 @@ function forest({ lines, describe, devices }: Props) {
     return node.row?.status === 'running' || running.size > 0
   }
   const devicesInView = [...roots.values()].sort((a, b) => a.key.localeCompare(b.key))
-  devicesInView.forEach(order)
+  const running = new Set(devicesInView.filter(order))
+  if (local) devicesInView.sort((a, b) => Number(running.has(b)) - Number(running.has(a)))
   return devicesInView
 }
 
@@ -268,7 +282,7 @@ export function Topology(props: Props) {
             </svg>
             {boxes.map((box) => {
               const { vertex: v, x, y, width, height } = box
-              const Icon = icons[v.kind]
+              const Icon = props.local && v.kind === 'device' ? Bot : icons[v.kind]
               const style = { left: x, top: y, width, height }
               if (!v.row)
                 return (
@@ -276,7 +290,7 @@ export function Topology(props: Props) {
                     <Icon size={17} />
                     <span>
                       <b title={v.label}>{v.label}</b>
-                      <small>{tr('Gerät')}</small>
+                      <small>{props.local ? tr('Nur lokal') : tr('Gerät')}</small>
                     </span>
                   </div>
                 )
@@ -327,7 +341,7 @@ export function Topology(props: Props) {
         <div className="topo-inspector">
           <div>
             <b>{current.vertex.label}</b>
-            <small>{props.devices.get(current.vertex.row!.device)}</small>
+            {!props.local && <small>{props.devices.get(current.vertex.row!.device)}</small>}
             <button className="open-live" onClick={props.openLive}>
               <Activity size={15} />
               {tr('In Live öffnen')}

@@ -6,7 +6,11 @@ Unter **Einstellungen → Darstellung → Sprache** kannst du das Dashboard auf 
 
 ## Schnellstart von GitHub
 
-Du brauchst auf dem weiteren Rechner Python 3.11 oder neuer und `curl`. Verwende auf allen Rechnern dasselbe Codex-Konto. Docker läuft nur auf dem Server. Wenn du bereits mit `--local` installiert hast, ist der erste Rechner schon gekoppelt.
+**Lokaler Modus.** Eine Neuinstallation mit `--local` richtet den Collector ausschließlich auf dem Serverrechner ein. Überspringe die Kopplungsanleitungen, auch die für das ZIP. Der Collector erkennt die Bindung an `~/.codex-monitor/local.enabled`. Anfangs ist Codex für Live, Topologien und MCP aktiv. Bei der Bindung übernimmt er Hermes aus `agents.enabled` und Claude Code aus `claude.enabled` im selben Ordner, falls vorhanden. Danach steuerst du die Quellen unter **Einstellungen → Agenten**. [Bestehende Installation umstellen](INSTALLATION.md#zum-lokalen-modus-wechseln)
+
+**Mehrgerätebetrieb.** Ohne `--local` und bei früheren ungebundenen Installationen kannst du weitere Rechner koppeln.
+
+Du brauchst auf dem weiteren Rechner Python 3.11 oder neuer und `curl`. Verwende auf allen Rechnern dasselbe Codex-Konto. Docker läuft nur auf dem Server.
 
 1. Öffne das geprüfte Dashboard auf dem Server unter **Geräte → Rechner verbinden**. Die angezeigte Adresse muss vom anderen Gerät erreichbar sein. Eine Adresse mit `127.` gilt nur auf dem Server selbst.
 2. Wähle **Mac / Linux** oder **Windows** und kopiere den Befehl für den Zielrechner. Der Befehl enthält die Adresse und den öffentlichen SHA-256-Fingerabdruck. Übertrage ihn über einen vertrauenswürdigen Weg. Verwende keine fremden Kopplungsbefehle.
@@ -30,7 +34,7 @@ Bei fehlenden Rechten oder ohne systemd kann der erste Import erfolgreich sein, 
 - **macOS.** Bei Neuinstallation und beim Collector-Update per Schnellstart verwendet der LaunchAgent `watch`. Bei älteren ZIP- und manuellen Installationen den [Agenten anhalten](#automatik-anhalten-oder-aktualisieren), die installierte `main.py` durch die geprüfte neue Fassung ersetzen und den [LaunchAgent neu erstellen](#autostart-manuell-einrichten). Die Kopplung bleibt erhalten.
 - **Linux und Windows.** Ein geplanter `sync` sendet eine Momentaufnahme pro Lauf. Für laufende Aktualisierungen parallel zum Timer `python3 -I ~/.codex-monitor/main.py activity` starten. In PowerShell lautet der Befehl `py -3 -I "$HOME\.codex-monitor\main.py" activity`. Alternativ den Timer deaktivieren und `watch` für Aktivität und Verbrauch zusammen verwenden.
 
-Codex ist standardmäßig aktiv. Für Werkzeugmeldungen von Codex und die Hermes-Erfassung ergänze `--agents`, für lokale Claude-Code-Projekte einschließlich Werkzeugmeldungen `--claude`. Für ein eigenes Werkzeugereignis benötigt der Collector eine Aufrufkennung und einen Zeitstempel. Beide Optionen lassen sich nach `sync`, `watch` oder `activity` kombinieren. Für den LaunchAgent verwende statt dieser Schalter leere Dateien namens `agents.enabled` bzw. `claude.enabled` neben `device.json`. Entferne die jeweilige Datei zum Abschalten. [Datenquellen und Grenzen](DATENQUELLEN.md#agenten-live)
+Im lokalen Modus gelten die [Agenteneinstellungen](ui/README.md#lokale-agenten). Im Mehrgerätebetrieb ist Codex standardmäßig aktiv. Für Werkzeugmeldungen von Codex und die Hermes-Erfassung ergänze `--agents`, für lokale Claude-Code-Projekte einschließlich Werkzeugmeldungen `--claude`. Für ein eigenes Werkzeugereignis benötigt der Collector eine Aufrufkennung und einen Zeitstempel. Beide Optionen lassen sich nach `sync`, `watch` oder `activity` kombinieren. Für den LaunchAgent verwende statt dieser Schalter leere Dateien namens `agents.enabled` bzw. `claude.enabled` neben `device.json`. Entferne die jeweilige Datei zum Abschalten. [Datenquellen und Grenzen](DATENQUELLEN.md#agenten-live)
 
 ### Collector aktualisieren
 
@@ -143,7 +147,7 @@ Nach einem Update der Python-Version oder nach einem Wechsel der Optionen den Ag
 
 ## Optionale Agenten- und MCP-Statistik
 
-Mit `sync --agents`, `watch --agents` oder der Datei `agents.enabled` ergänzt der reguläre Verbrauchsabgleich die Hermes- und MCP-Statistik. Der Befehl `activity` aktualisiert ausschließlich die Live-Ansicht.
+Im Mehrgerätebetrieb ergänzt du mit `sync --agents`, `watch --agents` oder der Datei `agents.enabled` den regulären Verbrauchsabgleich um die Hermes- und MCP-Statistik. Der Befehl `activity` aktualisiert ausschließlich die Live-Ansicht.
 
 Die Erweiterung liest die vorhandenen Codex-Aufrufe und die Nutzungszähler des Hermes-Hauptprofils und seiner lokalen Unterprofile. Es werden Profil-, Modell-, Dienst- und Werkzeugnamen, technische Zähler, Zeitangaben, pseudonymisierte Sitzungsbezüge und explizite Deaktivierungen übermittelt. Nur bekannte API-Hostnamen gelangen in die Anzeige. Benutzername, Passwort, Header, Schlüssel, URLs mit Parametern, Argumente, Ausgaben, Aufgabentexte und Nachrichteninhalte sind keine Übertragungsfelder.
 

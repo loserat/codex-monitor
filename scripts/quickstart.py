@@ -427,7 +427,7 @@ def arguments(argv):
     )
     server_options = parser.add_argument_group('Server')
     server_options.add_argument(
-        '--local', action='store_true', help='Diesen Rechner samt automatischem Abgleich koppeln'
+        '--local', action='store_true', help='Bei Erstinstallation nur lokale Agenten anbinden, inklusive Codex-Werkzeugnamen'
     )
     server_options.add_argument('--port', type=int, default=8098)
     server_options.add_argument(
@@ -478,12 +478,17 @@ def main():
         root = STATE / 'server'
         private_dir(root)
     with lock(root):
+        new_local = args.local and not (root / '.env').exists()
         server(args, root)
         if args.local or (root / '.local' / '.local-collector').is_file():
             from scripts.connect import local_install
 
             private_dir(STATE)
             local_install(args, STATE, SOURCE, root)
+            if new_local:
+                from scripts.local_only import activate
+                activate(root, STATE)
+                print('Lokaler Modus aktiv. Quellen unter Einstellungen → Agenten verwalten.')
 
 
 if __name__ == '__main__':

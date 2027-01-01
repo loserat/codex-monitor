@@ -4,7 +4,7 @@ Deutsch · [English](README.en.md)
 
 ## Bedienung
 
-Auf dem Desktop findest du alle 14 Seiten links. Auf dem Handy zeigt die untere Leiste „Heute“, „Live“, „Graph“, „Limits“, „Hermes“, „MCP“ und „Mehr“. Die übrigen Seiten findest du unter „Mehr“.
+Auf dem Desktop findest du links 13 Seiten im lokalen Modus. Im Mehrgerätebetrieb kommt **Geräte** als 14. Seite hinzu. Auf dem Handy zeigt die untere Leiste „Heute“, „Live“, „Graph“, „Limits“, „Hermes“, „MCP“ und „Mehr“. Die übrigen Seiten findest du unter „Mehr“.
 
 Der Strich auf beiden Ringen zeigt den verbleibenden Zeitanteil zum Messzeitpunkt. Der farbige Bogen zeigt das freie Kontingent. Unter „Limits und Resets“ stehen Verbrauch und verstrichene Zeit nebeneinander. Der Wochenplan berücksichtigt weiterhin die eingestellten Pausen und die Reserve.
 
@@ -38,14 +38,32 @@ Das Stiftsymbol neben dem Namen öffnet ein eigenes Theme zum Bearbeiten, Umbene
 
 - **Zeitraum** · Die vier Zahlenkarten öffnen heute, gestern, die laufende Woche oder den laufenden Monat. Rechts oben im Diagramm stehen 7, 30 und 90 Tage sowie „Gesamt“. Über das Kalendersymbol kannst du Anfang und Ende in beliebiger Reihenfolge anklicken. Ein einziger Klick und „Übernehmen“ wählt genau einen Tag. Mit den Pfeilen wechselst du auch während der Auswahl den Monat.
 - **Stunden** · Wähle im Tagesdiagramm einen Balken oder „Letzte aktive Stunde“. Die Pfeile neben der Uhrzeit springen zur vorigen oder nächsten Stunde mit Messwerten.
-- **Verteilung** · Die fünf Symbole stehen von links nach rechts für Projekte, Modelle, Sitzungstypen, Geräte und den gesamten Modellverlauf. Die aktive Auswahl trägt eine Beschriftung. Du kannst innerhalb der Gruppe die Pfeiltasten verwenden.
+- **Verteilung** · Die Symbole stehen von links nach rechts für Projekte, Modelle, Sitzungstypen, Geräte (nur im Mehrgerätebetrieb) und den gesamten Modellverlauf. Die aktive Auswahl trägt eine Beschriftung. Du kannst innerhalb der Gruppe die Pfeiltasten verwenden.
 - **Projekte und Chats** · Die Spaltenüberschrift sortiert die Tabelle. Ein weiterer Klick kehrt die Reihenfolge um. Über „Spalten anpassen“ blendest du zusätzliche Messwerte ein. Bei der Zuordnung kannst du Vorschläge antippen oder eigene Namen schreiben.
 - **Lange Listen** · Bei vielen Quellen oder Profilen grenzt „Filtern …“ die sichtbaren Schaltflächen ein. Ein eindeutiger Treffer lässt sich mit der Eingabetaste übernehmen.
 - **Planung** · Unter „Kalender“ und „Budget & Reserve“ zeigen kleine Balken, wie sich das Budget je nach Strategie verteilt. Die Vorschau im Wochenplan verwendet deine Messwerte.
 
+### Lokale Agenten
+
+Im lokalen Modus öffnet die Agentenauswahl oben rechts den Quellenfilter. Wähle **Agenten verwalten** oder **Einstellungen → Agenten** (`#einstellungen/agenten`), um die Erfassung zu ändern. Die Erkennung zeigt, welche lokalen Quellen der Collector gefunden hat. Du kannst einen Schalter schon vor der Erkennung einschalten.
+
+| Quelle | Was der Schalter steuert |
+| --- | --- |
+| Codex | Live, Topologien und MCP. Verbrauch und Limits bleiben immer aktiv. |
+| Hermes | Live, Topologien, Profile und MCP. |
+| Claude Code | Live und Topologien aus lokalen Projekten. |
+
+Bei Codex kannst du Live, Topologien und MCP nach dem lokal erkannten Modellanbieter filtern. Eigene Anbieternamen bleiben privat und erscheinen als gemeinsame Gruppe. Die Auswahl ändert keine Verbrauchswerte oder Kontolimits.
+
+Bei Hermes kannst du die Anzeige auf bestimmte API-Anbieter einschränken. Zur Wahl stehen nur Anbieter aus gespeicherten Hermes-Messungen. Der Filter betrifft Messungen und Sitzungen. Für Werkzeugaufrufe gilt die zuletzt gemeldete API der Sitzung. Du brauchst keine API-Schlüssel.
+
+![Lokale Agenten und erkannte Anbieter](../docs/integrations-de.png)
+
+Auf **Live** und **Topologien** wählst du die Quelle direkt aus. **Alle Agenten** hebt die Einschränkung auf. **MCP** hat einen eigenen Filter für Codex und Hermes.
+
 ### Agenten live
 
-Öffne **Live** direkt unter **Übersicht**, auf dem Handy an zweiter Stelle in der unteren Leiste. Für ein Lesezeichen ergänze die Dashboard-Adresse um `#live`. Die Zahl am Menüpunkt zeigt aktive Agenten der ausgewählten Geräte an.
+Öffne **Live** direkt unter **Übersicht**, auf dem Handy an zweiter Stelle in der unteren Leiste. Für ein Lesezeichen ergänze die Dashboard-Adresse um `#live`. Die Zahl am Menüpunkt zeigt aktive Agenten in der aktuellen Auswahl an.
 
 Neben der **Zeitachse** steht das **Protokoll**, auf schmalen Geräten darunter. Tippe dort auf **Protokoll**, um die Liste über die Grafik zu holen. Wähle einen Agenten oder ein Ereignis aus, um das Protokoll auf die zugehörige Sitzung zu begrenzen. **×** hebt die Auswahl auf. **Live-Ansicht anhalten** friert die Anzeige ein, während der Collector weiterarbeitet. Mit **Live-Ansicht fortsetzen** siehst du wieder den aktuellen Stand.
 
@@ -57,19 +75,19 @@ Der Browser fragt den Status auf **Live** und **Topologien** etwa alle 5 Sekunde
 
 #### Agententopologie
 
-Öffne **Topologien** direkt unter **Live** oder auf dem Handy über **Graph**. Die Grafik zeigt Geräte, Sitzungen und Unteragenten. Gestrichelte Linien führen zum letzten gemeldeten Werkzeug und bei Hermes zur zuletzt erfassten API.
+Öffne **Topologien** direkt unter **Live** oder auf dem Handy über **Graph**. Die Grafik gruppiert Sitzungen und Unteragenten lokal nach Quelle, im Mehrgerätebetrieb nach Gerät. Gestrichelte Linien führen zum letzten gemeldeten Werkzeug und bei Hermes zur zuletzt erfassten API.
 
-Wähle einen Agenten oder ein Werkzeug aus, um den Pfad und die Messwerte zu sehen. Der Filter **Läuft** behält übergeordnete Sitzungen zur Orientierung bei. Fehlt der Hauptagent im Zeitfenster, erscheint der Unteragent direkt am Gerät. Gleiche Sitzungskennungen auf verschiedenen Geräten bleiben getrennt. Über Plus und Minus änderst du die Größe, über die Prozentanzeige setzt du die Ansicht zurück. Ziehe die freie Fläche oder wische auf dem Handy, um den Ausschnitt zu verschieben. Die Grafik nutzt zunächst die volle Breite. Über **Protokoll** blendest du die Meldungen dazu ein. Mit **In Live öffnen** wechselst du zur Zeitachse. Beim direkten Wechsel zwischen `#topologien` und `#live` bleiben Sitzungsauswahl, Filter und Pause erhalten.
+Wähle einen Agenten oder ein Werkzeug aus, um den Pfad und die Messwerte zu sehen. Der Filter **Läuft** behält übergeordnete Sitzungen zur Orientierung bei. Fehlt der Hauptagent im Zeitfenster, erscheint der Unteragent direkt unter der Quelle bzw. dem Gerät. Gleiche Sitzungskennungen auf verschiedenen Geräten bleiben getrennt. Über Plus und Minus änderst du die Größe, über die Prozentanzeige setzt du die Ansicht zurück. Ziehe die freie Fläche oder wische auf dem Handy, um den Ausschnitt zu verschieben. Die Grafik nutzt zunächst die volle Breite. Über **Protokoll** blendest du die Meldungen dazu ein. Mit **In Live öffnen** wechselst du zur Zeitachse. Beim direkten Wechsel zwischen `#topologien` und `#live` bleiben Sitzungsauswahl, Filter und Pause erhalten.
 
 ![Topologie mit Beispieldaten](../docs/topology-de.png)
 
 ### Navigation und Anzeigen
 
-Auf dem Desktop bleibt die Kopfzeile beim Scrollen sichtbar. „Abruf“ nennt die Uhrzeit des letzten erfolgreichen Datenabrufs im Browser. „Stand“ am Messring nennt die Zeit der tatsächlichen Messung. Der Gerätefilter ist farblich hervorgehoben, wenn nur ein Gerät ausgewählt ist. Auf dem Handy führt „Verbrauch ↓“ neben dem heutigen Datum direkt zu den Diagrammen.
+Auf dem Desktop bleibt die Kopfzeile beim Scrollen sichtbar. „Abruf“ nennt die Uhrzeit des letzten erfolgreichen Datenabrufs im Browser. „Stand“ am Messring nennt die Zeit der tatsächlichen Messung. Im Mehrgerätebetrieb ist der Gerätefilter farblich hervorgehoben, wenn nur ein Gerät ausgewählt ist. Auf dem Handy führt „Verbrauch ↓“ neben dem heutigen Datum direkt zu den Diagrammen.
 
 Unter „Einstellungen → Darstellung → Animationen“ kannst du die Bewegungen für diesen Browser abschalten. Die Voreinstellung „System“ beachtet die Einstellung für reduzierte Bewegung im Betriebssystem. Zahlen und Beschriftungen stehen sofort fest. Balken, Ringe und Kurven bauen sich beim Einblenden kurz auf. Bei einer Aktualisierung bleiben die Diagramme der Übersicht stehen und zeigen die geänderten Werte an.
 
-Unter dem Wochenplan stehen die Gesamtwerte für Modelle, Hermes und MCP. Sie folgen dem Gerätefilter und umfassen den gesamten erfassten Zeitraum. Die MCP-Zahl berücksichtigt deine Auswahl für deaktivierte Werkzeuge. Tippe auf die jeweilige Zahl für die Details.
+Unter dem Wochenplan stehen die Gesamtwerte für Modelle, Hermes und MCP. Sie umfassen den gesamten erfassten Zeitraum und folgen im Mehrgerätebetrieb dem Gerätefilter. Die MCP-Zahl berücksichtigt deine Auswahl für deaktivierte Werkzeuge. Tippe auf die jeweilige Zahl für die Details.
 
 „Hermes“ zeigt die erfassten Profile. Öffne eine Zeile für den Anbieter, den API-Host, die Modelle, die Aufgaben und die Tokenverteilung. Bei delegierten Aufgaben kannst du einzelne Subagenten über eine kurze lokale Kennung anwählen und über den Link im Detailbereich ihre MCP-Aufrufe öffnen.
 
@@ -83,13 +101,13 @@ Unter „Modelle“ findest du die Rangliste für den gesamten erfassten Zeitrau
 
 Auf der Übersicht folgt „Verteilung → Modelle“ dem gewählten Zeitraum. „Modelle · Gesamt“ zeigt alle erfassten Monate zusammen. Diese Ansicht ist bei vorhandenen Modelldaten vorausgewählt. Der Browser merkt sich deine letzte Auswahl unter „Verteilung“. In „Modelle · Gesamt“ öffnet ein Klick auf einen Modellnamen dessen Details. Über „Weitere“ oder „Alle anzeigen“ erreichst du die vollständige Liste.
 
-Die Übersicht startet mit dem heutigen Berliner Kalendertag. Ein Klick auf eine der vier Tokenzahlen ändert den Zeitraum. Bei einer Tagesauswahl mit mindestens fünf Messungen in der letzten aktiven Stunde zeigt das Diagramm diese Stunde minutengenau. Mit „Ganzer Tag“ kommst du zur Stundenansicht. Klicke auf einen Balken mit Messwerten, um diese Stunde in Minuten zu sehen. Per Tastatur erreichst du das Diagramm mit Tab. Die Pfeiltasten links und rechts wechseln den Balken. Pos1 und Ende springen zum ersten und letzten Wert. Die Eingabetaste öffnet eine gemessene Stunde. Ohne Markierung wechselt Escape von den Minuten zurück zum Tag. Das Ringdiagramm rechts verteilt den gesamten ausgewählten Zeitraum nach Projekten, Modellen, Sitzungstypen oder Geräten. Der Filter gilt für die Verbrauchsdiagramme, Ranglisten, Projekte, Chats und die Kostenübersicht. Die vier Kennzahlen für heute, gestern, diese Woche und diesen Monat sowie der aktuelle Kontostand bleiben unabhängig davon sichtbar. Die Vergleichsperiode umfasst dieselbe Anzahl Kalendertage unmittelbar vor der Auswahl. Bei „Gesamt“ entfällt der Vergleich.
+Die Übersicht startet mit dem heutigen Berliner Kalendertag. Ein Klick auf eine der vier Tokenzahlen ändert den Zeitraum. Bei einer Tagesauswahl mit mindestens fünf Messungen in der letzten aktiven Stunde zeigt das Diagramm diese Stunde minutengenau. Mit „Ganzer Tag“ kommst du zur Stundenansicht. Klicke auf einen Balken mit Messwerten, um diese Stunde in Minuten zu sehen. Per Tastatur erreichst du das Diagramm mit Tab. Die Pfeiltasten links und rechts wechseln den Balken. Pos1 und Ende springen zum ersten und letzten Wert. Die Eingabetaste öffnet eine gemessene Stunde. Ohne Markierung wechselt Escape von den Minuten zurück zum Tag. Das Ringdiagramm rechts verteilt den gesamten ausgewählten Zeitraum nach Projekten, Modellen, Sitzungstypen oder im Mehrgerätebetrieb nach Geräten. Der Filter gilt für die Verbrauchsdiagramme, Ranglisten, Projekte, Chats und die Kostenübersicht. Die vier Kennzahlen für heute, gestern, diese Woche und diesen Monat sowie der aktuelle Kontostand bleiben unabhängig davon sichtbar. Die Vergleichsperiode umfasst dieselbe Anzahl Kalendertage unmittelbar vor der Auswahl. Bei „Gesamt“ entfällt der Vergleich.
 
 Markiere im Tokenverbrauch einen Abschnitt, indem du über mehrere Balken ziehst oder die Umschalttaste gedrückt hältst und die Pfeiltasten verwendest. Unter den Balken stehen die Tokensumme und, soweit berechenbar, die geschätzten API-Kosten. Ein Stern kennzeichnet Teilbeträge. Die Verteilung rechts gilt für die Markierung. „Modelle · Gesamt“ wechselt dabei vorübergehend auf „Modelle“.
 
 Klicke auf ein Ringsegment oder drücke in der Legende die Leertaste, um den Anteil in den Balken zu sehen. Bei markiertem Zeitraum funktioniert das auch per Klick auf den Namen. Ein zweiter Klick auf das Segment hebt die Hervorhebung auf. Escape oder das × unter den Balken löscht die gesamte Auswahl. Die Markierung gilt nur für die zwei Diagramme.
 
-- **Gerätefilter.** Oben rechts den Gerätenamen auswählen. „Alle Geräte“ ist die Voreinstellung. Der Filter gilt für Projekte, Chats, Tokens und API-Vergleichskosten. Die Zeitvergleiche beziehen sich auf dieselbe Geräteauswahl. Kontingente, Wochenplan und eingetragene Rechnungen gelten für das Konto. Wähle für den direkten Vergleich „Alle Geräte“ und im Diagramm „Verteilung“ den Eintrag „Geräte“.
+- **Gerätefilter (Mehrgerätebetrieb).** Oben rechts den Gerätenamen auswählen. „Alle Geräte“ ist die Voreinstellung. Der Filter gilt für Projekte, Chats, Tokens und API-Vergleichskosten. Die Zeitvergleiche beziehen sich auf dieselbe Geräteauswahl. Kontingente, Wochenplan und eingetragene Rechnungen gelten für das Konto. Wähle für den direkten Vergleich „Alle Geräte“ und im Diagramm „Verteilung“ den Eintrag „Geräte“.
 - **Kontingente.** Neben dem Tagesbudget stehen die gemeldeten Limits. Bei einem Pro-Tarif ohne aktuelles 5-Stunden-Fenster zeigt die Wochenkurve den gemessenen Verbrauch in den letzten fünf Stunden. Darunter stehen der tatsächliche Messzeitraum und gegebenenfalls das durchschnittliche Tempo. Gestrichelte Abschnitte überbrücken Lücken von mehr als 30 Minuten. Ein Klick öffnet den Ausschnitt im Wochenverlauf. Jeder Ring zeigt den freien Anteil des eigenen Fensters. Daneben stehen Verbrauch, Countdown, Zeitpunkt des Resets und Messzeit. Die Uhr läuft auf deinem Gerät. Neue Kontingentwerte kommen mit der Synchronisierung. Ein Strich bedeutet, dass ein aktueller Wert fehlt. Er bedeutet weder 0 noch 100 Prozent.
 - **Limits und Resets.** Tippe auf einen Ring, um das gewählte Limit zuerst zu sehen. Die aktiven Kontingente stehen zuerst. Das Wochenlimit zeigt zusätzlich, wie viele Punkte im gemessenen Ausschnitt der letzten fünf Stunden verbraucht wurden. Unter „Frühere Limits“ kannst du die übrigen Fenster einblenden. Das Menü am Diagramm wechselt zwischen einem Fenster und dem gesamten Verlauf. Beim Wochenlimit zeigt „Letzte 5 Std.“ den Ausschnitt des aktuellen Wochenfensters mit der Änderung zwischen erster und letzter Messung. Diese Zahl gibt den Verbrauch in Wochenpunkten an. Das eigenständige 5-Stunden-Limit hat einen eigenen Zähler.
 - **Globale Reset-Chance.** Die schmale Zeile über dem Wochenplan zeigt die Wahrscheinlichkeit eines Sonderresets innerhalb von 24 und 48 Stunden. Ein Klick öffnet den Bereich „Globale Sonderresets“. Über „Verlauf & Dienste“ siehst du die Meldungen und den Status je Dienst. Unter „News“ kannst du nach „Sonderresets“ filtern. Die Daten stammen von [codex-reset.com](https://codex-reset.com/). Dein persönlicher Reset bleibt am Wochenring ablesbar.
@@ -101,7 +119,7 @@ Klicke auf ein Ringsegment oder drücke in der Legende die Leertaste, um den Ant
 - **Hinweise.** Die Glocke öffnet die internen Benachrichtigungen. Ein Klick wechselt den Lesestatus. Die Einstellungen erlauben das Deaktivieren einzelner Typen. News und Glocke teilen sich den Lesestatus.
 - **News.** „Im Fokus“ zeigt relevante Meldungen der letzten 30 Tage, der Zähler nur neue ungelesene Meldungen der letzten sieben Tage. „Alle“ enthält auch ältere Meldungen, Hintergrundberichte und Vorabversionen. Die Suche sowie die Auswahl eines Themas oder einer Quelle durchsuchen das gesamte lokale Archiv. Der Filter „Ungelesen“ gilt für die aktuelle Auswahl.
 - **Lesestatus.** Der Punkt kennzeichnet eine ungelesene Meldung. Ein Klick auf den Punkt oder das Häkchen wechselt den Lesestatus. Der Titel öffnet die Originalquelle und markiert die Meldung als gelesen. Die Sammelaktion gilt für alle Treffer des aktuellen Filters, auch für noch nicht eingeblendete. „Rückgängig“ stellt die zuletzt als gelesen markierten Treffer wieder her. „Deine Nutzung“ führt zur lokalen Statistik des genannten Modells.
-- **Geräte.** Je Gerät siehst du den letzten Kontakt, die Anzahl der Projekte und Chats mit Messwerten sowie die Tokens von heute. „Projekte ansehen“ wählt dieses Gerät und den gesamten Zeitraum. Unter „Sync-Details“ kannst du die importierten Daten prüfen und den Gerätezugang widerrufen. Bisherige Messwerte bleiben erhalten. Für Einzelheiten zur Kopplung siehe [COLLECTOR-SETUP.md](../COLLECTOR-SETUP.md).
+- **Geräte (Mehrgerätebetrieb).** Je Gerät siehst du den letzten Kontakt, die Anzahl der Projekte und Chats mit Messwerten sowie die Tokens von heute. „Projekte ansehen“ wählt dieses Gerät und den gesamten Zeitraum. Unter „Sync-Details“ kannst du die importierten Daten prüfen und den Gerätezugang widerrufen. Bisherige Messwerte bleiben erhalten. Für Einzelheiten zur Kopplung siehe [COLLECTOR-SETUP.md](../COLLECTOR-SETUP.md).
 - **Passkeys.** In den Einstellungen einen Passkey für den gemeinsamen Monitor-Zugang erstellen. Nach einer frischen Passwortanmeldung genügt ein Klick mit Bestätigung im Passwortmanager. Nach fünf Minuten und bei einer Passkey-Sitzung ist zur Einrichtung wieder das Passwort erforderlich. Eine Anleitung steht unter [Installation](../INSTALLATION.md#passkey-für-den-gemeinsamen-zugang).
 - **Einstellungen.** Sprache, Darstellung und Tabellenspalten bleiben im jeweiligen Browser. Die übrigen Einstellungen gelten serverweit. Ein JSON-Export enthält die gespeicherten Zuordnungen, Kosten und Lesestände. Für eine vollständige Wiederherstellung wird ein Datenbankbackup benötigt.
 

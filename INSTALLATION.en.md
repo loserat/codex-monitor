@@ -9,24 +9,39 @@ Choose **English** or **Deutsch** under **Settings → Appearance → Language**
 The [quick-start commands in the README](README.en.md#one-command-to-get-started) require Python 3.11 or later and `curl`. The server also requires a local Docker daemon with Compose, BuildKit and Linux containers. The installer uses the latest version of the `main` branch. Run it only if you trust this repository. It leaves the system keychain unchanged.
 
 1. Start Docker. Run `docker compose version` and `docker info` to check that you can reach your **local** Docker daemon. Use the same user account you normally use for Codex. The default port is 8098. If it is in use, specify a free port such as `--port 8448` on the first installation.
-2. Run the command from the README. The `--local` flag pairs this computer and enables automatic sync. Omit it to install only the server.
+2. Choose a mode before installing. On a new installation, the README command with `--local` binds the server exclusively to this computer’s collector and enables automatic sync. Without `--local` it installs only the server and allows you to pair multiple collectors later.
 3. The installer downloads the GitHub archive, builds the dashboard in Docker, generates passwords and a local certificate authority (CA), then checks the HTTPS endpoint after startup. Allow time for Docker images and packages to download on the first run.
 4. Open the HTTPS address printed by the installer. Your dashboard password is in the `DASHBOARD_PASSWORD` field of `.codex-monitor/server/.env` in your home directory. Open this file in a private editor and never share it. Compare the displayed SHA-256 fingerprint with the certificate in `.codex-monitor/server/.local/ca.crt`. See [First access](#first-access) before signing in.
-5. Check the last contact time under **Devices**. Some parts of the overview will stay empty until the collector reports usage. Date ranges and daily planning use the `Europe/Berlin` time zone.
+5. In local mode, check detection under **Settings → Agents**. In multi-device mode, check the last contact time under **Devices** after pairing. Some parts of the overview will stay empty until the collector reports usage. Date ranges and daily planning use the `Europe/Berlin` time zone.
 
 ### Multiple computers
 
 By default, the server listens only on `127.0.0.1`. To allow connections from other computers, specify the server's **static private IPv4 address and network prefix** when you first install it on macOS or Linux. Replace the example address and prefix before running the command.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/loserat/codex-monitor/main/install.py | python3 -I - --lan 192.168.1.50/24 --local
+curl -fsSL https://raw.githubusercontent.com/loserat/codex-monitor/main/install.py | python3 -I - --lan 192.168.1.50/24
 ```
 
 This lets computers on the specified private network reach the sign-in page. Use it only on a trusted network. On macOS, the installer also configures a relay under your user account. Its internal port, 18098, must be free. On Linux, the server must be able to see the original client IP addresses.
 
-Omit `--local` to install a server without a collector. For passkeys, add a hostname such as `--hostname monitor.local` on the first installation if your network already resolves it. On Windows, the quick installer supports a server accessible from the same computer and a collector that connects to an existing LAN server.
+If you add `--local`, other computers can view the dashboard but cannot submit readings. For passkeys, add a hostname such as `--hostname monitor.local` on the first installation if your network already resolves it. On Windows, the quick installer supports a server accessible from the same computer and a collector that connects to an existing LAN server.
 
-Install the [collector](COLLECTOR-SETUP.en.md) on any other computer whose usage you want to track. You only need a browser to view the dashboard. Running the installer again on a local-only installation does not automatically enable LAN access.
+Without `--local`, use **Devices → Connect a computer** to pair the [collector](COLLECTOR-SETUP.en.md) on each computer you want to track, including the server itself. You only need a browser to view the dashboard. Running the installer again on a local-only installation does not automatically enable LAN access.
+
+### Switch to local mode
+
+Updates keep older installations in multi-device mode even if the original quick start included `--local`. On macOS or Linux, update the server and collector and verify your backup. The server must be running and its own computer’s collector must already be paired with it. Use the account with active credentials in `~/.codex-monitor/device.json`.
+
+For a manual installation, run `python3 scripts/local_only.py` in the project directory containing `.env` and `compose.yaml`. For a quick installation, use the active release in the installation directory (default path shown).
+
+```sh
+cd "$HOME/.codex-monitor/server"
+python3 ".local/releases/$(cat .local/.installed)/scripts/local_only.py"
+```
+
+If any other devices exist, including revoked devices, the command stops without deleting anything. Successful binding invalidates outstanding pairing codes. The collector detects local mode through `~/.codex-monitor/local.enabled`. The database stores the binding. Sign-in and network access stay unchanged.
+
+> **Warning — permanent data loss.** Only if you intend to remove the other devices and their data, append `--purge` to the Python command above. This permanently deletes all other devices, their readings, reports and device-specific assignments, and pairing codes from the active database. Account-wide limits, passkeys, existing backups and original files on other computers remain intact.
 
 ### Updates and routine operation
 
@@ -121,6 +136,8 @@ openssl x509 -in .local/ca.crt -noout -fingerprint -sha256
 Verify the HTTPS connection before entering your password. For a manual installation, `sh scripts/password.command` prints the password in plain text. Use a private terminal with recording disabled. The output of `scripts/admin.py status` also contains personal usage statistics.
 
 ### Connect a data source
+
+This step applies to unbound servers. To [switch to local mode](#switch-to-local-mode), pair only the server computer before activating the binding.
 
 Follow the [collector setup guide](COLLECTOR-SETUP.en.md) to pair a device manually. On the server, you can also run `python3 scripts/admin.py pair` to pair the current computer under the signed-in user account. Then run `python3 collector/main.py sync`.
 

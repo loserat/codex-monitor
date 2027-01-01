@@ -43,7 +43,7 @@ Du arbeitest heute nur bis mittags und willst am Wochenende pausieren? Markiere 
 | **Hermes und MCP** | Optionale Auswertung von Profilen, API-Anbietern, Modellen und Werkzeugaufrufen. Deaktivierte Werkzeuge lassen sich ausblenden. |
 | **Darstellung** | Sechs Vorlagen und eigene Themes mit Live-Vorschau, Hell- und Dunkelmodus. Die Auswahl bleibt im Browser. |
 
-**Ein Konto, mehrere Rechner.** Auf jedem Computer liest ein kleiner Python-Collector die lokalen Protokolle. Ein zentraler Server führt die Messungen zusammen. Der Gerätefilter grenzt Projekte und Verbrauch ein. Das Wochenlimit gilt weiterhin einmal pro Konto.
+**Ein Rechner oder mehrere?** Der Schnellstart mit `--local` erfasst bei einer Neuinstallation ausschließlich den Serverrechner. Für mehrere Rechner installiere den Server [ohne `--local` im Heimnetz](INSTALLATION.md#mehrere-rechner). Ein Collector pro Rechner liefert die Messungen. Das Wochenlimit gilt einmal pro Konto.
 
 <details>
 <summary>Live-Seite mit Beispieldaten ansehen</summary>
@@ -52,7 +52,7 @@ Du arbeitest heute nur bis mittags und willst am Wochenende pausieren? Markiere 
 
 <img src="docs/agents-de.png" width="960" alt="Live-Seite mit Zeitachse und Protokoll, Beispieldaten">
 
-Öffne **Topologien** direkt unter **Live** oder auf dem Handy über **Graph**. Die Grafik zeigt Geräte, Sitzungen und Unteragenten. Gestrichelte Linien führen zum letzten gemeldeten Werkzeug und bei Hermes zur zuletzt erfassten API.
+Öffne **Topologien** direkt unter **Live** oder auf dem Handy über **Graph**. Die Grafik gruppiert Sitzungen und Unteragenten lokal nach Quelle, im Mehrgerätebetrieb nach Gerät. Gestrichelte Linien führen zum letzten gemeldeten Werkzeug und bei Hermes zur zuletzt erfassten API.
 
 <img src="docs/topology-de.png" width="960" alt="Topologie mit Beispieldaten">
 </details>
@@ -75,7 +75,7 @@ curl.exe -fsSL https://raw.githubusercontent.com/loserat/codex-monitor/main/inst
 
 Öffne nach dem Start [https://127.0.0.1:8098](https://127.0.0.1:8098). Das Setup nennt dir den Pfad zur privaten `.env` mit dem Feld `DASHBOARD_PASSWORD` und zum lokalen Zertifikat. [Hinweise zum ersten Zugriff](INSTALLATION.md#erster-zugriff)
 
-Mit `--local` wird dieser Rechner als Datenquelle gekoppelt. Der Collector liest die lokalen Codex-Protokolle, synchronisiert Verbrauch und Projektmetadaten und richtet den automatischen Abgleich für dein Benutzerkonto ein. Lass `--local` für einen reinen Server weg. Der Zugriff bleibt standardmäßig auf diesen Rechner beschränkt. Für mehrere Geräte bei der Erstinstallation die [LAN-Variante](INSTALLATION.md#mehrere-rechner) verwenden.
+Der lokale Collector synchronisiert Verbrauch und Projektmetadaten automatisch. Unter [**Einstellungen → Agenten**](ui/README.md#lokale-agenten) wählst du Codex, Hermes und Claude Code aus. Im lokalen Modus gibt es keine Gerätekopplung. Der Browserzugriff bleibt standardmäßig auf diesen Rechner beschränkt. Ein Update behält den bisherigen Modus bei. [Bestehende Installation umstellen](INSTALLATION.md#zum-lokalen-modus-wechseln)
 
 ### Update
 
@@ -87,7 +87,7 @@ Unter Windows ersetze im PowerShell-Befehl oben `--local` durch `--update`. Vor 
 
 ### Einen weiteren PC verbinden
 
-Wenn schon ein Monitor im Heimnetz läuft, öffne **Geräte → Rechner verbinden**. Wähle das Betriebssystem, kopiere den Befehl und führe ihn auf dem weiteren Rechner aus. Gib den Einmalcode erst ein, wenn das Terminal danach fragt. Auf diesem Gerät genügt Python. [Collector einrichten und aktualisieren](COLLECTOR-SETUP.md)
+Im Mehrgerätebetrieb öffne **Geräte → Rechner verbinden**. Wähle das Betriebssystem, kopiere den Befehl und führe ihn auf dem weiteren Rechner aus. Gib den Einmalcode erst ein, wenn das Terminal danach fragt. Auf diesem Gerät genügt Python. [Collector einrichten und aktualisieren](COLLECTOR-SETUP.md)
 
 ## Was die Zahlen bedeuten
 

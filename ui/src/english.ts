@@ -1,5 +1,34 @@
 // German is the source language. Only UI copy and known server messages belong here.
 export const english = {
+  Agentenfilter: 'Agent filter',
+  'Agentenfilter · ': 'Agent filter · ',
+  'Agenten verwalten': 'Manage agents',
+  'Keine Agenten aktiviert': 'No agents enabled',
+  'Der Filter gilt für Live, Topologien und MCP. Verbrauch und Limits beziehen sich auf Codex.':
+    'The filter applies to Live, Topologies and MCP. Usage and limits refer to Codex.',
+  'Nur lokal': 'Local only',
+  'Noch nicht geprüft': 'Not checked yet',
+  Erkannt: 'Detected',
+  'Nicht erkannt': 'Not detected',
+  'Letzte Prüfung': 'Last check',
+  'Live, Topologien und MCP': 'Live, Topologies and MCP',
+  'Live, Topologien, Profile und MCP': 'Live, Topologies, profiles and MCP',
+  'Live und Topologien': 'Live and Topologies',
+  'Du kannst Quellen vorab einschalten. Codex-Verbrauch und Limits bleiben immer sichtbar.':
+    'You can enable sources before they are detected. Codex usage and limits always remain visible.',
+  'API-Anbieter in Hermes': 'Hermes API providers',
+  'Modellanbieter in Codex': 'Codex model providers',
+  Modellanbieter: 'Model provider',
+  'Eigene Anbieter': 'Custom providers',
+  'Die Auswahl filtert Live, Topologien und MCP. Der Sitzungsanbieter sagt nichts über die Abrechnung aus.':
+    'Filter Live, Topologies and MCP. The session provider does not identify the billing method.',
+  'Wähle die sichtbaren Messungen und Sitzungen. Für Werkzeugaufrufe zählt die zuletzt gemeldete API der Sitzung.':
+    'Choose which readings and sessions to show. Tool calls use the last API reported for the session.',
+  'Noch keine API-Anbieter in den Hermes-Messungen gefunden.':
+    'No API providers found in the Hermes readings yet.',
+  'Diese Auswahl filtert nur die Anzeige. API-Schlüssel sind nicht erforderlich.':
+    'These filters only affect the display. No API keys are required.',
+  'Änderung wird gespeichert …': 'Saving change …',
   'Live-Ansicht anhalten': 'Pause live view',
   'Live-Ansicht fortsetzen': 'Resume live view',
   'Pausiert seit': 'Paused at',

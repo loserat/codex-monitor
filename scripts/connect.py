@@ -255,4 +255,4 @@ def install(args, state, source, issue=None):
             sys.exit(
                 'Kopplung erfolgreich. Autostart nicht bestätigt. Manueller Abgleich siehe COLLECTOR-SETUP.md.'
             )
-    print('Collector bereit. Den letzten Kontakt findest du unter „Geräte“.')
+    print('Collector bereit.')

@@ -26,6 +26,8 @@ These tables compare publicly documented features. Codex Monitor runs independen
 
 ## Everyday tasks
 
+The device comparisons below require [multi-device mode](INSTALLATION.en.md#multiple-computers). In local mode, select [agents and Hermes providers](ui/README.en.md#local-agents) on the computer running the server.
+
 - **Compare both Macs.** Select **All devices** at the top, then **Breakdown → Devices** in the pie chart. Use the date filter to compare activity over a period such as the current week.
 - **See every project on one Mac.** Open **Devices** and select **View projects** for that computer. The list includes older projects from the same device.
 - **Track one project across both Macs.** Go to **All devices → Projects → Assignments** and assign the same project name to both folders. The local paths can differ.

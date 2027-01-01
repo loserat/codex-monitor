@@ -1,6 +1,6 @@
 import { tr } from './i18n'
-import { Check, Laptop, Monitor, MonitorSmartphone, Plus } from 'lucide-react'
-import { type Data, fmt, moment, now } from './data'
+import { Bot, Settings, Check, Laptop, Monitor, MonitorSmartphone, Plus } from 'lucide-react'
+import { type AgentSource, type Data, fmt, moment, now } from './data'
 
 export type Device = Data['devices'][number]
 export function scopedUsage(data: Data, device?: Device): Data {
@@ -72,6 +72,57 @@ export function SourceChooser({
       </p>
       <button className="link" onClick={manage}>
         <Plus size={16} /> {tr('Gerät verbinden oder verwalten')}
+      </button>
+    </div>
+  )
+}
+
+export const agentNames: Record<AgentSource, string> = {
+  codex: 'Codex',
+  hermes: 'Hermes',
+  claude: 'Claude Code',
+}
+
+export function AgentChooser({
+  local,
+  selected,
+  select,
+  manage,
+}: {
+  local: NonNullable<Data['local']>
+  selected: AgentSource | ''
+  select: (id: AgentSource | '') => void
+  manage: () => void
+}) {
+  const enabled = (Object.keys(agentNames) as AgentSource[]).filter((id) => local.enabled[id])
+  return (
+    <div className="source-options">
+      {[...([''] as const), ...enabled].map((id) => (
+        <button key={id} data-agent={id} aria-pressed={selected === id} onClick={() => select(id)}>
+          <Bot size={19} />
+          <span>
+            <b>{id ? agentNames[id] : tr('Alle Agenten')}</b>
+            {id && (
+              <small>
+                {local.observed == null
+                  ? tr('Noch nicht geprüft')
+                  : local.available[id]
+                    ? tr('Erkannt')
+                    : tr('Nicht erkannt')}{' '}
+                · {id === 'claude' ? tr('Live und Topologien') : tr('Live, Topologien und MCP')}
+              </small>
+            )}
+          </span>
+          {selected === id && <Check size={17} />}
+        </button>
+      ))}
+      <p>
+        {enabled.length
+          ? tr('Der Filter gilt für Live, Topologien und MCP. Verbrauch und Limits beziehen sich auf Codex.')
+          : tr('Keine Agenten aktiviert')}
+      </p>
+      <button className="link" onClick={manage}>
+        <Settings size={16} /> {tr('Agenten verwalten')}
       </button>
     </div>
   )

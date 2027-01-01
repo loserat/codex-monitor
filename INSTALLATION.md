@@ -9,22 +9,37 @@ Unter **Einstellungen → Darstellung → Sprache** wählst du **Deutsch** oder 
 Die [Befehle in der README](README.md#ein-befehl-für-den-schnellstart) benötigen Python 3.11 oder neuer und `curl`. Der Server braucht zusätzlich einen lokalen Docker-Dienst mit Compose, BuildKit und Linux-Containern. Der Installer verwendet den aktuellen Stand von `main`. Führe ihn nur aus, wenn du diesem Repository vertraust. Er verändert den Systemschlüsselbund nicht.
 
 1. Starte Docker und prüfe mit `docker compose version` und `docker info`, dass dein **lokaler** Docker-Dienst erreichbar ist. Verwende den üblichen Benutzer deines Codex-Profils. Port 8098 muss frei sein. Bei der Erstinstallation ist alternativ etwa `--port 8448` möglich.
-2. Führe den Befehl aus der README aus. `--local` koppelt denselben Rechner und aktiviert den automatischen Abgleich. Ohne diesen Schalter wird nur der Server eingerichtet.
+2. Wähle vor der Erstinstallation den Modus. Der README-Befehl mit `--local` bindet den Server ausschließlich an den Collector dieses Rechners und aktiviert den automatischen Abgleich. Ohne `--local` installiert er nur den Server und erlaubt die spätere Kopplung mehrerer Rechner.
 3. Der Installer lädt das GitHub-Archiv, baut die Oberfläche in Docker, erstellt eigene Passwörter und eine lokale CA und prüft nach dem Hochfahren den HTTPS-Endpunkt. Der erste Start braucht Zeit für Container-Images und Pakete.
 4. Öffne die ausgegebene HTTPS-Adresse. Im Benutzerordner findest du unter `.codex-monitor/server/.env` das Feld `DASHBOARD_PASSWORD`. Öffne die Datei nur in einem privaten Editor. Teile sie nie. Vergleiche den ausgegebenen SHA-256-Fingerabdruck mit dem Zertifikat in `.codex-monitor/server/.local/ca.crt`. Details zum [ersten Zugriff](#erster-zugriff) stehen weiter unten.
-5. Prüfe unter „Geräte“ den letzten Kontakt. Ohne Messwerte bleiben Teile der Übersicht leer. Der Zeitraum der Anzeige und die Tagesplanung beziehen sich auf `Europe/Berlin`.
+5. Prüfe lokal die Erkennung unter **Einstellungen → Agenten** oder im Mehrgerätebetrieb nach der Kopplung den letzten Kontakt unter **Geräte**. Ohne Messwerte bleiben Teile der Übersicht leer. Der Zeitraum der Anzeige und die Tagesplanung beziehen sich auf `Europe/Berlin`.
 
 ### Mehrere Rechner
 
 Der Standard bindet nur an `127.0.0.1`. Soll der Server von anderen PCs erreichbar sein, gib bei der Erstinstallation auf macOS oder Linux die **eigene feste private IPv4-Adresse mit Netzpräfix** an. Ersetze den Beispielwert vor dem Ausführen.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/loserat/codex-monitor/main/install.py | python3 -I - --lan 192.168.1.50/24 --local
+curl -fsSL https://raw.githubusercontent.com/loserat/codex-monitor/main/install.py | python3 -I - --lan 192.168.1.50/24
 ```
 
-Die LAN-Variante erlaubt dem angegebenen privaten Netz den Zugriff auf die Anmeldung. Verwende sie nur im vertrauten Netz. Auf macOS richtet sie zusätzlich das Benutzer-Relay ein. Dafür muss der interne Port 18098 frei sein. Unter Linux setzt sie unveränderte Quelladressen voraus. Für einen reinen Server lass `--local` weg. Für Passkeys ergänze bei der Erstinstallation etwa `--hostname monitor.local`, sofern dein Netz diesen Namen bereits auflöst. Unter Windows unterstützt der Schnellstart den lokalen Server und den Collector für einen vorhandenen LAN-Server.
+Die LAN-Variante erlaubt dem angegebenen privaten Netz den Zugriff auf die Anmeldung. Verwende sie nur im vertrauten Netz. Auf macOS richtet sie zusätzlich das Benutzer-Relay ein. Dafür muss der interne Port 18098 frei sein. Unter Linux setzt sie unveränderte Quelladressen voraus. Mit zusätzlichem `--local` können andere Rechner das Dashboard öffnen, aber keine Daten liefern. Für Passkeys ergänze bei der Erstinstallation etwa `--hostname monitor.local`, sofern dein Netz diesen Namen bereits auflöst. Unter Windows unterstützt der Schnellstart den lokalen Server und den Collector für einen vorhandenen LAN-Server.
 
-Auf weiteren Rechnern genügt der [Collector](COLLECTOR-SETUP.md). Für den reinen Blick auf das Dashboard genügt ein Browser. Eine lokale Installation wird durch erneute Ausführung nicht automatisch für das Netz geöffnet.
+Ohne `--local` koppelst du über **Geräte → Rechner verbinden** den [Collector](COLLECTOR-SETUP.md) auf jedem gewünschten Rechner, auch auf dem Server selbst. Für den reinen Blick auf das Dashboard genügt ein Browser. Eine lokale Installation wird durch erneute Ausführung nicht automatisch für das Netz geöffnet.
+
+### Zum lokalen Modus wechseln
+
+Updates lassen frühere Installationen im Mehrgerätebetrieb, auch wenn der ursprüngliche Schnellstart `--local` enthielt. Aktualisiere auf macOS oder Linux Server und Collector und prüfe deine Sicherung. Der Server muss laufen und der Collector desselben Rechners bereits mit ihm gekoppelt sein. Verwende das Benutzerkonto mit dem aktiven Zugang in `~/.codex-monitor/device.json`.
+
+Bei manueller Installation führe `python3 scripts/local_only.py` im Projektordner mit `.env` und `compose.yaml` aus. Beim Schnellstart verwende das aktive Release im Installationsordner (hier der Standardpfad).
+
+```sh
+cd "$HOME/.codex-monitor/server"
+python3 ".local/releases/$(cat .local/.installed)/scripts/local_only.py"
+```
+
+Bei weiteren Geräten, auch widerrufenen, bricht der Befehl ohne Löschung ab. Bei erfolgreicher Bindung verfallen offene Kopplungscodes. Der Collector erkennt den Modus an `~/.codex-monitor/local.enabled`. Die Bindung liegt in der Datenbank. Anmeldung und Netzwerkzugriff bleiben unverändert.
+
+> **Warnung vor endgültigem Datenverlust.** Nur wenn du fremde Geräte und deren Daten bewusst entfernen willst, ergänze den obigen Python-Befehl um `--purge`. Das löscht alle anderen Geräte, deren Messungen, Berichte und gerätespezifische Zuordnungen sowie Kopplungscodes endgültig aus der aktiven Datenbank. Kontoweite Limits, Passkeys, vorhandene Sicherungen und Originaldateien auf anderen Rechnern bleiben erhalten.
 
 ### Updates und Betrieb
 
@@ -105,6 +120,8 @@ Ersetze `SERVER_IP` und bei Bedarf den Port. Öffne dieselbe HTTPS-Adresse ohne 
 Erst nach Prüfung der HTTPS-Verbindung das Passwort eingeben. `sh scripts/password.command` zeigt es im lokalen Terminal im Klartext an. Verwende dafür ein privates Terminal ohne Mitschnitt. Auch die Ausgabe von `scripts/admin.py status` enthält persönliche Statistiken.
 
 ### Datenquelle verbinden
+
+Dieser Schritt gilt für ungebundene Server. Für den [lokalen Modus](#zum-lokalen-modus-wechseln) kopple nur den Serverrechner, bevor du die Bindung aktivierst.
 
 Die [Collector-Anleitung](COLLECTOR-SETUP.md) erklärt die manuelle Gerätekopplung. Auf dem Server ist alternativ `python3 scripts/admin.py pair` für das aktuell angemeldete Gerät möglich. Danach `python3 collector/main.py sync`.
 

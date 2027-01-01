@@ -555,7 +555,7 @@ function LinkedCharts(props: Props) {
   const [span, setSpan] = useState<Span>()
   const [pinned, pin] = useState<string>()
   const [over, hover] = useState<string>()
-  const mode = span && preferred === 4 ? 1 : preferred
+  const mode = data.local && preferred === 3 ? 0 : span && preferred === 4 ? 1 : preferred
   const select = (next?: Span) => {
     setSpan(next)
     pin(undefined)
@@ -619,7 +619,7 @@ function LinkedCharts(props: Props) {
             label={tr('Verteilung nach')}
             className="distribution-tabs"
             value={String(mode)}
-            options={distributionOptions}
+            options={data.local ? distributionOptions.filter(([id]) => id !== '3') : distributionOptions}
             onChange={(v) => {
               if (+v === 4) setSpan(undefined)
               setPreferred(+v)

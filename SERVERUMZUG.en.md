@@ -2,6 +2,8 @@
 
 # Move from a Mac mini to Linux
 
+**Multi-device mode only.** A database export preserves a local binding, which blocks pairing on the destination server. This procedure does not transfer the binding to a different collector. Do not copy device credentials.
+
 This guide assumes a manual installation from a Git checkout. Rehearse the move in an isolated environment first. This procedure creates a new certificate authority (CA) on the destination so you can leave the old CA's private key on the Mac mini.
 
 1. **Prepare the Linux host.** Use a fresh machine with a private IP address, Docker and Compose. Build images locally for the target architecture. See [Installation](INSTALLATION.en.md) for requirements and network checks. Make sure the new host has no existing Compose project or volumes named for `codex-monitor`.

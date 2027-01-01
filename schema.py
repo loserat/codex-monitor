@@ -158,6 +158,30 @@ AgentID = Annotated[str, Field(pattern=r'^[a-f0-9]{24}$')]
 AgentName = Annotated[str, Field(pattern=r'^[A-Za-z0-9_.+-]{1,100}$')]
 
 
+class LocalSources(Record):
+    model_config = ConfigDict(strict=True)
+    codex: bool
+    hermes: bool
+    claude: bool
+
+
+class Discovery(Record):
+    available: LocalSources
+
+
+class Integration(Record):
+    source: Literal['codex', 'hermes', 'claude'] | None = None
+    provider: AgentName | None = None
+    codex_provider: AgentName | None = None
+    enabled: Annotated[bool, Field(strict=True)]
+
+    @model_validator(mode='after')
+    def one_target(self):
+        if sum(x is not None for x in (self.source, self.provider, self.codex_provider)) != 1:
+            raise ValueError('Genau eine Quelle oder einen Anbieter angeben.')
+        return self
+
+
 class ToolName(Record):
     session: AgentID
     server: AgentName
@@ -166,6 +190,7 @@ class ToolName(Record):
 
 
 class CodexCall(ToolName):
+    provider: AgentName | None = None
     id: AgentID
     ts: Stamp
     status: Literal['completed', 'failed', 'unknown']
@@ -202,6 +227,7 @@ class HermesProfile(Record):
 
 
 class AgentReport(Record):
+    providers: list[AgentName] | None = Field(default=None, max_length=64)
     observed: Annotated[int, Field(ge=0, strict=True, lt=4102444800000)]
     codex: list[CodexCall] | None = Field(default=None, max_length=25000)
     hermes: list[HermesProfile] | None = Field(default=None, max_length=256)
@@ -210,6 +236,8 @@ class AgentReport(Record):
     def single_source(self):
         if (self.codex is None) == (self.hermes is None):
             raise ValueError('Genau eine Quelle erforderlich.')
+        if self.hermes is not None and self.providers is not None:
+            raise ValueError('Nur für Codex.')
         if self.hermes and len(set(p.name for p in self.hermes)) != len(self.hermes):
             raise ValueError('Profil doppelt erfasst.')
         return self
@@ -226,6 +254,7 @@ class ActivityAction(Record):
 
 
 class Activity(Record):
+    provider: AgentName | None = None
     source: Literal['codex', 'claude', 'hermes']
     session: AgentID
     parent: AgentID | None = None

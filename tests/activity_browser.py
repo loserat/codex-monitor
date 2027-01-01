@@ -29,6 +29,16 @@ def serve(route):
     if not url.startswith('https://monitor.invalid/'):
         return route.abort()
     path = url.split('?')[0].split('.invalid/')[1]
+    if path == 'api/integrations':
+        patch = route.request.post_data_json
+        local = data['local']
+        if 'source' in patch:
+            local['enabled'][patch['source']] = patch['enabled']
+        elif 'codex_provider' in patch:
+            local['codex_excluded'] = [] if patch['enabled'] else [patch['codex_provider']]
+        else:
+            local['excluded'] = [] if patch['enabled'] else [patch['provider']]
+        return route.fulfill(json={'ok':True})
     if path == 'api/data':
         return route.fulfill(json=data)
     if path == 'api/activity':
@@ -159,5 +169,51 @@ with sync_playwright() as pw:
         page.close()
         snapshot['now'] = now
         assert not errors, errors
+    for lang in ('de', 'en'):
+        data['local'] = dict(enabled=dict(codex=True,hermes=True,claude=False),
+                             available=dict(codex=True,hermes=True,claude=False),
+                             observed=now,providers=['openai','xai'],excluded=[],
+                             codex_providers=['openai'],codex_excluded=[])
+        page = browser.new_page(service_workers='block', reduced_motion='reduce')
+        page.route('**/*', serve)
+        errors = []
+        page.on('pageerror', lambda e: errors.append(str(e)))
+        page.add_init_script(f"localStorage.setItem('language','{lang}')")
+        page.goto('https://monitor.invalid/#geraete')
+        expect(page).to_have_url('https://monitor.invalid/#einstellungen/agenten')
+        expect(page.locator('[data-page=geraete]')).to_have_count(0)
+        expect(page.locator('[data-detection=claude]')).to_have_attribute('data-state','missing')
+        expect(page.locator('[data-detection=codex]')).to_have_attribute('data-state','detected')
+        for field in ('data-source=hermes', 'data-provider=openai', 'data-codex-provider=openai'):
+            toggle=page.locator('[role=switch]['+field+']')
+            for expected in ('false','true'):
+                toggle.click()
+                expect(toggle).to_have_attribute('aria-checked',expected)
+        expect(page.locator('input[type=password],select')).to_have_count(0)
+        page.locator('.sync-state').click()
+        expect(page.locator('.source-options [data-agent=claude]')).to_have_count(0)
+        page.locator('.source-options [data-agent=hermes]').click()
+        expect(page).to_have_url('https://monitor.invalid/#live')
+        expect(page.locator('.agent-tree .agent-entry')).to_have_count(1)
+        expect(page.locator('.agent-tree')).to_contain_text('Hermes')
+        page.locator('.rail [data-page=topologien]').click()
+        expect(page.locator('.topo-host')).to_have_count(1)
+        expect(page.locator('.topo-host')).to_contain_text('Hermes')
+        page.locator('.local-agents button').first.click()
+        expect(page.locator('.topo-host')).to_have_count(2)
+        expect(page.locator('.topo-host').first).not_to_contain_text('Demo')
+        for width in (320,375,430,768,1024,1060,1440):
+            page.set_viewport_size(dict(width=width, height=800))
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1'),width
+        page.set_viewport_size(dict(width=320,height=810))
+        page.locator('.sync-state').click()
+        page.locator('.source-options .link').click()
+        expect(page.locator('.integrations')).to_be_visible()
+        for width in (320,375,430,768,1024,1440):
+            page.set_viewport_size(dict(width=width, height=800))
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1'),width
+        assert not errors, errors
+        page.close()
+    print('OK · local agent choices, agent and provider switches, redirects, no device navigation')
     browser.close()
     print('OK · Live tree, topology, provider and device separation, event and collector expiry, filters, 2 languages, 6 widths')

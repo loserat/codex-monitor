@@ -6,10 +6,12 @@ import { setMotion } from './motion'
 import { PasskeySettings } from './Passkeys'
 import { CostSummary } from './CostSummary'
 import { Network } from './Network'
+import { Integrations } from './Integrations'
 import './preferences.css'
 import { useEffect, useState, type FormEvent } from 'react'
 import {
   Bell,
+  Bot,
   Check,
   Copy,
   Database,
@@ -593,16 +595,19 @@ export type Run = (path: string, args?: object) => Promise<any>
 
 const preferencePages = [
   { id: 'netzwerk', title: tr('Netzwerk'), icon: Wifi },
+  { id: 'agenten', title: tr('Agenten'), icon: Bot },
   { id: 'anmeldung', title: tr('Anmeldung'), icon: KeyRound },
   { id: 'darstellung', title: tr('Darstellung'), icon: Monitor },
   { id: 'hinweise', title: tr('Hinweise'), icon: Bell },
   { id: 'datensicherung', title: tr('Datensicherung'), icon: Database },
 ]
 
+// The passkey setup link opens the named host at the original settings URL.
+const defaultPreference = location.hostname.endsWith('.local') ? 'anmeldung' : 'netzwerk'
+
 function preferenceFromURL() {
   const match = preferencePages.find(({ id }) => location.hash === '#einstellungen/' + id)
-  // The passkey setup link opens the named host at the original settings URL.
-  return match?.id ?? (location.hostname.endsWith('.local') ? 'anmeldung' : 'netzwerk')
+  return match?.id ?? defaultPreference
 }
 
 export function Preferences({
@@ -616,7 +621,9 @@ export function Preferences({
   run: Run
   appearance: Appearance
 }) {
-  const [active, setActive] = useState(preferenceFromURL)
+  const [requested, setActive] = useState(preferenceFromURL)
+  const pages = preferencePages.filter(({ id }) => id !== 'agenten' || data.local)
+  const active = requested === 'agenten' && !data.local ? defaultPreference : requested
   const [backupStatus, setBackupStatus] = useState('')
   const [savingBackup, setSavingBackup] = useState(false)
   const [savingNotices, setSavingNotices] = useState(false)
@@ -652,8 +659,12 @@ export function Preferences({
 
   return (
     <div className="preferences">
-      <nav className="preferences-nav" aria-label={tr('Einstellungsbereiche')}>
-        {preferencePages.map(({ id, title, icon: Icon }) => (
+      <nav
+        className="preferences-nav"
+        data-integrations={data.local ? 'true' : undefined}
+        aria-label={tr('Einstellungsbereiche')}
+      >
+        {pages.map(({ id, title, icon: Icon }) => (
           <a key={id} href={'#einstellungen/' + id} aria-current={active === id ? 'page' : undefined}>
             <Icon size={17} aria-hidden="true" />
             {title}
@@ -666,6 +677,7 @@ export function Preferences({
       </nav>
       <div className="preferences-panel">
         {active === 'netzwerk' && <Network fingerprint={data.ca_sha256} />}
+        {active === 'agenten' && data.local && <Integrations local={data.local} run={run} />}
         {active === 'anmeldung' && <PasskeySettings />}
         {active === 'darstellung' && (
           <Card name={tr('Darstellung')}>

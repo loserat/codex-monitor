@@ -75,7 +75,13 @@ Der Server hält pro Gerät nur die letzte Momentaufnahme im Arbeitsspeicher. Na
 
 `GET /api/activity` liefert den Sitzungsstand. Mit `GET /api/activity?actions=true` erhältst du je Sitzung zusätzlich bis zu 24 der jüngsten Werkzeugmeldungen aus den letzten 30 Minuten. Nur Aufrufe mit Kennung und Zeitstempel erscheinen als eigene Werkzeugereignisse. Daneben zeigt das Protokoll Sitzungsbeginn und letzten Stand, soweit gemeldet. Übertragen werden eine pseudonymisierte Kennung, Werkzeugname und Zeit, ohne Argumente, Ausgaben oder Chattexte. Bei Hermes zählt der Zeitstempel der Werkzeugmeldung. Der begrenzte Ausschnitt ist kein vollständiges Prüfprotokoll.
 
-Codex ist standardmäßig aktiv. `--agents` oder `agents.enabled` ergänzt Codex-Werkzeugmeldungen und Hermes. Grok erscheint nur bei einem entsprechenden Hermes-Eintrag für xAI. `--claude` oder `claude.enabled` liest ausschließlich lokale Claude-Code-Projektprotokolle unter `~/.claude/projects` bzw. `$CLAUDE_CONFIG_DIR/projects`. Die Live-Ansicht überträgt keine Chattexte. Ihre Tokenzahlen fließen weder in die Abrechnung noch in Kontingente ein. [Collector einrichten](COLLECTOR-SETUP.md#agenten-live)
+Im lokalen Modus gelten die [Agentenschalter](ui/README.md#lokale-agenten). Codex liefert anfangs auch Werkzeugmeldungen. Die reguläre Codex-Auswertung von Verbrauch und Limits bleibt unabhängig davon aktiv. Für den Codex-Anbieter liest der lokale Collector bei aktivierter Codex-Quelle nur `threads.id` und `threads.model_provider` aus `state_5.sqlite` (maximal 25.000 Einträge). Die Zuordnung erfolgt lokal über die pseudonymisierte Sitzungskennung. Nur bekannte Anbieternamen oder die Sammelbezeichnung `custom` werden übertragen. Bei fehlender Zuordnung bleibt die Sitzung sichtbar. Die Angabe identifiziert weder API-Schlüssel noch Abrechnung.
+
+Der Hermes-Anbieterfilter ändert nur die Anzeige. Für Werkzeuge zählt die zuletzt gemeldete API der Sitzung.
+
+Im Mehrgerätebetrieb ist Codex standardmäßig aktiv. `--agents` oder `agents.enabled` ergänzt Codex-Werkzeugmeldungen und Hermes. `--claude` oder `claude.enabled` liest ausschließlich lokale Claude-Code-Projektprotokolle unter `~/.claude/projects` bzw. `$CLAUDE_CONFIG_DIR/projects`.
+
+In beiden Modi erscheint Grok nur bei einem entsprechenden Hermes-Eintrag für xAI. Die Live-Ansicht überträgt keine Chattexte. Ihre Tokenzahlen fließen weder in die Abrechnung noch in Kontingente ein. [Collector einrichten](COLLECTOR-SETUP.md#agenten-live)
 
 ## Hermes und MCP
 

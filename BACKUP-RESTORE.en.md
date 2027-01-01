@@ -19,6 +19,8 @@ The scripts in this guide assume a [manual installation from source](INSTALLATIO
 
 ## Restore a backup
 
+The database also stores the local collector binding. A backup from before the switch can restore multi-device mode and previously removed device data. Check that the restored mode matches the collector before the next sync. The file `~/.codex-monitor/local.enabled` lives outside the database.
+
 Prepare the source code, `.env` and TLS files on a separate, empty destination host. See [Moving the server](SERVERUMZUG.en.md). Before starting the web application for the first time, run these commands from the project directory.
 
 ```sh

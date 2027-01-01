@@ -26,6 +26,8 @@ Die Tabellen vergleichen öffentlich dokumentierte Funktionen. Der Codex Monitor
 
 ## Im Alltag
 
+Die folgenden Gerätevergleiche setzen den [Mehrgerätebetrieb](INSTALLATION.md#mehrere-rechner) voraus. Lokal wählst du stattdessen [Agenten und Hermes-Anbieter](ui/README.md#lokale-agenten) auf dem Serverrechner aus.
+
 - **Beide Macs vergleichen.** Wähle oben **Alle Geräte** und dann im Kreisdiagramm **Verteilung → Geräte**. Über den Zeitraum lässt sich beispielsweise die laufende Woche vergleichen.
 - **Ein Mac, alle Projekte.** Öffne **Geräte** und wähle beim gewünschten Rechner **Projekte ansehen**. Damit siehst du auch ältere Projekte des Geräts.
 - **Ein Projekt auf beiden Macs.** Trage unter **Alle Geräte → Projekte → Zuordnung** für beide Ordner denselben Projektnamen ein. Die lokalen Pfade dürfen voneinander abweichen.

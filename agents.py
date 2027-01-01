@@ -35,3 +35,42 @@ def reports(snapshots, events):
             item['last'] = max(item['last'], call['ts'])
         result['codex'] = list(grouped.values())
     return [dict(device_id=device, **report) for device,report in data.items()]
+
+
+def providers(profiles):
+    return {entry['provider'] for p in profiles for entry in p['usage']}
+
+
+def excluded_sessions(profiles, excluded):
+    # A tool has no provider field. Attribute only via the last API report in its session.
+    latest = {}
+    for profile in profiles:
+        for entry in profile['usage']:
+            key = entry['session']
+            if key not in latest or (entry['last'] or 0) > (latest[key]['last'] or 0):
+                latest[key] = entry
+    return {key for key, entry in latest.items() if entry['provider'] in excluded}
+
+
+def local_reports(snapshots, local):
+    """Apply display choices without altering the underlying cumulative snapshots."""
+    enabled = local['enabled']
+    snapshots = [s for s in snapshots if s['device'] == local['device_id']]
+    profiles = next((s['payload'] for s in snapshots if s['source'] == 'hermes'), [])
+    known = providers(profiles)
+    excluded = set(local.get('excluded', ())) & known
+    config = dict(enabled=enabled, available=local['available'], observed=local.get('observed'),
+                  providers=sorted(known), excluded=sorted(excluded),
+                  codex_providers=local.get('codex_providers', []),
+                  codex_excluded=local.get('codex_excluded', []))
+    snapshots = [s for s in snapshots if enabled[s['source']]]
+    if config['codex_excluded']:
+        for snapshot in snapshots:
+            if snapshot['source'] == 'codex':
+                snapshot['payload'] = [c for c in snapshot['payload'] if c.get('provider') not in config['codex_excluded']]
+    if excluded and enabled['hermes']:
+        blocked = excluded_sessions(profiles, excluded)
+        for profile in profiles:
+            profile['usage'] = [u for u in profile['usage'] if u['provider'] not in excluded]
+            profile['tools'] = [t for t in profile['tools'] if t['session'] not in blocked]
+    return config, snapshots

@@ -120,7 +120,7 @@ The time estimate uses only the most recent uninterrupted series. A decrease or 
 
 ## Two Macs and one account
 
-The import deduplicates events using their shared event ID. When copies are identical, the first Mac to report the event gets the attribution. To map a folder, the server combines the device ID with the existing path ID. Earlier mappings without a device ID remain available as a fallback. The device filter also applies to the comparison period. Quota calculations remain independent of the device filter. This installation is designed for a single Codex account.
+In [multi-device mode](INSTALLATION.en.md#multiple-computers), the import deduplicates events using their shared event ID. When copies are identical, the first Mac to report the event gets the attribution. To map a folder, the server combines the device ID with the existing path ID. Earlier mappings without a device ID remain available as a fallback. The device filter also applies to the comparison period. Quota calculations remain independent of the device filter. This installation is designed for a single Codex account.
 
 ## Hermes usage
 

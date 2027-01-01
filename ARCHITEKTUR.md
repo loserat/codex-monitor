@@ -18,6 +18,8 @@ Pro Installation gibt es einen gemeinsamen Monitor-Zugang für ein Codex-Konto. 
 
 ## Datenfluss
 
+Im lokalen Modus bindet der Server den Collector über den Datenbankeintrag `local_monitor` in `kv` und sperrt weitere Kopplungen. Der Collector mit `~/.codex-monitor/local.enabled` meldet erkannte Quellen an `POST /api/agents/local` und erhält die aktivierten Quellen zurück. Die angemeldete Oberfläche speichert die Auswahl und Hermes-Anbieterfilter über `POST /api/integrations`. Die Bindung ist unabhängig von Anmeldung und Netzfreigabe. Ohne Bindung bleibt die Kopplung mehrerer Geräte möglich.
+
     Codex-Protokolle → Collector → lokaler SQLite-Puffer
                                     ↓ HTTPS + Gerätezugang
     Browser → HTTPS → LAN-Filter → FastAPI ↔ PostgreSQL 18

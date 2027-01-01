@@ -222,3 +222,20 @@
     display: none;
   }
 }
+
+.live-page .local-agents {
+  margin-right: auto;
+}
+.live-page .local-agents button {
+  padding-inline: 10px;
+  white-space: nowrap;
+}
+.live-page .local-agents + .agent-views {
+  margin-right: 0;
+  margin-left: 0;
+}
+@media (max-width: 1050px) {
+  .live-page .local-agents {
+    display: none;
+  }
+}

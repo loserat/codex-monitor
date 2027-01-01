@@ -6,7 +6,11 @@ Choose **English** or **Deutsch** under **Settings → Appearance → Language**
 
 ## Quick start from GitHub
 
-On each additional computer, you need Python 3.11 or later and `curl`. Use the same Codex account on all computers. Only the server needs Docker. If you installed the server with `--local`, the first computer is already paired.
+**Local mode.** A new installation with `--local` sets up the collector exclusively on the computer running the server. Skip the pairing instructions, including ZIP setup. The collector detects the binding through `~/.codex-monitor/local.enabled`. Codex starts enabled for Live, Topologies and MCP. At binding time, `agents.enabled` in the same folder enables Hermes and `claude.enabled` enables Claude Code if present. After that, manage sources under **Settings → Agents**. [Switch an existing installation to local mode](INSTALLATION.en.md#switch-to-local-mode)
+
+**Multi-device mode.** You can pair additional computers when you install without `--local` or use an older installation that has no binding.
+
+On each additional computer, you need Python 3.11 or later and `curl`. Use the same Codex account on all computers. Only the server needs Docker.
 
 1. On the server, open the dashboard using a verified connection and go to **Devices → Connect a computer**. Check that the other computer can reach the displayed address. An address starting with `127.` works only on the server itself.
 2. Select **Mac / Linux** or **Windows** and copy the command for the target computer. It includes the server address and the public CA certificate's SHA-256 fingerprint. Transfer it over a trusted channel. Only use pairing commands from your own server.
@@ -30,7 +34,7 @@ If permissions are insufficient or systemd is unavailable, the first import may 
 - **macOS.** New installations and quick-start collector upgrades use a LaunchAgent running `watch`. For older ZIP or manual installations, [stop the agent](#stop-or-update-automatic-sync), replace the installed `main.py` with a verified new copy and [recreate the LaunchAgent](#configure-automatic-sync-manually). Your pairing stays intact.
 - **Linux and Windows.** Scheduled `sync` sends one snapshot per run. For ongoing updates, run `python3 -I ~/.codex-monitor/main.py activity` alongside the timer. In PowerShell, run `py -3 -I "$HOME\.codex-monitor\main.py" activity`. Alternatively, disable the timer and use `watch` for both activity and usage.
 
-Codex is enabled by default. Add `--agents` for Codex tool events and Hermes, or `--claude` for local Claude Code projects and their tool events. A separate tool event requires a call ID and timestamp. You can combine both flags after `sync`, `watch` or `activity`. For the LaunchAgent, use empty files named `agents.enabled` and/or `claude.enabled` next to `device.json` instead of passing these flags. Remove the corresponding file to turn an option off. See [data sources and limitations](DATENQUELLEN.en.md#live-agents).
+Local mode uses [agent settings](ui/README.en.md#local-agents). In multi-device mode, Codex is enabled by default. Add `--agents` for Codex tool events and Hermes, or `--claude` for local Claude Code projects and their tool events. A separate tool event requires a call ID and timestamp. You can combine both flags after `sync`, `watch` or `activity`. For the LaunchAgent, use empty files named `agents.enabled` and/or `claude.enabled` next to `device.json` instead of passing these flags. Remove the corresponding file to turn an option off. See [data sources and limitations](DATENQUELLEN.en.md#live-agents).
 
 ### Update the collector
 
@@ -147,7 +151,7 @@ After a Python upgrade or a change to the collector options, disable the agent, 
 
 ## Optional agent and MCP statistics
 
-Use `sync --agents`, `watch --agents` or the `agents.enabled` file to include Hermes and MCP statistics in regular usage sync. The `activity` command updates only the live view.
+In multi-device mode, use `sync --agents`, `watch --agents` or the `agents.enabled` file to include Hermes and MCP statistics in regular usage sync. The `activity` command updates only the live view.
 
 This feature reads existing Codex call records and usage counters from the main Hermes profile and its local subprofiles. The collector sends profile, model, service and tool names, counters, timestamps, pseudonymous session references and explicit disablement flags. Only recognized API hostnames appear in the dashboard. The transfer schema excludes usernames, passwords, headers, keys, URLs with parameters, arguments, outputs, task text and message content.
 

@@ -43,7 +43,7 @@ Finishing at noon today and taking the weekend off? Mark your days off, enter yo
 | **Hermes and MCP** | Optional reports on profiles, API providers, models and tool calls. You can hide disabled tools. |
 | **Appearance** | Six presets and custom themes with live previews, light mode and dark mode. Your browser remembers your choice. |
 
-**One account, multiple computers.** A small Python collector reads local logs on each computer. A central server combines the readings. Use the device filter to focus on specific projects and usage. The weekly limit applies once across the entire account.
+**One computer or several?** On a new installation, the `--local` quick start tracks only the computer running the server. For multiple computers, [install the server on your LAN without `--local`](INSTALLATION.en.md#multiple-computers). A collector on each computer supplies readings. The weekly limit applies once per account.
 
 <details>
 <summary>Preview the Live page with sample data</summary>
@@ -52,7 +52,7 @@ On a phone, tap the second icon in the bottom bar to open **Live**. Select an ag
 
 <img src="docs/agents-en.png" width="960" alt="Live page with a timeline and event log using sample data">
 
-Open **Topologies** just below **Live** or tap **Graph** on mobile to see devices, sessions and subagents. Dashed lines lead to the last reported tool and, for Hermes, the most recently recorded API.
+Open **Topologies** just below **Live** or tap **Graph** on mobile to see sessions and subagents grouped by source in local mode or by device in multi-device mode. Dashed lines lead to the last reported tool and, for Hermes, the most recently recorded API.
 
 <img src="docs/topology-en.png" width="960" alt="Topology with sample data">
 </details>
@@ -75,7 +75,7 @@ curl.exe -fsSL https://raw.githubusercontent.com/loserat/codex-monitor/main/inst
 
 Once the server starts, open [https://127.0.0.1:8098](https://127.0.0.1:8098). Setup prints the paths to the private `.env` file containing `DASHBOARD_PASSWORD` and the local certificate. See [first access](INSTALLATION.en.md#first-access).
 
-The `--local` option pairs this computer as a data source. The collector reads local Codex logs, syncs usage and project metadata, and sets up automatic sync for your user account. Omit `--local` for a server-only installation. By default, only this computer can access the dashboard. To connect multiple devices during initial setup, follow the [LAN installation instructions](INSTALLATION.en.md#multiple-computers).
+The local collector syncs usage and project metadata automatically. Choose Codex, Hermes and Claude Code under [**Settings → Agents**](ui/README.en.md#local-agents). Local mode disables device pairing. By default, only this computer can access the dashboard. Updates preserve your existing mode. [Switch an existing installation to local mode](INSTALLATION.en.md#switch-to-local-mode)
 
 ### Update
 
@@ -87,7 +87,7 @@ On Windows, replace `--local` with `--update` in the PowerShell command above. B
 
 ### Connect another computer
 
-If the monitor is already running on your home network, open **Devices → Connect a computer**. Select the operating system, copy the command and run it on the additional computer. Enter the one-time code only when the terminal prompts you. Python is all you need on that computer. See [setting up and updating the collector](COLLECTOR-SETUP.en.md).
+In multi-device mode, open **Devices → Connect a computer**. Select the operating system, copy the command and run it on the additional computer. Enter the one-time code only when the terminal prompts you. Python is all you need on that computer. See [setting up and updating the collector](COLLECTOR-SETUP.en.md).
 
 ## Understanding the numbers
 

@@ -4,6 +4,11 @@
 
 The first local release includes a compact, single-page overview, eight detail sections, two color schemes and a system mode. It supports JSONL and Zstandard, incremental sync, account-wide limits, project corrections, cost comparisons, internal notifications and news. It also includes Docker Compose, a versioned database, TLS, an optional macOS collector and a tested restore procedure.
 
+## Local mode
+
+- New installations with `--local` accept data only from the computer running the server. Without this flag, device pairing remains available. Updates preserve the current mode. [Switch an existing installation to local mode](INSTALLATION.en.md#switch-to-local-mode)
+- In local mode, the agent selector replaces the device filter. **Settings → Agents** shows detected sources and provides switches for Codex, Hermes, Claude Code and separate provider filters for Codex and Hermes.
+
 ## December 30, 2026 · Desktop and planning
 
 A wide two-column layout, direct navigation, graphite and green tones, a shared weekly rule with date exceptions, daily targets and cumulative weekly totals. The monitor stores settings in the existing JSON record. The collector protocol is unchanged.
@@ -95,7 +100,7 @@ Open hours with readings by clicking or using the keyboard. “Full day” retur
 
 ## Installation and updates from GitHub
 
-- Quick start downloads the source from GitHub and builds the UI in a container. With `--local`, the first computer pairs on startup. By default, the server listens only on the local machine.
+- Quick start downloads the source from GitHub and builds the UI in a container. On new installations, `--local` binds the server to this computer. By default, the server listens only on the local machine.
 - When switching versions, the updater verifies the backup in a temporary database. Existing configuration and device credentials are preserved.
 - “Devices” provides installation commands you can copy for macOS, Linux and Windows. The terminal prompts for the one-time code.
 
@@ -114,6 +119,6 @@ Open hours with readings by clicking or using the keyboard. “Full day” retur
 
 ## Agent topology
 
-Open **Topologies** just below **Live** or tap **Graph** on mobile to see devices, sessions and subagents. Dashed lines lead to the last reported tool and, for Hermes, the most recently recorded API.
+Open **Topologies** just below **Live** or tap **Graph** on mobile to see sessions and subagents grouped by source in local mode or by device in multi-device mode. Dashed lines lead to the last reported tool and, for Hermes, the most recently recorded API.
 
 **Topologies** (`#topologien`) now has its own page. The graph fills the available width until you enable the event log. **Open in Live** follows the selected session on the timeline.

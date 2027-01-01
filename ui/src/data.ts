@@ -98,7 +98,17 @@ export type AgentReport = {
   codex: AgentTool[]
 }
 type Estimates = Record<'today' | 'yesterday' | 'week' | 'month', { eur: N; partial: boolean }>
+export type AgentSource = 'codex' | 'hermes' | 'claude'
 export type Data = {
+  local?: {
+    enabled: Record<AgentSource, boolean>
+    available: Record<AgentSource, boolean>
+    observed: number | null
+    codex_providers: string[]
+    codex_excluded: string[]
+    providers: string[]
+    excluded: string[]
+  } | null
   api_reference: {
     date: string
     fx_date: string

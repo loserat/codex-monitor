@@ -7,6 +7,7 @@ import time
 import threading
 import uvicorn
 import server
+import host_mode
 
 server.news_worker = lambda stop: None
 threading.Thread(target=uvicorn.run, args=(server.app,), kwargs=dict(access_log=False), daemon=True).start()
@@ -201,6 +202,68 @@ assert len([a for a in after['alerts'] if a['type']=='global_reset'])==1
 call('settings', {'disabled':['global_reset']})
 assert not any(a['type']=='global_reset' for a in call('data')['alerts'])
 print('OK · Öffentliche Meldung, Quellenangabe, abschaltbarer Hinweis und unveränderte Kontodaten')
+# Switching to a local-only installation must retain only the verified host.
+available = dict(codex=True, hermes=True, claude=False)
+call('agents/local', dict(available=available), expected=401)
+call('agents/local', dict(available=available), token, 403)
+call('integrations', dict(source='codex', enabled=False), expected=409)
+call('code', {})
+with server.db() as conn:
+    try:
+        host_mode.activate(conn, server.digest(token))
+    except ValueError:
+        pass
+    else:
+        raise AssertionError('missing purge confirmation')
+    assert conn.execute('select count(*) as n from devices').fetchone()['n']==2
+    counts=host_mode.activate(conn, server.digest(token), purge=True, hermes=True)
+assert counts==dict(devices=1,events=1,agent_reports=0,projects=1,pairing=1)
+call('code', {}, expected=409)
+call('pair',pair,expected=409)
+call('revoke',{'id':device_b}, expected=409)
+call('sync',batch,devices[0]['token'],401)
+call('agents/local', dict(available=available), devices[0]['token'], 401)
+call('agents/local', dict(available=dict(available,claude=1)), token, 422)
+assert call('agents/local', dict(available=available), token)['enabled']==available
+only=call('data')
+assert only['local']['available']==available and only['local']['observed']
+assert only['local']['providers']==['test'] and 'device_id' not in only['local']
+assert len(only['devices'])==len(only['events'])==1 and only['devices'][0]['id']==device_b
+assert only['stats']['model_history']['all']['summary']['total']==120
+assert only['limits']==before['limits'] and set(only['settings']['projects'])=={keys[device_b]}
+stamp=int(time.time())
+signals=[dict(item,source=kind,session='a'*24,ts=stamp,provider='openai' if kind=='codex' else None) for kind in ('codex','hermes','claude')]
+call('activity', dict(observed=stamp*1000+2, rows=signals),token)
+def live_sources():
+    return {r['source'] for r in call('activity')['reports'][0]['rows']}
+assert live_sources()=={'codex','hermes'}
+call('agents/sync',dict(observed=103, codex=[dict(mcp,provider='openai')],providers=['openai']),token)
+assert call('data')['local']['codex_providers']==['openai']
+call('integrations',dict(codex_provider='test',enabled=False),expected=422)
+call('integrations',dict(codex_provider='openai',enabled=False))
+assert not call('data')['agents'][0]['codex'] and live_sources()=={'hermes'}
+call('integrations',dict(codex_provider='openai',enabled=True))
+assert call('data')['agents'][0]['codex'] and live_sources()=={'codex','hermes'}
+call('integrations',dict(source='codex',enabled=False),expected=403,csrf=False)
+for bad in (dict(source='other'),dict(provider='never'),dict(source='codex',provider='test'),{},dict(api_key='no')):
+    call('integrations', dict(bad,enabled=True), expected=422)
+call('integrations',dict(provider='test',enabled=False))
+hidden=call('data')
+assert hidden['local']['excluded']==['test'] and hidden['local']['providers']==['test']
+assert not hidden['agents'][0]['hermes'][0]['usage'] and not hidden['agents'][0]['hermes'][0]['tools']
+assert live_sources()=={'codex'}
+call('integrations',dict(provider='test',enabled=True))
+assert call('data')['agents'][0]['hermes']==[profile]
+call('integrations',dict(source='codex',enabled=False))
+assert live_sources()=={'hermes'} and not call('data')['agents'][0]['codex']
+call('integrations',dict(source='hermes',enabled=False))
+assert not call('data')['agents'] and not live_sources()
+assert call('data')['stats']['model_history']==only['stats']['model_history']
+with server.db() as conn:
+    assert not any(host_mode.activate(conn,server.digest(token)).values())
+assert not any(call('agents/local',dict(available=available),token)['enabled'].values())
+print('OK · local binding, explicit purge, denied pairing, discovery, integrations and provider visibility')
 call('logout',{})
 call('data',expected=401)
+call('integrations',dict(source='codex',enabled=True),expected=401)
 print('OK · Zugriff, Kopplung, Wiederholung, zwei Geräte, Widerruf, Schema, Kosten, Zeitraum, Zuordnung')

@@ -24,7 +24,10 @@ with sync_playwright() as pw:
         p.set_default_timeout(10000)
         p.goto(url)
         login(p, env['DASHBOARD_PASSWORD'])
-        for i,title in enumerate(pages):
+        p.locator('.columns').wait_for()
+        local = p.locator('[data-page=geraete]').count() == 0
+        visible_pages = [title for title in pages if not local or title != 'Geräte']
+        for i,title in enumerate(visible_pages):
             if i:
                 navigate(p, title)
                 expect(p.locator('nav:visible button[aria-current=page]')).to_have_count(1)
@@ -49,6 +52,6 @@ with sync_playwright() as pw:
         expect(p.locator('[name=password]')).to_be_visible()
         assert ctx.request.get(url+'/api/data').status == 401
         ctx.close()
-        print(width,height,len(pages),'Seiten',errors,flush=True)
+        print(width,height,len(visible_pages),'Seiten',errors,flush=True)
     browser.close()
 assert not errors, errors

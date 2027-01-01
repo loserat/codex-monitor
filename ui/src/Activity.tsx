@@ -15,12 +15,15 @@ import {
   Workflow,
   ChartGantt,
 } from 'lucide-react'
-import { type Data, fmt, preciseTime, now } from './data'
+import { providerLabel } from './Integrations'
+import { agentNames as providers } from './Sources'
+import { type AgentSource, type Data, fmt, preciseTime, now } from './data'
 import { tr } from './i18n'
 import './activity.css'
 import { Topology } from './Topology'
 
 type Signal = {
+  provider?: string | null
   actions?: { id: string; ts: number; tool: string }[]
   source: 'codex' | 'hermes' | 'claude'
   session: string
@@ -36,7 +39,7 @@ type Signal = {
 }
 type Report = { device_id: string; observed: number; rows: Signal[] }
 type Snapshot = { reports: Report[]; now: number }
-const providers = { codex: 'Codex', hermes: 'Hermes', claude: 'Claude Code' }
+
 const states = {
   running: tr('Läuft'),
   waiting: tr('Wartet'),
@@ -50,7 +53,13 @@ const active = (r: Entry) => r.status === 'running'
 const fresh = (at: number, stamp: number) => Math.abs(at - stamp) <= 20
 
 // One independent, small request, never a full reload of the account history.
-export function useActivity(enabled: boolean, expanded: boolean, device?: string) {
+export function useActivity(
+  enabled: boolean,
+  expanded: boolean,
+  device?: string,
+  agent?: AgentSource | '',
+  local?: Data['local'],
+) {
   const [snapshot, setSnapshot] = useState<Snapshot>()
   const [failed, setFailed] = useState(false)
   useEffect(() => {
@@ -103,16 +112,18 @@ export function useActivity(enabled: boolean, expanded: boolean, device?: string
   const at = snapshot?.now ?? now()
   const reports = (snapshot?.reports ?? []).filter((r) => !device || r.device_id === device)
   const rows: Entry[] = reports.flatMap((r) =>
-    r.rows.map((item) => {
-      const verified = fresh(at, r.observed) && at - item.ts <= 120 && item.ts <= at + 5
-      return {
-        ...item,
-        id: [r.device_id, item.source, item.session].join('/'),
-        device: r.device_id,
-        observed: r.observed,
-        status: !verified && (item.state === 'running' || item.state === 'waiting') ? 'stale' : item.state,
-      }
-    }),
+    r.rows
+      .filter((item) => (!local || local.enabled[item.source]) && (!agent || agent === item.source))
+      .map((item) => {
+        const verified = fresh(at, r.observed) && at - item.ts <= 120 && item.ts <= at + 5
+        return {
+          ...item,
+          id: [r.device_id, item.source, item.session].join('/'),
+          device: r.device_id,
+          observed: r.observed,
+          status: !verified && (item.state === 'running' || item.state === 'waiting') ? 'stale' : item.state,
+        }
+      }),
   )
   return {
     at,
@@ -233,6 +244,12 @@ function Details({ row, data, at }: { row: Entry; data: Data; at: number }) {
         <div>
           <dt>{tr('Profil')}</dt>
           <dd>{profile.name}</dd>
+        </div>
+      )}
+      {row.source === 'codex' && row.provider && (
+        <div>
+          <dt>{tr('Modellanbieter')}</dt>
+          <dd>{providerLabel(row.provider)}</dd>
         </div>
       )}
       {provider && (
@@ -359,11 +376,17 @@ function EventLog({
 }
 
 export function LivePage({
+  agent,
+  chooseAgent,
+  manageAgents,
   feed: latest,
   data,
   graph,
   openLive,
 }: {
+  agent: AgentSource | ''
+  chooseAgent: (id: AgentSource | '') => void
+  manageAgents: () => void
   feed: Feed
   data: Data
   graph: boolean
@@ -388,7 +411,8 @@ export function LivePage({
   const current = groups.flatMap((g) => g.lines).find((line) => line.row.id === selected)?.row
   const toggle = (id: string) => select(selected === id ? '' : id)
   const projects = new Map(data.projects.map((p) => [p.path_id, p.display]))
-  const devices = new Map(data.devices.map((d) => [d.id, d.name]))
+  const devices = new Map((data.local ? [] : data.devices).map((d) => [d.id, d.name]))
+  const choices = (Object.keys(providers) as AgentSource[]).filter((id) => data.local?.enabled[id])
   return (
     <div className="agent-feed live-page" data-paused={!!paused} data-log={focusLog} data-graph={graph}>
       <div className="agent-feed-head">
@@ -400,6 +424,18 @@ export function LivePage({
             {tr('Läuft')} · {feed.count}
           </button>
         </div>
+        {data.local && choices.length > 1 && (
+          <div className="agent-tabs local-agents" role="group" aria-label={tr('Agentenfilter')}>
+            <button aria-pressed={!agent} onClick={() => chooseAgent('')}>
+              {tr('Alle Agenten')}
+            </button>
+            {choices.map((id) => (
+              <button key={id} data-agent={id} aria-pressed={agent === id} onClick={() => chooseAgent(id)}>
+                {providers[id]}
+              </button>
+            ))}
+          </div>
+        )}
         {!!groups.length && (
           <div className="agent-tabs agent-views" role="group" aria-label={tr('Agentenansicht')}>
             <button className="show-chart" aria-pressed={!focusLog} onClick={() => showLog(false)}>
@@ -449,20 +485,32 @@ export function LivePage({
             <div className="agent-empty-state">
               <Bot size={28} />
               <b>
-                {feed.loading
-                  ? tr('Verbinde …')
-                  : !feed.sources
-                    ? tr('Noch kein Agentenstatus')
-                    : onlyActive
-                      ? tr('Keine bestätigten laufenden Agenten')
-                      : tr('Keine Aktivität in den letzten 30 Minuten')}
+                {data.local && !choices.length
+                  ? tr('Keine Agenten aktiviert')
+                  : agent && data.local?.observed && !data.local.available[agent]
+                    ? providers[agent] + ' · ' + tr('Nicht erkannt')
+                    : feed.loading
+                      ? tr('Verbinde …')
+                      : !feed.sources
+                        ? tr('Noch kein Agentenstatus')
+                        : onlyActive
+                          ? tr('Keine bestätigten laufenden Agenten')
+                          : tr('Keine Aktivität in den letzten 30 Minuten')}
               </b>
-              {!feed.sources && !feed.loading && (
-                <small>{tr('Aktualisiere den Collector und starte ihn mit watch oder activity.')}</small>
+              {data.local ? (
+                <button className="link" onClick={manageAgents}>
+                  {tr('Agenten verwalten')}
+                </button>
+              ) : (
+                !feed.sources &&
+                !feed.loading && (
+                  <small>{tr('Aktualisiere den Collector und starte ihn mit watch oder activity.')}</small>
+                )
               )}
             </div>
           ) : graph ? (
             <Topology
+              local={!!data.local}
               openLive={openLive}
               lines={groups.flatMap((g) => g.lines)}
               devices={devices}
@@ -476,7 +524,12 @@ export function LivePage({
                   project: project && project !== 'Ohne Projekt' ? project : null,
                   status: states[row.status],
                   tool: visibleTool(row),
-                  provider: provider && provider.provider !== 'unknown' ? provider.provider : null,
+                  provider:
+                    row.source === 'codex' && row.provider
+                      ? providerLabel(row.provider)
+                      : provider && provider.provider !== 'unknown'
+                        ? providerLabel(provider.provider)
+                        : null,
                 }
               }}
             >
@@ -504,7 +557,7 @@ export function LivePage({
                       const name =
                         project && project !== 'Ohne Projekt' ? project : row.model || row.session.slice(0, 8)
                       const detail = [
-                        devices.get(row.device),
+                        data.local ? row.session.slice(0, 6) : devices.get(row.device),
                         project && project !== 'Ohne Projekt' ? row.model : null,
                         row.tool?.replace(/^mcp__/, '').replaceAll('__', ' / '),
                       ]

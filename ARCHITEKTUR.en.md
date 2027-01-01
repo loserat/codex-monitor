@@ -18,6 +18,8 @@ Each installation provides one shared dashboard login for a single Codex account
 
 ## Data flow
 
+In local mode, the server binds the collector through the `local_monitor` entry in `kv` and blocks further pairing. The collector with `~/.codex-monitor/local.enabled` reports detected sources to `POST /api/agents/local` and receives the enabled sources. The signed-in dashboard saves the selection and Hermes provider filters through `POST /api/integrations`. Sign-in and network access remain independent of the binding. Unbound installations continue to support pairing multiple devices.
+
     Codex logs → Collector → Local SQLite buffer
                                   ↓ HTTPS + device credential
     Browser → HTTPS → LAN filter → FastAPI ↔ PostgreSQL 18

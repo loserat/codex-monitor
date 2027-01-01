@@ -183,11 +183,80 @@ def logout(response: Response, key=Depends(auth)):
     return {'ok': True}
 
 
+def local_monitor(conn, *, lock=False):
+    query = "select value from kv where key='local_monitor'"
+    row = conn.execute(query + (' for update' if lock else '')).fetchone()
+    return row['value'] if row else None
+
+
+def require_pairing_mode(conn, table='pairing'):
+    # Serialize pairing and revocation with the administrative host conversion.
+    conn.execute('lock table devices in share row exclusive mode' if table == 'devices'
+                 else 'lock table pairing in share row exclusive mode')
+    if local_monitor(conn):
+        raise HTTPException(409, 'Nur lokale Quellen sind aktiviert.')
+
+
+def hermes_profiles(conn, local):
+    row = conn.execute("select payload from agent_reports where device=%s and source='hermes'",
+                       (local['device_id'],)).fetchone()
+    return row['payload'] if row else []
+
+
+@app.post('/api/agents/local')
+def discovery(req: Request, body: schema.Discovery):
+    header = req.headers.get('authorization', '')
+    if not header.startswith('Bearer '):
+        raise HTTPException(401)
+    with db() as conn:
+        device = conn.execute('select id from devices where digest=%s and not revoked for share',
+                              (digest(header[7:]),)).fetchone()
+        if not device:
+            raise HTTPException(401)
+        local = local_monitor(conn, lock=True)
+        if not local or device['id'] != local['device_id']:
+            raise HTTPException(403)
+        available = body.available.model_dump()
+        stamp = now()
+        if local['available'] != available or stamp - local.get('observed', 0) >= 30:
+            local.update(available=available, observed=stamp)
+            put(conn, 'local_monitor', local)
+        return {'enabled': local['enabled']}
+
+
+@app.post('/api/integrations', dependencies=private)
+def configure_integration(body: schema.Integration):
+    with db() as conn:
+        local = local_monitor(conn, lock=True)
+        if not local:
+            raise HTTPException(409)
+        if body.source:
+            local['enabled'][body.source] = body.enabled
+        else:
+            if body.codex_provider:
+                provider, key = body.codex_provider, 'codex_excluded'
+                known = local.get('codex_providers', [])
+            else:
+                provider, key = body.provider, 'excluded'
+                known = agents.providers(hermes_profiles(conn, local))
+            if provider not in known:
+                raise HTTPException(422)
+            excluded = set(local.get(key, []))
+            if body.enabled:
+                excluded.discard(provider)
+            else:
+                excluded.add(provider)
+            local[key] = sorted(excluded)
+        put(conn, 'local_monitor', local)
+    return {'ok': True}
+
+
 @app.post('/api/code', dependencies=private)
 def code():
     value = str(secrets.randbelow(90000000)+10000000)
     expires = now()+600
     with db() as conn:
+        require_pairing_mode(conn)
         conn.execute('delete from pairing')
         conn.execute('insert into pairing values (%s,%s)', (digest(value), expires))
     return {'code': value, 'expires': expires}
@@ -197,6 +266,7 @@ def code():
 def pair(body: schema.Pair):
     token, uid = secrets.token_urlsafe(32), secrets.token_hex(12)
     with db() as conn:
+        require_pairing_mode(conn)
         if not conn.execute('delete from pairing where digest=%s and expires>%s', (digest(body.code), now())).rowcount:
             raise HTTPException(401)
         conn.execute('insert into devices(id,name,digest) values (%s,%s,%s)', (uid, body.name, digest(token)))
@@ -206,6 +276,7 @@ def pair(body: schema.Pair):
 @app.post('/api/revoke', dependencies=private)
 def revoke(body: schema.Device):
     with db() as conn:
+        require_pairing_mode(conn, 'devices')
         conn.execute("update devices set revoked=true where id=%s", (body.id,))
     return {'ok': True}
 
@@ -259,6 +330,12 @@ def current_activity(actions: bool = False):
     with db() as conn:
         allowed = {r['id'] for r in conn.execute('select id from devices where not revoked')}
         overrides = read(conn, 'settings')['projects']
+        local = local_monitor(conn)
+        blocked = set()
+        if local:
+            allowed &= {local['device_id']}
+            if local.get('excluded') and local['enabled']['hermes']:
+                blocked = agents.excluded_sessions(hermes_profiles(conn, local), set(local['excluded']))
     stamp = now()
     with activity_lock:
         snapshots = list(activity.items())
@@ -270,6 +347,12 @@ def current_activity(actions: bool = False):
         rows = []
         for item in report.rows:
             if stamp - item.ts > 1800:
+                continue
+            if local and not local['enabled'][item.source]:
+                continue
+            if local and item.source == 'codex' and item.provider in local.get('codex_excluded', []):
+                continue
+            if item.source == 'hermes' and item.session in blocked:
                 continue
             row = item.model_dump(exclude={'actions'})
             if actions:
@@ -298,7 +381,10 @@ def sync_agents(req: Request, body: schema.AgentReport):
                               (digest(header[7:]),)).fetchone()
         if not device:
             raise HTTPException(401)
-        conn.execute("""insert into agent_reports(device,source,observed,received,payload)
+        local = local_monitor(conn, lock=True)
+        if local and not local['enabled'][source]:
+            return {'ok': True}
+        updated = conn.execute("""insert into agent_reports(device,source,observed,received,payload)
                         values (%s,%s,%s,%s,%s)
                         on conflict(device,source) do update set
                           observed=excluded.observed, received=excluded.received,
@@ -306,6 +392,9 @@ def sync_agents(req: Request, body: schema.AgentReport):
                                        else excluded.payload end
                         where agent_reports.observed < excluded.observed""",
                      (device['id'], source, body.observed, stamp, Jsonb(body.model_dump()[source])))
+        if local and updated.rowcount and body.providers is not None:
+            local['codex_providers'] = sorted(set(body.providers))
+            put(conn, 'local_monitor', local)
     return {'ok': True}
 
 
@@ -387,12 +476,18 @@ def data(start: date | None = None, end: date | None = None):
         settings = read(conn, 'settings')
         news = read(conn, 'news')
         saved = read(conn, 'saved')
-        devices = conn.execute('select id,name,last,quality,revoked from devices order by name').fetchall()
+        local = local_monitor(conn)
+        host = local['device_id'] if local else None
+        devices = conn.execute('select id,name,last,quality,revoked from devices where (%s::text is null or id=%s) order by name',
+                               (host, host)).fetchall()
         limits = [r['payload'] for r in conn.execute('select payload from limits order by ts')]
         snapshots = conn.execute('''select a.* from agent_reports a join devices d on a.device=d.id
                                     where not d.revoked order by a.device,a.source''').fetchall()
         events, projects = project_sources(
-            conn.execute('select payload,device from events order by ts'), devices, settings['projects'])
+            conn.execute('select payload,device from events where (%s::text is null or device=%s) order by ts',
+                         (host, host)), devices, settings['projects'])
+    if local:
+        local, snapshots = agents.local_reports(snapshots, local)
     agent_data = agents.reports(snapshots, events)
     measured = {e['chat'] for e in events if e['total'] is not None}
     unmeasured = []
@@ -437,7 +532,7 @@ def data(start: date | None = None, end: date | None = None):
             selected.append(e)
     collector_ip = os.getenv('COLLECTOR_IP')
     collector_origin = f'https://{collector_ip}:{network_api.current_port()}' if collector_ip else None
-    return JSONResponse(dict(result, api_reference=analytics.REFERENCE, agents=agent_data, devices=devices, projects=projects, settings=settings, ca_sha256=ca_fingerprint(),
+    return JSONResponse(dict(result, local=local, api_reference=analytics.REFERENCE, agents=agent_data, devices=devices, projects=projects, settings=settings, ca_sha256=ca_fingerprint(),
                              collector_origin=collector_origin,
                              events=selected, unmeasured=unmeasured, limits=limits, news=items, codex_reset=feed))
 

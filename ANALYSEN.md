@@ -121,7 +121,7 @@ Die Reichweite basiert nur auf der letzten zusammenhängenden Messreihe. Ein Rü
 
 ## Zwei Macs und ein Konto
 
-Der Import verwendet die gemeinsame Ereignis-ID zur Deduplizierung. Bei identischen Kopien zählt der erste meldende Mac. Für die Zuordnung eines Ordners verwendet der Server die Gerätekennung und die vorhandene Pfadkennung. Frühere Zuordnungen ohne Gerätebezug bleiben als Rückfall erhalten. Der Gerätefilter grenzt auch die Vergleichsperiode ein. Die Kontingentmessungen werden unabhängig vom Gerätefilter ausgewertet. Für mehrere getrennte Codex-Konten ist diese Installation nicht ausgelegt.
+Im [Mehrgerätebetrieb](INSTALLATION.md#mehrere-rechner) verwendet der Import die gemeinsame Ereignis-ID zur Deduplizierung. Bei identischen Kopien zählt der erste meldende Mac. Für die Zuordnung eines Ordners verwendet der Server die Gerätekennung und die vorhandene Pfadkennung. Frühere Zuordnungen ohne Gerätebezug bleiben als Rückfall erhalten. Der Gerätefilter grenzt auch die Vergleichsperiode ein. Die Kontingentmessungen werden unabhängig vom Gerätefilter ausgewertet. Für mehrere getrennte Codex-Konten ist diese Installation nicht ausgelegt.
 
 ## Hermes-Nutzung
 

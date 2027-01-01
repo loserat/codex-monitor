@@ -1226,15 +1226,41 @@ def activity_snapshot(root: Path, hermes, claude, now: int, cache: dict, codex_t
     return sorted(rows.values(), key=lambda row: (-row['ts'], row['source'], row['session']))[:64]
 
 
-def sync_agents(db, cfg, root, hermes):
+def _codex_providers(root):
+    """Only for opted-in local sources. Never read credentials, URLs or custom provider names."""
+    known = {'openai', 'azure', 'anthropic', 'openrouter', 'ollama', 'lmstudio', 'nvidia',
+             'xai', 'google', 'gemini', 'mistral', 'deepseek', 'groq', 'bedrock', 'openai-compatible'}
+    try:
+        if not _activity_base(root):
+            return {}
+        with _activity_db(root / 'state_5.sqlite') as db:
+            result = {}
+            for sid, provider in db.execute('SELECT id, model_provider FROM threads LIMIT 25000'):
+                if not isinstance(sid, str) or not isinstance(provider, str) or not provider.strip():
+                    continue
+                value = provider.strip().lower()
+                result[digest(sid)[:24]] = value if value in known else 'custom'
+            return result
+    except (OSError, sqlite3.Error):
+        return {}
+
+
+def sync_agents(db, cfg, root, hermes, *, local=False):
     """Source failures remain independent. A later successful snapshot replaces the old counters."""
     for source, folder, reader in (
             ('codex', root, lambda: codex_mcp_snapshot(root, db)),
             ('hermes', hermes, lambda: hermes_snapshot(hermes))):
-        if folder.is_symlink() or not folder.is_dir():
+        if folder is None or folder.is_symlink() or not folder.is_dir():
             continue
         try:
             snapshot = {'observed': time.time_ns() // 1_000_000, source: reader()}
+            if source == 'codex' and local:
+                providers = _codex_providers(root)
+                if providers:
+                    snapshot['providers'] = sorted(set(providers.values()))
+                    for call in snapshot['codex']:
+                        if call['session'] in providers:
+                            call['provider'] = providers[call['session']]
             if post(cfg, 'agents/sync', snapshot).get('ok') is not True:
                 raise OSError()
         except (OSError, sqlite3.Error, http.client.HTTPException, ValueError, TypeError) as exc:
@@ -1242,16 +1268,79 @@ def sync_agents(db, cfg, root, hermes):
             print(f'Agenten · {source} · letzter Stand bleibt erhalten ({type(exc).__name__})', file=sys.stderr)
 
 
+def _local_available(source, folder):
+    """Probe only the expected storage locations. No configuration or log contents."""
+    try:
+        if not _activity_base(folder):
+            return False
+        if source == 'codex':
+            return (any(_activity_base(folder / name) for name in ('sessions', 'archived_sessions'))
+                    or (not (folder / 'thread_history_1.sqlite').is_symlink()
+                        and (folder / 'thread_history_1.sqlite').is_file()))
+        if source == 'claude':
+            return _activity_base(folder / 'projects')
+        if source == 'hermes':
+            def has_state(home):
+                db = home / 'state.db'
+                return not db.is_symlink() and db.is_file()
+            profiles = folder / 'profiles'
+            return has_state(folder) or (_activity_base(profiles) and any(
+                not home.is_symlink() and home.is_dir() and has_state(home) for home in profiles.iterdir()))
+    except (OSError, ValueError):
+        pass
+    return False
+
+
+def _local_sources(cfg, root, state):
+    """None preserves legacy flags. A local collector must get fresh explicit opt-ins."""
+    import stat
+    marker = state / 'local.enabled'
+    folders = {'codex': root, 'hermes': None, 'claude': None}
+    try:
+        if not stat.S_ISREG(marker.lstat().st_mode):
+            return dict.fromkeys(folders)
+    except FileNotFoundError:
+        return None
+    except OSError:
+        return dict.fromkeys(folders)
+    for source, key, default in (('hermes', 'HERMES_HOME', '~/.hermes'),
+                                 ('claude', 'CLAUDE_CONFIG_DIR', '~/.claude')):
+        try:
+            folders[source] = Path(os.environ.get(key) or default).expanduser()
+        except (RuntimeError, ValueError, OSError):
+            continue
+    available = {name: folder is not None and _local_available(name, folder)
+                 for name, folder in folders.items()}
+    try:
+        reply = post(cfg, 'agents/local', {'available': available})
+        enabled = reply.get('enabled') if isinstance(reply, dict) else None
+        if isinstance(enabled, dict) and all(type(enabled.get(name)) is bool for name in folders):
+            return {name: folder if available[name] and enabled[name] else None
+                    for name, folder in folders.items()}
+    except (OSError, http.client.HTTPException, ValueError, TypeError):
+        pass
+    # An offline or incompatible dashboard must never reactivate legacy flags.
+    return dict.fromkeys(folders)
+
+
 def send_activity(cfg, root, state, args, cache):
     # The short loop never invokes Codex or a model and never scans the usage queue.
-    agents = args.agents or (state / 'agents.enabled').is_file()
-    claude = args.claude or (state / 'claude.enabled').is_file()
+    local = _local_sources(cfg, root, state)
+    if local is None:
+        agents = args.agents or (state / 'agents.enabled').is_file()
+        claude_enabled = args.claude or (state / 'claude.enabled').is_file()
+        hermes = Path(os.environ.get('HERMES_HOME', '~/.hermes')).expanduser() if agents else None
+        claude = Path(os.environ.get('CLAUDE_CONFIG_DIR', '~/.claude')).expanduser() if claude_enabled else None
+    else:
+        root, hermes, claude = local['codex'], local['hermes'], local['claude']
+        agents = root is not None
     stamp = time.time_ns() // 1_000_000
-    rows = activity_snapshot(
-        root,
-        Path(os.environ.get('HERMES_HOME', '~/.hermes')).expanduser() if agents else None,
-        Path(os.environ.get('CLAUDE_CONFIG_DIR', '~/.claude')).expanduser() if claude else None,
-        stamp // 1000, cache, codex_tools=agents)
+    rows = activity_snapshot(root, hermes, claude, stamp // 1000, cache, codex_tools=agents)
+    if local is not None and root and any(row['source']=='codex' for row in rows):
+        providers = _codex_providers(root)
+        for row in rows:
+            if row['source'] == 'codex' and row['session'] in providers:
+                row['provider'] = providers[row['session']]
     if not agents:
         for row in rows:
             if row['source'] == 'codex':
@@ -1330,9 +1419,15 @@ def main():
     db = sqlite3.connect(state / 'queue.sqlite', timeout=30)
     while True:
         try:
-            quality = scan(db, root, args.titles, args.live)
-            print(dict(quality), flush(db, cfg, quality), flush=True)
-            if args.agents or (state / 'agents.enabled').is_file():
+            local = _local_sources(cfg, root, state)
+            # Codex accounting and optional account-limit requests do not depend on the Live switches.
+            if local is None or _activity_base(root):
+                quality = scan(db, root, args.titles, args.live)
+                print(dict(quality), flush(db, cfg, quality), flush=True)
+            if local is not None:
+                if local['codex'] is not None or local['hermes'] is not None:
+                    sync_agents(db, cfg, local['codex'], local['hermes'], local=True)
+            elif args.agents or (state / 'agents.enabled').is_file():
                 sync_agents(db, cfg, root, Path(os.environ.get('HERMES_HOME','~/.hermes')).expanduser())
         except (OSError, http.client.HTTPException, sqlite3.Error, ValueError) as exc:
             if args.command == 'sync':

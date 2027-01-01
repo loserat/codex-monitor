@@ -75,7 +75,13 @@ The server keeps only the latest snapshot per device in memory. After a restart,
 
 `GET /api/activity` returns the current session snapshot. Use `GET /api/activity?actions=true` to include up to 24 of the most recent tool events per session from the past 30 minutes. Only calls with an ID and timestamp qualify as individual tool events. The log also shows session starts and latest status updates when available. Each event contains a pseudonymous ID, tool name and timestamp. Arguments, outputs and chat text are excluded. Hermes uses the timestamp of the tool message. This limited history cannot provide a complete audit trail.
 
-Codex is enabled by default. `--agents` or `agents.enabled` adds Codex tool events and Hermes. Grok appears only when Hermes reports it through xAI. `--claude` or `claude.enabled` reads only local Claude Code project logs in `~/.claude/projects` or `$CLAUDE_CONFIG_DIR/projects`. Live snapshots exclude chat content. Their token counts never affect billing or quotas. See [collector setup](COLLECTOR-SETUP.en.md#live-agents).
+Local mode uses [agent settings](ui/README.en.md#local-agents). Codex tool events are enabled initially. Regular Codex usage and limit tracking always stays active. With Codex enabled, the local collector reads only `threads.id` and `threads.model_provider` from `state_5.sqlite` for provider detection (up to 25,000 entries). It maps pseudonymous session IDs locally and sends only recognized provider names or the shared label `custom`. Sessions without a match stay visible. A model provider identifies neither an API key nor a billing method.
+
+The Hermes provider filter only affects the display. For tools, the last API reported for the session applies.
+
+In multi-device mode, Codex is enabled by default. `--agents` or `agents.enabled` adds Codex tool events and Hermes. `--claude` or `claude.enabled` reads only local Claude Code project logs in `~/.claude/projects` or `$CLAUDE_CONFIG_DIR/projects`.
+
+In either mode, Grok appears only when Hermes reports it through xAI. Live snapshots exclude chat content. Their token counts never affect billing or quotas. See [collector setup](COLLECTOR-SETUP.en.md#live-agents).
 
 ## Hermes and MCP
 

@@ -29,6 +29,17 @@ class Installation(unittest.TestCase):
             archive.writestr(name, 'text')
         return data.getvalue()
 
+    def test_bind_only_new_local_server(self):
+        state = self.root / 'state'
+        with patch.object(q, 'STATE', state), patch.object(q, 'server'), \
+                patch.object(connect, 'local_install'), patch('scripts.local_only.activate') as bind, \
+                patch.object(q.sys, 'argv', ['quickstart.py', VERSION, '--local']):
+            q.main()
+            bind.assert_called_once_with(state / 'server', state)
+            (state / 'server' / '.env').touch()
+            q.main()
+            bind.assert_called_once()
+
     def test_extract(self):
         self.assertEqual(
             install.extract(self.archive('codex-monitor-main/ui/index.html'), self.root), VERSION

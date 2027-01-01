@@ -271,6 +271,7 @@ function Hermes({ profiles, open }: { profiles: Profile[]; open: (id: string, se
 }
 
 function Mcp({
+  local,
   rows,
   profiles,
   source,
@@ -278,6 +279,7 @@ function Mcp({
   session,
   setSession,
 }: {
+  local?: Data['local']
   rows: Call[]
   profiles: Profile[]
   source: string
@@ -329,8 +331,10 @@ function Mcp({
             }}
             options={[
               ['', tr('Alle Quellen')],
-              ['codex', 'Codex'],
-              ['hermes', tr('Hermes · alle Profile')],
+              ...(!local || local.enabled.codex ? [['codex', 'Codex'] as [string, string]] : []),
+              ...(!local || local.enabled.hermes
+                ? [['hermes', tr('Hermes · alle Profile')] as [string, string]]
+                : []),
               ...profiles.map((p): [string, string] => [p.id, p.label]),
             ]}
           />
@@ -502,6 +506,8 @@ export function activityTotals(reports: AgentReport[]) {
   }
 }
 export function Agents({
+  local,
+  onSource,
   reports,
   devices,
   mcp,
@@ -509,13 +515,16 @@ export function Agents({
   open,
 }: {
   reports: AgentReport[]
+  local?: Data['local']
+  onSource: (id: string) => void
   devices: Data['devices']
   mcp: boolean
   filter?: { id: string; session: string }
   open: (id: string, session?: string) => void
 }) {
   const [hide, setHide] = useState(hideDisabled)
-  const [source, change] = useState(filter?.id ?? '')
+  const [choice, change] = useState(filter?.id ?? '')
+  const source = local ? (filter?.id ?? '') : choice
   const [session, setSession] = useState(filter?.session ?? '')
   const show = (r: AgentTool) => !hide || !r.disabled
   const profiles = reports.flatMap((r) =>
@@ -585,7 +594,8 @@ export function Agents({
           rows={rows}
           profiles={profiles}
           source={source}
-          change={change}
+          local={local}
+          change={local ? onSource : change}
           session={session}
           setSession={setSession}
         />

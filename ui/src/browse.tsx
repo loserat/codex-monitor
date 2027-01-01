@@ -269,11 +269,11 @@ export function Browse({
                         e.last.project,
                         ...e.models,
                         e.last.effort,
-                        ...e.devices,
+                        ...(data.local ? [] : e.devices),
                       ]
                         .filter(Boolean)
                         .join(' · ')
-                    : [...e.devices, ...e.groups, ...e.models].join(' · ')}
+                    : [...(data.local ? [] : e.devices), ...e.groups, ...e.models].join(' · ')}
                 </small>
               </span>
             </span>
@@ -309,6 +309,7 @@ export function Facts({ items }: { items: [string, ReactNode][] }) {
   )
 }
 export function Detail({
+  local,
   rows,
   prev,
   id,
@@ -319,6 +320,7 @@ export function Detail({
   rows: Usage[]
   prev: Usage[]
   id: string
+  local: boolean
   chatMode: boolean
   open: Open
   edit: () => void
@@ -344,11 +346,13 @@ export function Detail({
           ) : null
         }
       >
-        <p>
-          {chatMode
-            ? [kind[last.kind], last.project, last.chat].join(' · ')
-            : unique(items, (r) => r.device).join(', ')}
-        </p>
+        {(!local || chatMode) && (
+          <p>
+            {chatMode
+              ? [kind[last.kind], last.project, last.chat].join(' · ')
+              : unique(items, (r) => r.device).join(', ')}
+          </p>
+        )}
         <p>
           {amount == null && tr('Verbrauch unbekannt · Sitzungsbeginn ')}
           {moment(items[0].ts)} – {moment(last.ts)}
@@ -356,8 +360,8 @@ export function Detail({
         {chatMode && (
           <p>
             {unique(items, model).join(', ')} · Reasoning{' '}
-            {unique(items, (r) => r.effort || '').join(', ') || tr('unbekannt')} ·{' '}
-            {unique(items, (r) => r.device).join(', ')}
+            {unique(items, (r) => r.effort || '').join(', ') || tr('unbekannt')}
+            {!local && ' · ' + unique(items, (r) => r.device).join(', ')}
           </p>
         )}
         {last.parent && (
@@ -434,11 +438,13 @@ export function Assign({ data, save }: { data: Data; save: Save }) {
         success(await save({ projects: patch }))
       }}
     >
-      <p>
-        {tr(
-          'Gleichnamige Ordner auf verschiedenen Geräten bleiben getrennt. Vergib für beide Verzeichnisse denselben Projektnamen, um sie zusammenzuführen. Gruppen lassen sich in der Projektliste filtern. Leere Namen verwenden den Originalnamen.',
-        )}
-      </p>
+      {!data.local && (
+        <p>
+          {tr(
+            'Gleichnamige Ordner auf verschiedenen Geräten bleiben getrennt. Vergib für beide Verzeichnisse denselben Projektnamen, um sie zusammenzuführen. Gruppen lassen sich in der Projektliste filtern. Leere Namen verwenden den Originalnamen.',
+          )}
+        </p>
+      )}
       <input
         type="search"
         placeholder={tr('Verzeichnis suchen')}
@@ -472,7 +478,8 @@ export function Assign({ data, save }: { data: Data; save: Save }) {
             <section key={p.path_id}>
               <div className="row hd">
                 <b>
-                  {p.original} · {p.device}
+                  {p.original}
+                  {!data.local && ' · ' + p.device}
                 </b>
                 <small>{p.path_id.slice(0, 12)}</small>
               </div>
